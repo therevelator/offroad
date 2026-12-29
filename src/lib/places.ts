@@ -9,6 +9,7 @@ import { marksGpx } from './offroadCore'
 import { cleanNote, defaultNote, placeMark, readStored, type SavedPlace, type StoredPlace, THUMB_PX } from './placesCore'
 import { getSettings } from './settings'
 import { errorText, shareFile } from './share'
+import { deletePhotoEverywhere, savedPhotoName } from './storage'
 import { toPath, toUri } from './storage-paths'
 import { APP_NAME } from './variant'
 
@@ -44,7 +45,7 @@ const read = (f: File): StoredPlace[] | null => {
     return null
   }
 }
-const shown = ({ photo, thumb, ...p }: StoredPlace): SavedPlace => ({
+const shown = ({ photo, thumb, clip: _, ...p }: StoredPlace): SavedPlace => ({
   ...p,
   ...(photo && { photoUri: new File(photos, photo).uri }),
   ...(thumb && { thumbUri: new File(thumbs, thumb).uri }),
@@ -120,11 +121,11 @@ export async function addPhotoPlace(photoPath: string, spot: Spot | null): Promi
   if (!getSettings().offroad.photoPlaces) return
   if (!spot) return notify(tr('Poza e salvată, dar fără loc pe hartă: nu era semnal GPS'))
   const id = newId(spot.createdAt)
-  if (!save([{ id, note: defaultNote(spot.createdAt), ...spot }, ...load()])) return
+  const src = new File(toUri(photoPath))
+  if (!save([{ id, note: defaultNote(spot.createdAt), ...spot, clip: src.name }, ...load()])) return
   asking = id
   emit()
   try {
-    const src = new File(toUri(photoPath))
     const name = `${id}${/\.\w+$/.exec(src.name)?.[0].toLowerCase() ?? '.jpg'}`
     const copy = new File(photos, name)
     await src.copy(copy)
@@ -163,10 +164,12 @@ const drop = (f: File) => {
     console.warn('Fișierul locului nu a putut fi șters', e)
   }
 }
-/** Șterge locul, copia pozei și miniatura. Poza din Clipuri rămâne. */
+/** Șterge locul și poza lui de peste tot: copia, miniatura, cea din Clipuri și cea din galerie. */
 export function deleteSavedPlace(id: string): boolean {
   const p = load().find((x) => x.id === id)
   if (!p || !save(load().filter((x) => x.id !== id))) return false
+  // locurile din build 19 și 20 nu țineau minte numele din Clipuri: se găsește după mărime și oră
+  const clip = p.clip ?? (p.photo ? savedPhotoName(new File(photos, p.photo).size ?? 0, p.createdAt) : null)
   if (p.photo) drop(new File(photos, p.photo))
   if (p.thumb) drop(new File(thumbs, p.thumb))
   // altfel ar rămâne în copia de rezervă
@@ -174,6 +177,7 @@ export function deleteSavedPlace(id: string): boolean {
     backFile().writeSync(mainFile().textSync())
   } catch {}
   if (asking === id) closeAsked()
+  if (clip) void deletePhotoEverywhere(clip).then((ok) => ok || notify(tr('Locul e șters, dar poza a rămas în galerie sau în Clipuri'), 'error'))
   return true
 }
 

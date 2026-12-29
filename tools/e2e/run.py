@@ -513,7 +513,14 @@ def places(a):
     a.check('<wpt' in sh(f'cat /data/data/{PKG}/cache/places_*.gpx'), 'GPX-ul are locul')
     q = next(x for x in saved() if x['note'] == 'Izvor')
     if a.check(bool(a.wait('^Șterge$', 5)), 'fișa e încă deschisă'):
-        a.tap('^Șterge$'); time.sleep(1); a.tap('(?i)^Șterge$'); time.sleep(3)
+        gallery = lambda: sh('content query --uri content://media/external/images/media --projection _display_name')
+        a.check(bool(q.get('clip')) and q['clip'] in sh(f'ls {FILES}/saved') and q['clip'] in gallery(), f"înainte de ștergere poza e în Clipuri și în galerie ({q.get('clip')})")
+        others = [x['clip'] for x in saved() if x.get('clip') and x['id'] != q['id']]
+        a.tap('^Șterge$'); time.sleep(1); a.shot('sterge'); a.tap('(?i)^Șterge$'); time.sleep(4); a.shot('sterge-galerie')
+        # pentru galerie întreabă și Androidul
+        a.tap('(?i)^(allow|delete|ok|move to trash)$', must=False, sec=6); time.sleep(3)
+        a.check(q['clip'] not in sh(f'ls {FILES}/saved'), 'poza a dispărut și din Clipuri'); a.check(q['clip'] not in gallery(), 'poza a dispărut și din galerie')
+        a.check(bool(others) and all(c in sh(f'ls {FILES}/saved') and c in gallery() for c in others), f'pozele celorlalte locuri au rămas ({others})')
         left = sh(f'ls {FILES}/places/photos {FILES}/places/thumbs')
         a.check(len(saved()) == 2 and q['photo'] not in left, f'ștergerea ia și poza, și miniatura ({left.split()})')
 

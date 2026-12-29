@@ -210,7 +210,7 @@ export function PlaceViewer({ ids, first, pos, portrait, onCenter, onGo, onClose
           color={colors.red}
           text={tr('Șterge')}
           onPress={() =>
-            Alert.alert(tr('Ștergi locul?'), p.photoUri ? tr('Se șterg și poza lui, și miniatura. Poza din Clipuri rămâne.') : undefined, [
+            Alert.alert(tr('Ștergi locul?'), p.photoUri ? tr('Se șterge și poza lui, inclusiv din Clipuri și din galeria telefonului.') : undefined, [
               { text: tr('Nu'), style: 'cancel' },
               { text: tr('Șterge'), style: 'destructive', onPress: () => deleteSavedPlace(p.id) },
             ])

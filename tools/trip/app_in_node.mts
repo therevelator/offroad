@@ -30,7 +30,7 @@ export class File extends Entry {
 export class Directory extends Entry {
   get exists() { return true }
   create() {}
-  list() { return [] }
+  list() { return [...disk.keys()].filter((k) => k.startsWith(this.uri + '/') && !k.slice(this.uri.length + 1).includes('/')).map((k) => new File(k)) }
 }
 export const Paths = { document: { uri: 'file:///doc' }, cache: { uri: 'file:///cache' }, availableDiskSpace: 1e11, totalDiskSpace: 1e11 }
 `

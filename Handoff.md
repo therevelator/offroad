@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. A tap on a saved place opens its photo over the whole screen.
+**Last updated:** 2026-12-30. Deleting a saved place deletes its photo everywhere.
 
 ## Separation: DashCam / Overland
 
@@ -83,6 +83,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-30 | delete a place | Deleting a saved place also deletes its photo from *Clips* and from the phone gallery, not only the place's own copy. `deletePhotoEverywhere` in `src/lib/storage.ts` |
 | 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |
 | 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
 | 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
@@ -92,4 +93,3 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 | 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch, plus Tactical Dark, Baja Daylight, Forest Topo and Night Vision from PR #1, redrawn in the same system (that PR also themed the menus; here they stay neutral); chosen in *Settings → Screen* and in the main screen's *Settings* |
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
-| 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |

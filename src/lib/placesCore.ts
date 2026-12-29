@@ -27,7 +27,7 @@ export interface SavedPlace {
   category?: string
 }
 /** Cum stă pe disc: doar numele fișierelor, fiindcă iPhone-ul mută folderul aplicației la fiecare actualizare. */
-export type StoredPlace = Omit<SavedPlace, 'photoUri' | 'thumbUri'> & { photo?: string; thumb?: string }
+export type StoredPlace = Omit<SavedPlace, 'photoUri' | 'thumbUri'> & { photo?: string; thumb?: string; /** numele aceleiași poze în Clipuri și în galerie */ clip?: string }
 
 export const at = (p: { latitude: number; longitude: number }): LatLon => ({ lat: p.latitude, lon: p.longitude })
 
@@ -69,6 +69,7 @@ export function readStored(raw: unknown): StoredPlace[] {
       ...(num(x.accuracy) && { accuracy: x.accuracy }),
       ...(fileName(x.photo) && { photo: x.photo }),
       ...(fileName(x.thumb) && { thumb: x.thumb }),
+      ...(fileName(x.clip) && { clip: x.clip }),
       ...(typeof x.category === 'string' && { category: x.category }),
     })
   }
