@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraOffDash, useOffView } from '../components/CameraOff'
 import { HorizonLevel } from '../components/hud/HorizonLevel'
 import { EngineAlert } from '../components/obd/EngineAlert'
+import { PhotoPlacePrompt, PlaceViewer, SavedList, SavePlaceSheet } from '../components/offroad/PlaceSheets'
 import { OffroadOptions } from '../components/offroad/OffroadSettings'
 import { Backdrop } from '../components/offroad/Backdrop'
 import { CardDecor, cardOf, roundOf, themed, titleFont, useOffroadTheme } from '../components/offroad/theme'
@@ -46,7 +47,6 @@ import {
   loadOffroad,
   markObstacle,
   markPlace,
-  type MyPlace,
   obstacleInfo,
   OBSTACLES,
   offroadFix,
@@ -62,6 +62,7 @@ import {
   startFollow,
   startTrail,
   stopBacktrack,
+  type Target,
   type TiltState,
   type TrailInfo,
   trailsNear,
@@ -73,6 +74,8 @@ import {
 } from '../lib/offroad'
 import { distM, type LatLon, type TrailPoint } from '../lib/offroadCore'
 import { notify } from '../lib/events'
+import { closeAsked, spotNow, type Spot, useAskedPlace, useSavedPlaces } from '../lib/places'
+import { at as spotAt, mapLabel, type SavedPlace } from '../lib/placesCore'
 import { cameraActions, type LensRect, setLens, useCameraLive } from '../lib/lens'
 import { tileMode } from '../lib/offroadTiles'
 import { offroadTilt, offroadTiltAlert, turnScreen, updateSettings, useSettings } from '../lib/settings'
@@ -159,7 +162,13 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const nextScale = () => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, compassM: SCALES[(scale + 1) % SCALES.length] } }))
   const [sheet, setSheet] = useState<'back' | 'places' | 'mark' | 'obstacles' | 'trails' | 'config' | 'maps' | 'car' | 'nav' | 'sights' | 'data' | null>(null)
   const [metric, setMetric] = useState<Metric | null>(null)
-  const [map, setMap] = useState<{ saved: readonly TrailPoint[] | null } | null>(() => (o.view === 'map' ? { saved: null } : null))
+  const [map, setMap] = useState<{ saved: readonly TrailPoint[] | null; /** un loc salvat la care se uită, nu la mașină */ focus?: LatLon } | null>(() => (o.view === 'map' ? { saved: null } : null))
+  const spots = useSavedPlaces()
+  const asked = !!useAskedPlace()
+  /** poziția din clipa în care ai apăsat Salvează locul, cât scrii nota */
+  const [placing, setPlacing] = useState<Spot | null>(null)
+  /** locurile salvate deschise pe tot ecranul */
+  const [viewing, setViewing] = useState<string[] | null>(null)
   useEffect(() => {
     if (!openNav) return
     setSheet('nav')
@@ -257,18 +266,19 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
     if (!startFollow(pts)) return notify(tr('Traseul e încă gol'), 'error')
     setSheet(null)
   }
-  const goPlace = (p: MyPlace) => {
+  const goPlace = (p: Target) => {
+    const name = p.kind === 'spot' ? p.name || tr('Loc salvat') : tr(placeInfo(p.kind).label)
     if (goToPlace(p)) return setSheet(null)
     if (!fresh) return notify(tr('Fără semnal GPS: nu știu unde ești acum'), 'error')
     const line = () => pointToPlace(p) && setSheet(null)
-    Alert.alert(tr(placeInfo(p.kind).label), tr('Niciun traseu de-al tău nu duce de aici până acolo.'), [
+    Alert.alert(name, tr('Niciun traseu de-al tău nu duce de aici până acolo.'), [
       { text: tr('Nu'), style: 'cancel' },
       ...(navSupported() && navFile
         ? [
             {
               text: tr('Caută un drum pe hartă'),
               onPress: () => {
-                setNavTo({ lat: p.lat, lon: p.lon, name: tr(placeInfo(p.kind).label) })
+                setNavTo({ lat: p.lat, lon: p.lon, name })
                 setSheet('nav')
               },
             },
@@ -276,6 +286,15 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
         : []),
       { text: tr('Doar direcția'), onPress: line },
     ])
+  }
+  const goSpot = (p: SavedPlace) => {
+    setViewing(null)
+    goPlace({ ...spotAt(p), kind: 'spot', name: mapLabel(p.note) })
+  }
+  const showSpot = (p: SavedPlace) => {
+    setViewing(null)
+    setSheet(null)
+    setMap({ saved: null, focus: spotAt(p) })
   }
   // nivela apare la intrarea în Offroad cât mașina stă pe loc și se închide singură când pleacă
   const [level, setLevel] = useState(() => tiltOn && !((offroadFix()?.speed ?? 0) > STILL_MS))
@@ -294,6 +313,12 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   if (moving) lastHdg.current = fix.heading
   const hdg = gpsHeading ? lastHdg.current : orient.heading
   const alt = orient.altitude ?? (fresh ? fix?.altitude ?? null : null)
+  const savePlace = () => {
+    const spot = spotNow(gpsHeading ? null : orient.heading)
+    if (!spot) return notify(tr('Fără semnal GPS: nu știu unde ești acum'), 'error')
+    setSheet(null)
+    setPlacing(spot)
+  }
   const speed = fresh ? fix?.speed ?? null : null
   const driving = (speed ?? 0) > DRIVING_MS
   useEffect(() => {
@@ -301,7 +326,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   }, [driving])
   if (backRef)
     backRef.current = () => {
-      if (metric) setMetric(null)
+      if (asked) closeAsked()
+      else if (placing) setPlacing(null)
+      else if (viewing) setViewing(null)
+      else if (metric) setMetric(null)
       else if (sheet) setSheet(null)
       else if (level && tiltOn) setLevel(false)
       else if (map) setMap(null)
@@ -524,9 +552,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
         <Btn h={tile} icon="stats-chart-outline" text={tr('Teren și drum')} onPress={() => setSheet('data')} />
         <Btn h={tile} icon="trail-sign-outline" text={tr('Trasee ({0})', { 0: savedTrails().length })} onPress={() => setSheet('trails')} />
         <Btn h={tile} icon="warning-outline" text={tr('Obstacole ({0})', { 0: obstacles.length })} onPress={() => setSheet('obstacles')} />
+        <Btn h={tile} icon="location" color={c.accent} text={tr('Salvează locul')} onPress={savePlace} />
       </View>
       <View style={st.row}>
-        <Btn h={tile} icon="location-outline" text={tr('Cort și mașină')} onPress={() => setSheet('places')} />
+        <Btn h={tile} icon="location-outline" text={tr('Locuri ({0})', { 0: places.length + spots.length })} onPress={() => setSheet('places')} />
         <Btn h={tile} icon="map-outline" text={tr('Harta pe tot ecranul')} onPress={() => showMap()} />
         <Btn
           h={tile}
@@ -688,6 +717,9 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           onMark={() => setSheet('mark')}
           onCamera={cam && !camOff && !map.saved ? () => (setMap(null), setFull(true)) : undefined}
           onSights={() => setSheet('sights')}
+          focus={map.focus}
+          onPlace={map.saved ? undefined : savePlace}
+          onPlaces={setViewing}
           onClose={() => setMap(null)}
         />
       )}
@@ -747,13 +779,14 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
       )}
 
       {sheet === 'places' && (
-        <Sheet title={tr('Cort și mașină')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
-          <Text style={sh.muted}>{tr('Salvează locul în care e telefonul acum. Te duce înapoi pe drumurile tale; dacă niciunul nu ajunge acolo, caută pe hartă sau arată direcția.')}</Text>
+        <Sheet title={tr('Locuri')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
           <View style={sh.row}>
+            <Btn icon="location" color={colors.accent} text={tr('Salvează locul')} onPress={savePlace} />
             {PLACES.map((x) => (
               <Btn key={x.kind} icon={x.icon as Icon} color={x.color} text={x.kind === 'tent' ? tr('Aici e cortul') : tr('Aici e mașina')} onPress={() => markPlace(x.kind)} />
             ))}
           </View>
+          <Text style={sh.muted}>{tr('Salvează locul în care e telefonul acum. Te duce înapoi pe drumurile tale; dacă niciunul nu ajunge acolo, caută pe hartă sau arată direcția.')}</Text>
           {places.map((x) => (
             <View key={x.id} style={sh.item}>
               <Ionicons name={placeInfo(x.kind).icon as Icon} size={24} color={placeInfo(x.kind).color} />
@@ -768,6 +801,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
               <Del title={tr('Ștergi locul?')} onYes={() => deletePlace(x.id)} />
             </View>
           ))}
+          <SavedList pos={pos} onOpen={(p) => setViewing([p.id])} />
         </Sheet>
       )}
 
@@ -847,6 +881,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           }}
         />
       )}
+
+      {viewing && <PlaceViewer key={viewing.join()} ids={viewing} pos={pos} portrait={portrait} onCenter={showSpot} onGo={goSpot} onClose={() => setViewing(null)} />}
+      {placing && <SavePlaceSheet spot={placing} portrait={portrait} bottom={insets.bottom} onClose={() => setPlacing(null)} />}
+      <PhotoPlacePrompt portrait={portrait} bottom={insets.bottom} />
 
       {metric && (
         <Sheet title={metric.label} onClose={() => setMetric(null)} portrait={portrait} bottom={insets.bottom}>

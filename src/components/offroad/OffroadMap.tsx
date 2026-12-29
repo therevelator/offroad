@@ -13,6 +13,7 @@ import { mapStyle, type MapTheme, PALETTES } from '../../lib/map/style'
 import { currentTask } from '../../lib/offroad'
 import { isGap, type TrailPoint } from '../../lib/offroadCore'
 import { type OffroadSettings, updateSettings, useSettings } from '../../lib/settings'
+import { PlacesLayer } from './PlacesLayer'
 
 const TRAIL = '#ff7a00'
 const ROUTE = '#12a5e8'
@@ -86,6 +87,8 @@ export const OffroadMap = memo(function OffroadMap({
   compact = false,
   tilted = false,
   start,
+  aim = null,
+  onPlaces,
   onPan,
   onCenter,
   onError,
@@ -118,6 +121,10 @@ export const OffroadMap = memo(function OffroadMap({
   tilted?: boolean
   /** unde se deschide, dacă nu pe mașină */
   start?: Box | null
+  /** locul la care se uită harta când nu urmează mașina; un obiect nou o duce iar acolo */
+  aim?: LatLon | null
+  /** a fost apăsat un loc salvat, sau mai multe unul peste altul */
+  onPlaces?: (ids: string[]) => void
   /** omul a mutat harta cu degetul */
   onPan?: () => void
   onCenter?: (p: LatLon) => void
@@ -210,6 +217,26 @@ export const OffroadMap = memo(function OffroadMap({
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pitch])
+
+  /** duce harta deasupra unui loc, nu pe mașină */
+  const lookAt = (p: LatLon, z: number) => {
+    zoom.current = Math.min(19, z)
+    try {
+      camera.current?.easeTo({ center: [p.lon, p.lat], zoom: zoom.current, pitch, padding: { top: 0, right: 0, bottom: below, left: 0 }, duration: 500, easing: 'ease' })
+    } catch {}
+  }
+  const aimed = useRef(aim)
+  useEffect(() => {
+    if (!aim || follow || aimed.current === aim) return
+    aimed.current = aim
+    lookAt(aim, Math.max(zoom.current, ZOOM))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aim, follow])
+
+  // imaginile puse pe hartă din afara stilului se pun iar după fiecare stil nou
+  const [loads, setLoads] = useState(0)
+  // de unde se aleg miniaturile: se mută doar când harta s-a dus destul de departe
+  const [mid, setMid] = useState<LatLon | null>(null)
 
   // cerul se desenează după înclinarea pe care o are harta cu adevărat, nu după cea cerută
   const [real, setReal] = useState<number | null>(null)
@@ -314,6 +341,7 @@ export const OffroadMap = memo(function OffroadMap({
         void letGo()
       }
     } else if (!follow) zoom.current = v.zoom
+    setMid((m) => (m && Math.abs(m.lat - center.lat) + Math.abs(m.lon - center.lon) < 0.01 ? m : center))
     onCenter?.(center)
   }
 
@@ -364,7 +392,7 @@ export const OffroadMap = memo(function OffroadMap({
   const me = useMemo(() => collection(pos && !arrow ? [point(pos, { heading: heading ?? 0, icon: heading == null ? 'dot' : 'me' })] : []), [pos, heading, arrow])
 
   if (!style) return <View style={[StyleSheet.absoluteFill, { backgroundColor: PALETTES[theme].land }]} />
-  const initial = start ? { bounds: start, padding: { top: pad, right: pad, bottom: pad, left: pad } } : { center: (pos ? [pos.lon, pos.lat] : [25, 45.9]) as [number, number], zoom: pos ? zoom.current : 6, pitch, bearing: headingUp ? heading ?? 0 : 0, padding: { top: follow ? lookAhead : 0, right: 0, bottom: follow ? below : 0, left: 0 } }
+  const initial = start ? { bounds: start, padding: { top: pad, right: pad, bottom: pad, left: pad } } : { center: (aim && !follow ? [aim.lon, aim.lat] : pos ? [pos.lon, pos.lat] : [25, 45.9]) as [number, number], zoom: pos || (aim && !follow) ? zoom.current : 6, pitch, bearing: headingUp ? heading ?? 0 : 0, padding: { top: follow ? lookAhead : 0, right: 0, bottom: follow ? below : 0, left: 0 } }
   return (
     <View style={StyleSheet.absoluteFill} {...touch} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <Map
@@ -387,6 +415,7 @@ export const OffroadMap = memo(function OffroadMap({
         scaleBar={false}
         onRegionDidChange={onMoved}
         onDidFailLoadingMap={onError}
+        onDidFinishLoadingStyle={() => setLoads((n) => n + 1)}
       >
         <Camera ref={camera} initialViewState={initial} minZoom={5} maxZoom={19} />
         <GeoJSONSource id="trail-old" data={old}>
@@ -408,6 +437,17 @@ export const OffroadMap = memo(function OffroadMap({
         <GeoJSONSource id="marks" data={marks}>
           <Layer id="marks" type="circle" paint={{ 'circle-radius': 8, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 }} />
         </GeoJSONSource>
+        <PlacesLayer
+          theme={theme}
+          compact={compact}
+          center={mid}
+          loads={loads}
+          onPlaces={onPlaces}
+          onZoom={(p, z) => {
+            onPan?.()
+            lookAt(p, z)
+          }}
+        />
         <GeoJSONSource id="me" data={me}>
           <Layer
             id="me"

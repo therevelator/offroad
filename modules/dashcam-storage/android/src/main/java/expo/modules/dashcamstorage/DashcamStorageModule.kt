@@ -253,6 +253,17 @@ class DashcamStorageModule : Module() {
       }, "photo-stamp").start()
     }
 
+    /** Miniatura pătrată a unei poze, pentru hartă. */
+    AsyncFunction("photoThumb") { input: String, output: String, size: Int, promise: Promise ->
+      Thread({
+        try {
+          promise.resolve(PhotoThumb.run(input, output, size))
+        } catch (e: Throwable) {
+          promise.reject("ERR_PHOTO_THUMB", e.message ?: L.tr("Miniatura nu s-a putut face", "The thumbnail could not be made"), e)
+        }
+      }, "photo-thumb").start()
+    }
+
     AsyncFunction("blurPlatesImage") { input: String, output: String, modelPath: String?, promise: Promise ->
       Thread({
         try {

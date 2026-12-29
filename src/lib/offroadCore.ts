@@ -721,23 +721,38 @@ export class TiltAlarm {
 
 // ---------------------------------------------------------------- GPX
 
+/** un punct de pus în GPX: obstacol sau loc salvat */
+export interface GpxMark extends LatLon {
+  t: number
+  alt: number | null
+  name: string
+  /** textul întreg, când numele e doar începutul lui */
+  desc?: string
+  sym?: string
+}
+const gpxEle = (a: number | null) => (a != null ? `<ele>${a.toFixed(1)}</ele>` : '')
+const gpxTime = (t: number) => `<time>${new Date(t).toISOString()}</time>`
+// ordinea din schema GPX 1.1: ele, time, name, desc, sym
+const gpxWpt = (m: GpxMark) =>
+  `<wpt lat="${m.lat.toFixed(6)}" lon="${m.lon.toFixed(6)}">${gpxEle(m.alt)}${gpxTime(m.t)}<name>${esc(m.name)}</name>${m.desc ? `<desc>${esc(m.desc)}</desc>` : ''}${m.sym ? `<sym>${esc(m.sym)}</sym>` : ''}</wpt>\n`
+const gpxFile = (app: string, body: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="${app}" xmlns="http://www.topografix.com/GPX/1/1">
+${body}</gpx>
+`
+/** Doar locuri, fără traseu. */
+export const marksGpx = (marks: readonly GpxMark[], app = 'IronGate Overland'): string => gpxFile(app, marks.map(gpxWpt).join(''))
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-export function trailGpx(name: string, pts: readonly TrailPoint[], marks: readonly (LatLon & { t: number; alt: number | null; name: string })[], app = 'IronGate Overland'): string {
-  const ele = (a: number | null) => (a != null ? `<ele>${a.toFixed(1)}</ele>` : '')
-  const time = (t: number) => `<time>${new Date(t).toISOString()}</time>`
+export function trailGpx(name: string, pts: readonly TrailPoint[], marks: readonly GpxMark[], app = 'IronGate Overland'): string {
   let seg = ''
   pts.forEach((p, i) => {
     if (i && isGap(pts[i - 1], p)) seg += '</trkseg><trkseg>\n'
-    seg += `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${ele(p.alt)}${time(p.t)}</trkpt>\n`
+    seg += `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${gpxEle(p.alt)}${gpxTime(p.t)}</trkpt>\n`
   })
-  const wpt = marks.map((m) => `<wpt lat="${m.lat.toFixed(6)}" lon="${m.lon.toFixed(6)}">${ele(m.alt)}${time(m.t)}<name>${esc(m.name)}</name></wpt>\n`).join('')
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="${app}" xmlns="http://www.topografix.com/GPX/1/1">
-${wpt}<trk><name>${esc(name)}</name><trkseg>
+  return gpxFile(app, `${marks.map(gpxWpt).join('')}<trk><name>${esc(name)}</name><trkseg>
 ${seg}</trkseg></trk>
-</gpx>
-`
+`)
 }
 
 // ---------------------------------------------------------------- valori în timp

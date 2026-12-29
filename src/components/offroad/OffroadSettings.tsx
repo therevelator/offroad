@@ -56,6 +56,12 @@ export function OffroadOptions({ onOpenObd, onDownloads }: { onOpenObd?: () => v
         onChange={(phoneIn) => set({ phoneIn })}
       />
       <ToggleRow
+        label={tr('Pozele devin locuri pe hartă')}
+        hint={tr('O poză făcută din aplicație se pune singură pe hartă, cu locul, altitudinea și direcția, apoi te întreabă ce notezi. Totul rămâne pe telefon.')}
+        value={o.photoPlaces}
+        onChange={(photoPlaces) => set({ photoPlaces })}
+      />
+      <ToggleRow
         label={tr('Anunță obstacolele marcate')}
         hint={tr('Bip și mesaj când te apropii de un obstacol din față, doar cât e pornit Offroad.')}
         value={o.obstacleAlerts}

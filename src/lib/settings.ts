@@ -381,6 +381,8 @@ export interface OffroadSettings {
   compassM: number
   /** ce era deschis la ultima folosire: aplicația pornește tot acolo */
   view: 'compass' | 'map' | 'camera'
+  /** o poză făcută din aplicație devine și loc salvat pe hartă, cu întrebarea despre notă */
+  photoPlaces: boolean
   /** unde au fost duse ruliul și tangajul, ținute apăsat; lipsește = locul nostru */
   tiltPos?: TiltPos
   /** la deschiderea ecranului Offroad traseul începe singur */
@@ -860,7 +862,7 @@ export const defaultSettings = (): AppSettings => ({
     horizon: 'auto',
   },
   nav: { voice: true, sights: true },
-  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'slate', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, compassM: 250, view: 'compass', autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
+  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'slate', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, compassM: 250, view: 'compass', autoTrack: true, photoPlaces: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
   devOverlay: true,
   obd: {
     enabled: false,

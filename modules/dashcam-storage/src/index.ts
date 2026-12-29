@@ -83,6 +83,7 @@ interface NativeModule {
   blurVideoSupported?(): boolean
   blurPlatesImage?(input: string, output: string, modelPath: string | null): Promise<number>
   stampPhoto?(input: string, output: string, lines: string[], limit: number): Promise<string>
+  photoThumb?(input: string, output: string, size: number): Promise<string>
   blurPlatesVideo?(input: string, output: string, jobId: string, modelPath: string | null): Promise<number>
   blurPlatesVideoMode?(input: string, output: string, jobId: string, modelPath: string | null, fast: boolean, bitrate: number): Promise<number>
   liveBlurConfig?(enabled: boolean, modelPath: string | null): LiveBlurStatus
@@ -184,6 +185,12 @@ export const stampPhotoAvailable = () => !!native?.stampPhoto
 export function stampPhoto(input: string, output: string, lines: string[], limit = 0): Promise<string> {
   if (!native?.stampPhoto) return Promise.reject(new Error(t('Modulul nativ lipsește')))
   return native.stampPhoto(input, output, lines, limit)
+}
+
+/** Miniatură JPEG pătrată, `size` pixeli, tăiată din mijlocul pozei. */
+export function photoThumb(input: string, output: string, size: number): Promise<string> {
+  if (!native?.photoThumb) return Promise.reject(new Error(t('Modulul nativ lipsește')))
+  return native.photoThumb(input, output, size)
 }
 
 /** Re-encodează `input` în `output` cu ștampila arsă în imagine. */

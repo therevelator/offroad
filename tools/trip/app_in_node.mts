@@ -25,6 +25,7 @@ export class File extends Entry {
   delete() { disk.delete(this.uri) }
   moveSync(to) { disk.set(to.uri, disk.get(this.uri)); disk.delete(this.uri) }
   move(to) { this.moveSync(to) }
+  async copy(to) { disk.set(to.uri, disk.get(this.uri)) }
 }
 export class Directory extends Entry {
   get exists() { return true }
@@ -47,6 +48,9 @@ function names(parent, id) {
         const name = n.trim().split(/\s+as\s+/)[0]
         if (name && !name.startsWith('type ')) out.add(name)
       }
+  // import * as X: ce se cere din el, X.ceva
+  for (const m of src.matchAll(/import\s+\*\s+as\s+(\w+)\s+from\s+['"]([^'"]+)['"]/g))
+    if (m[2] === id) for (const n of src.matchAll(new RegExp(`\\b${m[1]}\\.(\\w+)`, 'g'))) out.add(n[1])
   return [...out]
 }
 // imaginile și fonturile aplicației

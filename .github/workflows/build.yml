@@ -36,6 +36,7 @@ jobs:
           node --experimental-strip-types tools/offroad/check_offroad.mts
           node --experimental-transform-types tools/offroad/check_state.mts
           node --experimental-strip-types tools/offroad/check_map.mts
+          node --experimental-transform-types tools/offroad/check_places.mts
           node --experimental-strip-types tools/offroad/check_car.mts
           node --experimental-strip-types tools/offroad/check_theme.mts
           node --experimental-strip-types tools/offroad/check_plan.mts

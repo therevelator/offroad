@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg'
 import { boxOf, inRomania, type LatLon } from '../../lib/map/geo'
 import { useOfflineMap, useOfflineNav } from '../../lib/map/offline'
 import { RELIEF_CREDIT, useRelief, useSteadySource } from '../../lib/map/source'
-import { lightMap, type MapTheme, PALETTES } from '../../lib/map/style'
+import { GRADES, lightMap, type MapTheme, PALETTES } from '../../lib/map/style'
 import { fmtAlt } from '../../lib/offroad'
 import type { TiltState } from '../../lib/offroad'
 import type { TrailPoint } from '../../lib/offroadCore'
@@ -45,6 +45,9 @@ export function MapScreen({
   onMark,
   onCamera,
   onSights,
+  focus = null,
+  onPlace,
+  onPlaces,
   onClose,
 }: {
   theme: MapTheme
@@ -73,6 +76,11 @@ export function MapScreen({
   onCamera?: () => void
   /** descărcarea fișierului cu vârfuri; lipsește în afara modului Offroad, unde vârfurile nu se arată */
   onSights?: () => void
+  /** un loc salvat de arătat, în loc de mașină; un obiect nou duce iar harta acolo */
+  focus?: LatLon | null
+  /** salvează locul de acum; lipsește la un drum încheiat */
+  onPlace?: () => void
+  onPlaces?: (ids: string[]) => void
   onClose: () => void
 }) {
   useLang()
@@ -94,7 +102,10 @@ export function MapScreen({
   const relief = useRelief()
   const map = useRef<OffroadMapRef>(null)
   const start = useMemo(() => (whole ? boxOf(trail) : null), [whole, trail])
-  const [follow, setFollow] = useState(!whole)
+  const [follow, setFollow] = useState(!whole && !focus)
+  useEffect(() => {
+    if (focus) setFollow(false)
+  }, [focus])
   const headingUp = !s.offroad.mapView.north
   const setHeadingUp = (up: boolean) => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, mapView: { ...x.offroad.mapView, north: !up } } }))
   const [center, setCenter] = useState<LatLon | null>(null)
@@ -102,7 +113,7 @@ export function MapScreen({
   const [broken, setBroken] = useState(false)
   const [hideOffer, setHideOffer] = useState(false)
   // mutată cu degetul, harta se alege după locul la care te uiți
-  const at = follow ? pos : center ?? (start ? { lat: (start[1] + start[3]) / 2, lon: (start[0] + start[2]) / 2 } : pos)
+  const at = follow ? pos : center ?? focus ?? (start ? { lat: (start[1] + start[3]) / 2, lon: (start[0] + start[2]) / 2 } : pos)
   const source = useSteadySource(at)
   useEffect(() => setBroken(false), [source])
   // cât loc ia marginea de jos, ca mașina de pe hartă să rămână deasupra ei
@@ -144,6 +155,8 @@ export function MapScreen({
           feet={mph}
           tilted={map3d && !whole}
           start={start}
+          aim={focus}
+          onPlaces={onPlaces}
           below={way && dock ? dock + insets.bottom + 10 : 0}
           onPan={() => setFollow(false)}
           onCenter={setCenter}
@@ -187,6 +200,7 @@ export function MapScreen({
           <View pointerEvents="box-none" style={{ flex: 1, gap: 8, alignItems: 'flex-start', justifyContent: 'flex-end' }}>
             <View pointerEvents="box-none" style={{ gap: 8, flexDirection: low ? 'row' : 'column' }}>
               {onMark && <Round icon="warning" color={c.hazard} label={tr('Marchează un obstacol')} onPress={onMark} />}
+              {onPlace && <Round icon="location" color={c.accent} label={tr('Salvează locul')} onPress={onPlace} />}
               {onCamera && <Round icon="videocam" label={tr('Arată camera')} onPress={onCamera} />}
               {showPeaks && map3d && (
                 <Round
@@ -274,14 +288,22 @@ export function ThemeChoice() {
 
 function Legend({ theme }: { theme: MapTheme }) {
   const p = PALETTES[theme]
-  const rows: { color: string; w: number; dash?: string; text: string; under?: string }[] = [
-    { color: p.trackGood, w: 5, text: tr('Forestier bun: pietruit sau tare (grad 1–2)') },
-    { color: p.trackHard, w: 5, dash: '10 5', text: tr('Forestier greu: pământ, moale (grad 3–5)') },
+  const rows: { color: string; w: number; opacity?: number; dash?: string; text: string; under?: string }[] = [
+    ...GRADES.map((g) => ({
+      color: p[g.color],
+      w: 5.5 * g.w,
+      opacity: g.opacity,
+      dash: g.dash?.map((d) => d * 5.5 * g.w).join(' '),
+      text: [tr('Forestier grad 1: tare, ca drumul'), tr('Forestier grad 2: pietruit'), tr('Forestier grad 3: pietriș cu pământ'), tr('Forestier grad 4: mai mult pământ'), tr('Forestier grad 5: pământ moale, iarbă')][g.grade - 1],
+    })),
+    { color: p.halo, w: 3, dash: '1 6', under: p.trackHard, text: tr('Noroi, nisip sau aproape impracticabil') },
     { color: p.track, w: 5, dash: '15 4', text: tr('Forestier fără grad pe hartă') },
     { color: p.unpaved, w: 3, dash: '9 4', under: p.minor, text: tr('Drum obișnuit neasfaltat') },
-    { color: p.path, w: 3, dash: '4 4', text: tr('Potecă') },
+    { color: p.path, w: 3, dash: '6 4', text: tr('Potecă') },
+    { color: p.path, w: 3, dash: '1 6', text: tr('Potecă grea, de munte (T3 sau mai mult)') },
     { color: p.ford, w: 9, text: tr('Vad') },
-    { color: p.contourMain, w: 2, text: tr('Curbă de nivel: la 20 m, groasă la 100 m') },
+    { color: p.contourMain, w: 2, text: tr('Curbă de nivel groasă, la 100 m') },
+    { color: p.contour, w: 1, text: tr('Curbe subțiri: la 10 m, sau la 20 m pe harta veche') },
   ]
   return (
     <View style={{ gap: 8 }}>
@@ -290,7 +312,7 @@ function Legend({ theme }: { theme: MapTheme }) {
           <Svg width={72} height={26} style={{ backgroundColor: p.land, borderRadius: 6 }}>
             {r.under && <Path d="M6,13H66" stroke={p.roadCase} strokeWidth={11} />}
             {r.under && <Path d="M6,13H66" stroke={r.under} strokeWidth={8} />}
-            <Path d="M6,13H66" stroke={r.color} strokeWidth={r.w} strokeDasharray={r.dash} />
+            <Path d="M6,13H66" stroke={r.color} strokeWidth={r.w} strokeOpacity={r.opacity} strokeDasharray={r.dash} />
           </Svg>
           <Text style={sh.legendText}>{r.text}</Text>
         </View>

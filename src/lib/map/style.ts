@@ -103,7 +103,7 @@ const RUGGED: Palette = {
 }
 const PAPER: Palette = {
   ...DAY,
-  land: '#e7ebf0', wood: '#d5e2d6', scrub: '#dce7da', grass: '#e2eae0', rock: '#d9dde2', sand: '#eee8d6', farmland: '#e9ecef', homes: '#dde2e8', building: '#c3cad3', contour: '#a4b0bf', contourMain: '#74849a', contourText: '#47586e',
+  land: '#e7ebf0', wood: '#d5e2d6', scrub: '#dce7da', grass: '#e2eae0', rock: '#d9dde2', sand: '#eee8d6', farmland: '#e9ecef', homes: '#dde2e8', building: '#c3cad3', contour: '#8696a9', contourMain: '#5d7089', contourText: '#3b4c62',
   roadCase: '#74849a', secondary: '#ffd884', primary: '#f7ab3e', motorway: '#ee7f35', text: '#14243a', roadText: '#33445a', halo: '#f8fafc',
 }
 /** doar roșu: nimic albastru sau alb care să strice vederea de noapte */
@@ -129,6 +129,18 @@ const all = (...f: (Expr | null)[]): Expr => ['all', ...f.filter((x) => x != nul
 const width = (...stops: number[]): Expr => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops]
 const linear = (...stops: (number | Expr)[]): Expr => ['interpolate', ['linear'], ['zoom'], ...stops]
 
+/** curba e la o cotă rotundă: din 50 în 50, din 100 în 100 m */
+const every = (n: number): Expr => ['==', ['%', ['get', ELE], n], 0]
+/** Forestierele după tracktype: cu cât e mai slab, cu atât linia e mai ruptă, mai subțire și mai ștearsă. */
+export const GRADES: { grade: 1 | 2 | 3 | 4 | 5; color: 'trackGood' | 'trackHard'; /** parte din grosimea întreagă */ w: number; opacity: number; dash?: [number, number] }[] = [
+  { grade: 1, color: 'trackGood', w: 1.1, opacity: 1 },
+  { grade: 2, color: 'trackGood', w: 0.95, opacity: 1, dash: [6, 0.8] },
+  { grade: 3, color: 'trackHard', w: 0.95, opacity: 1, dash: [3.2, 1] },
+  { grade: 4, color: 'trackHard', w: 0.82, opacity: 0.92, dash: [1.8, 1.1] },
+  { grade: 5, color: 'trackHard', w: 0.7, opacity: 0.82, dash: [0.9, 1.1] },
+]
+const BAD: Expr = ['any', oneOf('surface', ['mud', 'sand']), oneOf('smoothness', ['horrible', 'very_horrible', 'impassable'])]
+
 const ROADS: { id: 'minor' | 'tertiary' | 'secondary' | 'primary' | 'motorway'; own: string[]; omt: string[]; from: number; w: [number, number, number, number, number, number] }[] = [
   { id: 'minor', own: ['minor', 'service'], omt: ['minor', 'service', 'busway', 'raceway'], from: 11, w: [11, 0.6, 14, 3.4, 18, 15] },
   { id: 'tertiary', own: ['tertiary'], omt: ['tertiary'], from: 9, w: [9, 0.7, 14, 5, 18, 18] },
@@ -148,8 +160,6 @@ function schemaOf(s: MapSchema) {
     path: own ? eq('kind', 'path') : eq('class', 'path'),
     unpaved: own ? eq('unpaved', 1) : eq('surface', 'unpaved'),
     ford: own ? eq('ford', 1) : eq('brunnel', 'ford'),
-    /** cu grad între a și b; OpenMapTiles nu are gradul */
-    grade: (a: number, b: number): Expr => ['all', ['>=', ['coalesce', ['get', 'grade'], 0], a], ['<=', ['coalesce', ['get', 'grade'], 0], b]],
     closed: own ? eq('closed', 1) : oneOf('access', ['no']),
     name: (own ? ['get', 'name'] : ['coalesce', ['get', 'name:latin'], ['get', 'name']]) as Expr,
   }
@@ -227,27 +237,31 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
     })
     add('homes', 'fill', 'landuse', { filter: oneOf('class', ['residential', 'suburb', 'neighbourhood', 'industrial', 'commercial', 'quarry']), paint: { 'fill-color': p.homes } })
   }
-  if (m.own) {
-    add('contour', 'line', 'contour', { min: 12, filter: ['!', ['has', 'main']], layout: { 'line-join': 'round' }, paint: { 'line-color': p.contour, 'line-width': width(12, 0.5, 16, 1.1), 'line-opacity': linear(12, 0.45, 14, 0.75) } })
-    add('contour-main', 'line', 'contour', { min: 9, filter: ['has', 'main'], layout: { 'line-join': 'round' }, paint: { 'line-color': p.contourMain, 'line-width': width(9, 0.5, 12, 0.9, 16, 2), 'line-opacity': linear(9, 0.45, 12, 0.8) } })
-  }
-
-  // umbrele dealurilor, sub ape și drumuri
+  // umbrele dealurilor, sub curbe, ape și drumuri
   if (relief)
     layers.push({
       id: 'relief',
       type: 'hillshade',
       source: RELIEF,
       paint: {
-        'hillshade-exaggeration': raised ? (day ? 0.75 : 0.9) : 0.45,
-        'hillshade-shadow-color': day ? '#5b4a36' : '#000000',
-        'hillshade-highlight-color': day ? '#ffffff' : theme === 'red' ? '#8a4540' : theme === 'hud' ? '#7d8a9c' : '#b4c0d0',
-        'hillshade-accent-color': day ? '#7a6a50' : '#0a0c0e',
+        // cel mult 35% umbră: dă formă dealurilor fără să murdărească pădurile, curbele și drumurile
+        'hillshade-exaggeration': raised ? 0.65 : 0.45,
+        'hillshade-shadow-color': day ? 'rgba(70,52,34,0.35)' : 'rgba(0,0,0,0.35)',
+        'hillshade-highlight-color': day ? 'rgba(255,255,255,0.35)' : theme === 'red' ? 'rgba(200,90,80,0.2)' : 'rgba(190,205,225,0.2)',
+        'hillshade-accent-color': day ? 'rgba(90,72,50,0.2)' : 'rgba(0,0,0,0.2)',
         'hillshade-illumination-direction': 315,
         // umbra ține de nord, nu de cum e rotită harta: altfel dealurile și-ar schimba forma la fiecare viraj
         'hillshade-illumination-anchor': 'map',
       },
     } as LayerSpecification)
+
+  if (m.own) {
+    // harta topo le are la 10 m, cea veche la 20 m: treapta se citește din cotă, ca stilul să meargă pe amândouă
+    const thin = { 'line-join': 'round' }
+    add('contour', 'line', 'contour', { min: 12, filter: ['!', every(50)], layout: thin, paint: { 'line-color': p.contour, 'line-width': width(12, 0.4, 14, 0.6, 17, 1.1), 'line-opacity': linear(12, 0.4, 14, 0.5, 16, 0.75) } })
+    add('contour-50', 'line', 'contour', { min: 11, filter: all(every(50), ['!', every(100)]), layout: thin, paint: { 'line-color': p.contour, 'line-width': width(11, 0.5, 14, 1, 17, 1.7), 'line-opacity': linear(11, 0.45, 13, 0.85) } })
+    add('contour-main', 'line', 'contour', { min: 9, filter: every(100), layout: thin, paint: { 'line-color': p.contourMain, 'line-width': width(9, 0.5, 12, 1, 14, 1.5, 17, 2.4), 'line-opacity': linear(9, 0.45, 12, 0.85) } })
+  }
 
   // ------------------------------------------------ apele
   add('water', 'fill', 'water', { filter: m.own ? null : ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': p.water } })
@@ -261,7 +275,10 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
   add('building', 'fill', 'building', { min: 13.5, paint: { 'fill-color': p.building } })
 
   // ------------------------------------------------ drumurile
-  add('path', 'line', m.road, { min: 12, filter: m.path, paint: { 'line-color': p.path, 'line-width': width(12, 0.9, 16, 2.4), 'line-dasharray': [1.5, 1.5] } })
+  // potecile de la T3 în sus (sac_scale) nu se merg ca pe drum: puncte rare, nu liniuțe
+  const steep: Expr = ['>=', ['coalesce', ['get', 'sac'], 0], 3]
+  add('path', 'line', m.road, { min: 11, filter: m.own ? all(m.path, ['!', steep]) : m.path, paint: { 'line-color': p.path, 'line-width': width(11, 0.8, 13, 1.4, 16, 2.8), 'line-dasharray': [2.2, 1.3], 'line-opacity': linear(11, 0.7, 13, 1) } })
+  if (m.own) add('path-steep', 'line', m.road, { min: 11, filter: all(m.path, steep), layout: { 'line-cap': 'round' }, paint: { 'line-color': p.path, 'line-width': width(11, 0.9, 13, 1.6, 16, 3), 'line-dasharray': [0.1, 2], 'line-opacity': linear(11, 0.7, 13, 1) } })
   for (const r of ROADS)
     add(`road-${r.id}-case`, 'line', m.road, {
       min: r.from,
@@ -276,16 +293,26 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
   add('road-unpaved', 'line', m.road, { min: 11, filter: all(m.unpaved, m.roadKind(UNPAVED_OWN, UNPAVED_OWN)), paint: { 'line-color': p.unpaved, 'line-width': width(11, 0.8, 14, 2, 18, 8), 'line-dasharray': [3, 1.5] } })
 
   // forestierele, scopul hărții: peste toate celelalte drumuri și vizibile de departe
-  const tw = width(10, 1.3, 13, 3.4, 15, 5.5, 18, 12)
+  const TW = [10, 1.3, 13, 3.4, 15, 5.5, 18, 12]
+  const tw = width(...TW)
   add('track-case', 'line', m.road, { min: 10, filter: m.track, layout: round, paint: { 'line-color': p.halo, 'line-width': width(10, 2.2, 13, 5.6, 15, 8.8, 18, 17), 'line-opacity': day ? 0.9 : 0.7 } })
   const faded = { 'line-opacity': ['case', m.closed, 0.5, 1] }
   add('track', 'line', m.road, { min: 10, filter: m.own ? all(m.track, ['!', ['has', 'grade']]) : m.track, layout: { 'line-join': 'round' }, paint: { 'line-color': p.track, 'line-width': tw, 'line-dasharray': [3.5, 1], ...faded } })
   if (m.own) {
-    add('track-good', 'line', m.road, { min: 10, filter: all(m.track, m.grade(1, 2)), layout: round, paint: { 'line-color': p.trackGood, 'line-width': tw, ...faded } })
-    add('track-hard', 'line', m.road, { min: 10, filter: all(m.track, m.grade(3, 5)), layout: { 'line-join': 'round' }, paint: { 'line-color': p.trackHard, 'line-width': tw, 'line-dasharray': [2, 1.1], ...faded } })
+    for (const g of GRADES)
+      add(`track-${g.grade}`, 'line', m.road, {
+        min: 10,
+        filter: all(m.track, eq('grade', g.grade)),
+        layout: g.dash ? { 'line-join': 'round' } : round,
+        paint: { 'line-color': p[g.color], 'line-width': width(...TW.map((v, i) => (i % 2 ? +(v * g.w).toFixed(2) : v))), 'line-opacity': ['case', m.closed, g.opacity / 2, g.opacity], ...(g.dash && { 'line-dasharray': g.dash }) }, // i18n-ignore
+      })
+    // noroi, nisip sau aproape impracticabil, după surface și smoothness: puncte pe mijlocul drumului
+    add('track-bad', 'line', m.road, { min: 13, filter: all(oneOf('kind', ['track', ...UNPAVED_OWN]), BAD), layout: { 'line-cap': 'round' }, paint: { 'line-color': p.halo, 'line-width': width(13, 1.4, 15, 2.2, 18, 5), 'line-dasharray': [0.1, 3] } })
   }
   add('ford', 'line', m.road, { min: 11, filter: all(m.ford, ['!', m.path]), layout: round, paint: { 'line-color': p.ford, 'line-width': width(11, 4, 16, 12), 'line-opacity': 0.75 } })
   add('rail', 'line', m.own ? 'rail' : m.road, { min: 9, filter: m.own ? null : oneOf('class', ['rail', 'transit']), paint: { 'line-color': p.rail, 'line-width': width(9, 0.7, 16, 2.5), 'line-dasharray': [5, 2] } })
+  if (m.own)
+    add('barrier', 'line', 'barrier', { min: 13, paint: { 'line-color': ['match', ['get', 'kind'], 'cliff', p.contourMain, 'ditch', p.waterLine, p.rail], 'line-width': ['match', ['get', 'kind'], 'cliff', 2.4, 'wall', 1.8, 1.2], 'line-opacity': 0.85, 'line-dasharray': [1, 1] } })
   add('border', 'line', m.own ? 'border' : 'boundary', {
     filter: m.own ? null : all(['<=', ['get', 'admin_level'], 4], ['!=', ['get', 'maritime'], 1]),
     paint: { 'line-color': p.border, 'line-width': m.own ? ['match', ['to-string', ['get', 'level']], '2', 2, 0.9] : ['match', ['get', 'admin_level'], 2, 2, 0.9], 'line-dasharray': [5, 2], 'line-opacity': 0.7 },
@@ -304,8 +331,11 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
     } as LayerSpecification)
 
   // ------------------------------------------------ numele și semnele
-  if (m.own)
-    add('contour-label', 'symbol', 'contour', { min: 12, filter: ['has', 'main'], layout: label(11, { 'symbol-placement': 'line', 'symbol-spacing': 350, 'text-field': metres(['get', ELE]), 'text-padding': 14 }), paint: halo(p.contourText, 1.4) })
+  if (m.own) {
+    const cota = (size: number, spacing: number) => label(size, { 'symbol-placement': 'line', 'symbol-spacing': spacing, 'text-field': metres(['get', ELE]), 'text-padding': 14 })
+    add('contour-label', 'symbol', 'contour', { min: 12, filter: every(100), layout: cota(11.5, 320), paint: halo(p.contourText, 1.4) })
+    add('contour-label-50', 'symbol', 'contour', { min: 14, filter: all(every(50), ['!', every(100)]), layout: cota(10.5, 400), paint: halo(p.contourText, 1.3) })
+  }
   add('waterway-label', 'symbol', 'waterway', { min: 12, layout: label(12.5, { 'symbol-placement': 'line', 'symbol-spacing': 400, 'text-field': m.name, 'text-letter-spacing': 0.04 }), paint: halo(p.waterText, 1.4) })
   add('water-label', 'symbol', m.own ? 'water' : 'water_name', { min: 10, layout: label(13, { 'text-field': m.name }), paint: halo(p.waterText, 1.4) })
   const roads = m.own ? 'road' : 'transportation_name'
@@ -321,7 +351,7 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
   add('poi', 'symbol', 'poi', {
     min: 12,
     // vadurile sunt cu sutele în munți, multe pe poteci: întâi doar cele de pe drumuri, ca linie
-    filter: m.own ? ['step', ['zoom'], ['!', oneOf('kind', ['gate', 'ford'])], 14, true] : ['any', ...OMT_POI.map(([, f]) => f)],
+    filter: m.own ? ['step', ['zoom'], ['!', oneOf('kind', ['gate', 'ford', 'block'])], 14, true] : ['any', ...OMT_POI.map(([, f]) => f)],
     layout: label(12, { ...sign, ...order, 'icon-image': icon, 'text-field': ['step', ['zoom'], '', 13, ['coalesce', m.name, '']] }),
     paint: halo(p.text, 1.8),
   })

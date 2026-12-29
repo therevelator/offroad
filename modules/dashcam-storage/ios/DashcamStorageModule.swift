@@ -247,6 +247,17 @@ public class DashcamStorageModule: Module {
       }
     }
 
+    /// Miniatura pătrată a unei poze, pentru hartă.
+    AsyncFunction("photoThumb") { (input: String, output: String, size: Int, promise: Promise) in
+      DispatchQueue.global(qos: .utility).async {
+        do {
+          promise.resolve(try PhotoThumb.run(input: input, output: output, size: size))
+        } catch {
+          promise.reject("ERR_PHOTO_THUMB", error.localizedDescription)
+        }
+      }
+    }
+
     AsyncFunction("blurPlatesImage") { (input: String, output: String, modelPath: String?, promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
         do {

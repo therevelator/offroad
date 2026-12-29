@@ -53,6 +53,7 @@ import { useLocation } from '../hooks/useLocation'
 import { useOffroad } from '../hooks/useOffroad'
 import { useOffroadCare } from '../hooks/useOffroadCare'
 import { currentTrail, loadOffroad } from '../lib/offroad'
+import { addPhotoPlace, spotNow } from '../lib/places'
 import { debugLog } from '../lib/debugLog'
 import { errorText } from '../lib/share'
 import { cameraIsOff, setCameraOff, useCameraOff } from '../lib/cameraPower'
@@ -1299,6 +1300,8 @@ export function CameraScreen() {
     setFlash(true)
     setTimeout(() => setFlash(false), 120)
     debugLog('D', 'cameră', 'poză cerută')
+    // locul din clipa apăsării: poza și salvarea ei mai țin o secundă, iar mașina merge
+    const spot = spotNow(orientRef.current.heading)
     if (isDual) {
       // fără output de poze pe camera din spate: salvăm imaginea preview-ului
       try {
@@ -1310,6 +1313,7 @@ export function CameraScreen() {
         const kept = await keepFile(path, { offroad: true })
         savePhotoMeta(kept.path, at)
         notify(tr('Poză salvată din preview ({width}×{height})', { width: img.width, height: img.height }), 'save')
+        void addPhotoPlace(kept.path, spot)
       } catch (e) {
         console.warn('Eroare la poză', e)
         if (cameraIsOff()) notify(tr('Poza nu s-a mai făcut: camera a fost oprită'), 'info')
@@ -1325,6 +1329,7 @@ export function CameraScreen() {
       // poziția, viteza, semnul și OBD-ul din clipa pozei: overlay-ul se alege la export
       savePhotoMeta(kept.path, at)
       notify(tr('Poză salvată ({width}×{height})', { width: file.width, height: file.height }), 'save')
+      void addPhotoPlace(kept.path, spot)
     } catch (e) {
       console.warn('Eroare la poză', e)
       if (cameraIsOff()) notify(tr('Poza nu s-a mai făcut: camera a fost oprită'), 'info')
