@@ -217,7 +217,7 @@ def navigate(a):
         n = a.wait('^Caută', 5) or field(); sh(f"input tap {(n['b'][0] + n['b'][2]) // 2} {(n['b'][1] + n['b'][3]) // 2}"); time.sleep(2)
         sh('input text ' + q.replace(' ', '%s'))
         # pe un emulator lent literele vin pe rând; căutarea contează abia pe textul întreg
-        a.wait('^' + re.escape(q) + '$', 60); time.sleep(4)
+        a.wait('^' + re.escape(q) + '$', 150); time.sleep(4)
     a.tap('^Navigație$'); time.sleep(3); a.shot('fara-fisier'); a.say(a.texts())
     a.tap('^Descarcă$'); time.sleep(5); a.shot('descarcare')
     if not a.check(bool(a.wait('^Trasee marcate$', 400)), 'fișierul de navigație se descarcă'): a.say(a.texts()); return
@@ -242,7 +242,7 @@ def navigate(a):
     for _ in range(25): seen += a.texts(); time.sleep(1)
     a.shot('iesit'); a.say(sorted(set(seen))); a.say('înainte', old, 'după', said(seen)); a.check(bool(old and said(seen) - old), 'ieșit de pe rută, primește alte indicații'); a.gps.kmh = 0
     # capătul drumului, apoi poteca
-    a.tap('^Oprește navigația$'); time.sleep(2); a.check(not a.find('până la Leaota'), 'navigația se oprește')
+    a.tap('^Oprește$'); time.sleep(2); a.check(not a.find('până la Leaota'), 'navigația se oprește')
     a.gps.lat, a.gps.lon = road[-12]; time.sleep(5)
     a.tap('^Navigație$'); time.sleep(4); a.shot('cautare-a-doua'); write('vf Leaota'); a.tap(', Leaota, Vârf'); a.wait('^Recomandat$', 60); time.sleep(4); a.shot('aproape'); a.say(a.texts())
     a.back(); time.sleep(1); a.check(bool(a.find('^Trasee marcate$')), 'Înapoi duce la căutare'); a.tap('^Trasee marcate$'); time.sleep(3); a.shot('trasee'); a.say(a.texts())

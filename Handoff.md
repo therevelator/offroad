@@ -68,7 +68,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Not tested on a phone
 
-Everything in this app. Typecheck and the Node checks pass. First emulator run (2026-12-29, build 1 code): `ride`, `mount`, `camp`, `way`, `slope` and `sights` without problems; the failures in `nav` and `tls` came from the test steps, corrected in build 3. A green job does not mean the test passed: read `N probleme` at the end of its log.
+Everything in this app. Typecheck and the Node checks pass. Emulator run on build 3 (2026-12-29): `ride`, `mount`, `camp`, `way`, `slope` and `tls` (Android 9) without problems, and the screen never turned by itself when the phone did. The steps left failing in `nav` (slow typing, the stop button) and `sights` (the car button's name) were test steps, corrected after that run and not run again. A green job does not mean the test passed: read `N probleme` at the end of its log.
 
 ## Open items
 
