@@ -12,9 +12,9 @@ import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang } from '../../i18n'
 import { useOfflineNav } from '../../lib/map/offline'
 import { PeakIcon, Sights } from '../nav/Sights'
-import { numFont, roundOf, themed, useOffroadTheme } from './theme'
+import { roundOf, themed, useOffroadTheme } from './theme'
 import { MapDock, type Way } from './HeadingTape'
-import { tiltHeight } from './Inclinometer'
+import { tiltHeight } from './plan'
 import { LensZoom } from './LensControls'
 import { Round, Value } from './MapScreen'
 import { AlertArea, MiniFloat, MiniSlot, useMiniMoved } from './MiniFloat'
@@ -181,7 +181,7 @@ const useSt = themed((c) =>
     info: { flexShrink: 1, marginLeft: 'auto', flexDirection: 'row', gap: 10, backgroundColor: c.panel, borderRadius: Math.min(14, c.radius + 2), paddingHorizontal: 12, paddingVertical: 6 },
     rec: { height: 54, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.panel, borderRadius: roundOf(c, 54), paddingHorizontal: 16 },
     dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: c.bad },
-    recText: { color: c.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    recText: { color: c.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
     bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
     alert: { alignSelf: 'center', maxWidth: 620, borderWidth: 1.5, borderRadius: 12, backgroundColor: c.panel, paddingHorizontal: 16, paddingVertical: 10 },
     alertText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },

@@ -1,6 +1,6 @@
 import { memo, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
-import Svg, { Circle, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg'
+import { StyleSheet } from 'react-native'
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import type { LensRect } from '../../lib/lens'
 import { OFFROAD_THEMES, type OffroadTheme, type OffroadThemeId } from '../../lib/offroadTheme'
 import { HOLE } from './Compass'
@@ -13,217 +13,138 @@ const rnd = (i: number) => {
   return v - Math.floor(v)
 }
 const f = (v: number) => v.toFixed(1)
-
-/** curbe de nivel în jurul busolei: vârful e mașina */
-function contours({ x, y, r }: Dial, w: number, h: number) {
-  const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
-  const lines: { d: string; main: boolean }[] = []
-  for (let k = 0, base = r * 1.07; base < far * 1.1 && k < 26; k++, base *= 1.085) {
-    const grow = Math.min(1, k / 7) * 0.13
-    let d = ''
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * 2 * Math.PI
-      const q = base * (1 + grow * (0.55 * Math.sin(2 * a + 0.7 + k * 0.05) + 0.5 * Math.sin(3 * a - 1.1 - k * 0.07) + 0.3 * Math.sin(5 * a + 2.2 + k * 0.11)))
-      d += `${i ? 'L' : 'M'}${f(x + q * Math.cos(a))},${f(y + q * Math.sin(a))}`
-    }
-    lines.push({ d: `${d}Z`, main: k % 5 === 3 })
+/** bucată de cerc în jurul busolei, între două unghiuri de ecran (0 = dreapta, 90 = jos) */
+const bow = ({ x, y }: Dial, r: number, a: number, b: number) => {
+  const p = (d: number) => `${f(x + r * Math.cos((d * Math.PI) / 180))},${f(y + r * Math.sin((d * Math.PI) / 180))}`
+  return `M${p(a)}A${f(r)},${f(r)} 0 0 1 ${p(b)}`
+}
+/** liniile caroiajului, întrerupte unde ar trece pe sub inel */
+function grid(step: number, w: number, h: number, { x, y, r }: Dial) {
+  let d = ''
+  for (let gx = x % step; gx < w; gx += step) {
+    const k = Math.abs(gx - x)
+    const cut = k < r ? Math.sqrt(r * r - k * k) : 0
+    d += cut ? `M${f(gx)},0V${f(y - cut)}M${f(gx)},${f(y + cut)}V${h}` : `M${f(gx)},0V${h}`
   }
-  return lines
-}
-
-/** creastă de la o margine la alta; `flat` = mese cu pereți drepți, altfel vârfuri ascuțite */
-function ridge(w: number, h: number, top: number, amp: number, seed: number, flat: boolean) {
-  const step = flat ? Math.max(92, w / 6) : Math.max(46, w / 9)
-  let d = `M0,${h}`
-  const caps: string[] = []
-  for (let i = 0, x = -step * rnd(seed); x < w + step; i++, x += step) {
-    const up = top - amp * (0.25 + 0.75 * rnd(seed + i * 3.1))
-    if (flat) {
-      // grohotiș la bază, perete drept, platou; din loc în loc, un turn lângă el
-      const foot = top - (top - up) * 0.42
-      const b = x + step * (0.56 + 0.16 * rnd(seed + i))
-      d += `L${f(x)},${f(top)}L${f(x + step * 0.15)},${f(foot)}L${f(x + step * 0.17)},${f(up)}H${f(b)}L${f(b + step * 0.02)},${f(foot)}`
-      if (i % 2) d += `H${f(b + step * 0.07)}L${f(b + step * 0.08)},${f(up + (foot - up) * 0.25)}h${f(step * 0.06)}L${f(b + step * 0.15)},${f(foot)}`
-      d += `L${f(x + step * 0.95)},${f(top)}`
-    }
-    else {
-      const px = x + step * (0.4 + 0.2 * rnd(seed + i))
-      d += `L${f(x)},${f(top)}L${f(px)},${f(up)}`
-      const t = 0.34
-      caps.push(`M${f(px)},${f(up)}L${f(px + (x - px) * t)},${f(up + (top - up) * t)}L${f(px - step * 0.05)},${f(up + (top - up) * t * 0.7)}L${f(px + step * 0.03)},${f(up + (top - up) * t * 1.05)}L${f(px + (x + step - px) * t)},${f(up + (top - up) * t)}Z`)
-    }
+  for (let gy = y % step; gy < h; gy += step) {
+    const k = Math.abs(gy - y)
+    const cut = k < r ? Math.sqrt(r * r - k * k) : 0
+    d += cut ? `M0,${f(gy)}H${f(x - cut)}M${f(x + cut)},${f(gy)}H${w}` : `M0,${f(gy)}H${w}`
   }
-  return { d: `${d}L${f(w)},${f(top)}V${h}Z`, caps: caps.join('') }
+  return d
 }
 
-/** Dungă înclinată la 45°, tăiată unde trece peste gaura camerei. `k` = x + y pe mijlocul ei. */
-function stripe(k: number, half: number, w: number, h: number, dial: Dial, open: boolean) {
-  const line = (x1: number, x2: number) => `M${f(x1)},${f(k - x1)}L${f(x2)},${f(k - x2)}`
-  const from = Math.max(-40, k - h - 40)
-  const to = Math.min(w + 40, k + 40)
-  // capetele tăiate stau sub inel, între gaură și margine
-  const r = (dial.hole + dial.r) / 2
-  const off = Math.abs(k - dial.x - dial.y) / Math.SQRT2
-  if (!open || off - half > r) return line(from, to)
-  const mid = (k + dial.x - dial.y) / 2
-  const cut = Math.sqrt(Math.max(0, r * r - Math.max(0, off - half) ** 2)) / Math.SQRT2
-  return line(from, Math.max(from, mid - cut)) + line(Math.min(to, mid + cut), to)
-}
-
-/** Linii drepte pe tot ecranul (`k` = distanța de la mijlocul busolei), întrerupte unde ar trece pe sub inel. */
-function rule(k: number, across: boolean, w: number, h: number, { x, y, r }: Dial) {
-  const [at, mid, end] = across ? [y + k, x, w] : [x + k, y, h]
-  const seg = (a: number, b: number) => (b <= a ? '' : across ? `M${f(a)},${f(at)}H${f(b)}` : `M${f(at)},${f(a)}V${f(b)}`)
-  const cut = Math.abs(k) < r ? Math.sqrt(r * r - k * k) : 0
-  return cut ? seg(0, mid - cut) + seg(mid + cut, end) : seg(0, end)
-}
-
-/** creste de dună: urcare lină, muchie, coborâre scurtă */
-function dunes(w: number, h: number, top: number, amp: number, seed: number) {
-  const step = Math.max(150, w / 2.6)
-  let x = -step * rnd(seed)
-  let d = `M${f(x)},${f(top)}`
-  for (let i = 0; x < w; i++, x += step) {
-    const up = top - amp * (0.45 + 0.55 * rnd(seed + i * 3.1))
-    const px = x + step * (0.6 + 0.12 * rnd(seed + i))
-    d += `C${f(x + step * 0.25)},${f(top)} ${f(px - step * 0.2)},${f(up + amp * 0.1)} ${f(px)},${f(up)}C${f(px + step * 0.06)},${f(up + (top - up) * 0.7)} ${f(px + step * 0.12)},${f(top)} ${f(x + step)},${f(top)}`
-  }
-  return `${d}V${h}H${f(-step)}Z`
-}
-
-/** lizieră de brazi: fiecare din trei etaje */
-function pines(w: number, h: number, top: number, amp: number, seed: number) {
-  let d = `M0,${h}V${f(top)}`
-  for (let i = 0, x = -amp * 0.4 * rnd(seed); x < w; i++) {
-    const tall = amp * (0.55 + 0.45 * rnd(seed + i * 2.3))
-    const half = tall * 0.27
-    const cx = x + half
-    const y = (t: number) => f(top - tall * t)
-    d += `L${f(cx - half)},${y(0)}L${f(cx - half * 0.45)},${y(0.36)}H${f(cx - half * 0.72)}L${f(cx - half * 0.28)},${y(0.68)}H${f(cx - half * 0.46)}L${f(cx)},${y(1)}L${f(cx + half * 0.46)},${y(0.68)}H${f(cx + half * 0.28)}L${f(cx + half * 0.72)},${y(0.36)}H${f(cx + half * 0.45)}L${f(cx + half)},${y(0)}`
-    x += half * (1.5 + 0.7 * rnd(seed + i * 5.7))
-  }
-  return `${d}V${h}Z`
-}
-
-function Art({ c, w, h, dial, open }: { c: OffroadTheme; w: number; h: number; dial: Dial; open: boolean }): ReactNode {
+/** Reperele de avion: arce întrerupte, gradații și săgeți în cele patru părți; scale verticale unde e loc. */
+function Flight({ c, w, h, dial }: { c: OffroadTheme; w: number; h: number; dial: Dial }) {
   const { x, y, r } = dial
-  const a = c.art
-  // relieful de jos începe sub gaura camerei, ca niciodată să n-o acopere
-  const top = y + dial.hole + 2
-  const room = Math.max(24, Math.min(h - top, r * 0.9))
-  if (a.kind === 'contours' || a.kind === 'pines')
-    return (
-      <>
-        {contours(dial, w, h).map((l, i) => (
-          <Path key={i} d={l.d} fill="none" stroke={a.ink} strokeWidth={l.main ? 1.6 : 0.8} opacity={l.main ? 0.6 : 0.42} />
-        ))}
-        {a.kind === 'pines' && a.layers.map((color, i) => <Path key={color} d={pines(w, h, top + room * (0.42 + 0.24 * i), room * (0.34 + 0.06 * i), 3 + i * 13)} fill={color} />)}
-      </>
-    )
-  if (a.kind === 'grid') {
-    // caroiaj de hartă: pătrate, cu fiecare a treia linie mai groasă și cruci la întâlnirea lor
-    const s = r * 0.36
-    const lines = (main: boolean) => {
-      let d = ''
-      const n = Math.ceil(Math.max(w, h) / s)
-      for (let i = -n; i <= n; i++) if ((i % 3 === 0) === main) d += (x + i * s > 0 && x + i * s < w ? rule(i * s, false, w, h, dial) : '') + (y + i * s > 0 && y + i * s < h ? rule(i * s, true, w, h, dial) : '')
-      return d
+  const [k1, k2] = [r * 1.075, r * 1.15]
+  let tick = ''
+  // culcat, în dreapta busolei stau comenzile camerei
+  const sides = h > w ? [0, 180] : [180]
+  for (const base of sides)
+    for (const o of [-12, -8, -4, 4, 8, 12]) {
+      const t = ((base + o) * Math.PI) / 180
+      tick += `M${f(x + k1 * Math.cos(t))},${f(y + k1 * Math.sin(t))}L${f(x + (k1 + r * 0.035) * Math.cos(t))},${f(y + (k1 + r * 0.035) * Math.sin(t))}`
     }
-    return (
-      <G stroke={a.ink} fill="none">
-        <Path d={lines(false)} strokeWidth={0.7} opacity={0.32} />
-        <Path d={lines(true)} strokeWidth={1.2} opacity={0.55} />
-        <Circle cx={x} cy={y} r={r * 1.09} strokeWidth={1.2} opacity={0.55} strokeDasharray="10 5" />
-      </G>
-    )
-  }
-  if (a.kind === 'scan') {
-    let d = ''
-    for (let k = -Math.floor(y / 5) * 5; y + k < h; k += 5) d += rule(k, true, w, h, dial)
-    return (
-      <G stroke={a.ink} fill="none">
-        <Path d={d} strokeWidth={1} opacity={0.28} />
-        <Circle cx={x} cy={y} r={r * 1.12} strokeWidth={1.4} opacity={0.75} strokeDasharray={`${f(r * 1.12 * 1.1)} ${f(r * 1.12 * (Math.PI / 2 - 1.1))}`} strokeDashoffset={f(-r * 1.12 * (Math.PI / 4 - 0.55))} />
-      </G>
-    )
-  }
-  if (a.kind === 'dunes')
-    return (
-      <>
-        {a.glow.map((g, i) => (
-          <Circle key={g} cx={x} cy={y} r={r * (1.05 + i * 0.12)} fill="none" stroke={g} strokeWidth={r * 0.14} opacity={0.3 - i * 0.12} />
+  const s = r * 0.045
+  const arrows = `${h > w ? `M${f(x + k2)},${f(y - s)}L${f(x + k2)},${f(y + s)}L${f(x + k2 - s * 1.7)},${f(y)}Z` : ''}M${f(x - k2)},${f(y - s)}L${f(x - k2)},${f(y + s)}L${f(x - k2 + s * 1.7)},${f(y)}Z`
+  // scalele stau doar unde rămâne loc lângă busolă
+  const side = Math.min(x, w - x) - r
+  let scales = ''
+  const sy = y + r * 0.3 // sub cadranele din colțuri
+  if (side > 58 && h > w)
+    for (const [sx, dir] of [[x - r - side * 0.45, -1], [x + r + side * 0.45, 1]] as const) {
+      scales += `M${f(sx + dir * 5)},${f(sy - r * 0.45)}H${f(sx)}V${f(sy + r * 0.45)}H${f(sx + dir * 5)}`
+      for (let i = 1; i < 12; i++) scales += `M${f(sx)},${f(sy - r * 0.45 + (r * 0.9 * i) / 12)}h${dir * (i % 3 ? 5 : 11)}`
+    }
+  return (
+    <>
+      <Path d={grid(Math.max(26, r * 0.22), w, h, dial)} stroke={c.border} strokeWidth={0.7} opacity={0.32} fill="none" />
+      <G stroke={c.ring.edge} fill="none">
+        {[45, 135, 225, 315].map((a) => (
+          <Path key={a} d={bow(dial, k2, a - 26, a + 26)} strokeWidth={1.3} opacity={0.85} />
         ))}
-        {a.layers.map((color, i) => (
-          <Path key={color} d={dunes(w, h, top + room * (0.4 + 0.24 * i), room * 0.3, 7 + i * 11)} fill={color} stroke="#c99a5a" strokeWidth={1} strokeOpacity={0.5} />
-        ))}
-      </>
-    )
-  if (a.kind === 'rhumb') {
-    // rozeta hărților de navigație: 32 de linii care pleacă din busolă
-    const far = Math.hypot(w, h)
-    const rays = (keep: (i: number) => boolean) =>
-      Array.from({ length: 32 }, (_, i) => i)
-        .filter(keep)
-        .map((i) => {
-          const t = (i / 32) * 2 * Math.PI
-          return `M${f(x + r * Math.cos(t))},${f(y + r * Math.sin(t))}L${f(x + far * Math.cos(t))},${f(y + far * Math.sin(t))}`
-        })
-        .join('')
+        <Path d={tick} strokeWidth={1.4} />
+        <Path d={scales} strokeWidth={1.2} opacity={0.8} />
+      </G>
+      <Path d={arrows} fill={c.accent} opacity={0.9} />
+    </>
+  )
+}
+
+/** Tablă: zgârieturi și pete, îmbinări cu nituri, dungi de avertizare pe margini. */
+function Plate({ c, w, h, dial }: { c: OffroadTheme; w: number; h: number; dial: Dial }) {
+  const { x, y, r } = dial
+  let scratch = ''
+  let pits = ''
+  const clear = (px: number, py: number, m: number) => Math.hypot(px - x, py - y) > dial.hole + m
+  for (let i = 0; i < 90; i++) {
+    const px = rnd(i) * w
+    const py = rnd(i + 300) * h
+    const len = 6 + 26 * rnd(i + 600)
+    if (clear(px, py, 36)) scratch += `M${f(px)},${f(py)}l${f(len * (rnd(i + 900) - 0.5))},${f(len * 0.6)}`
+    const qx = rnd(i + 1200) * w
+    const qy = rnd(i + 1500) * h
+    if (clear(qx, qy, 12)) pits += `M${f(qx)},${f(qy)}h1.6v1.4h-1.6Z`
+  }
+  const tall = Math.min(r * 1.05, h * 0.42)
+  const wide = 11
+  let bars = ''
+  for (let k = -wide; k < tall; k += 17) bars += `M0,${f(k + 8 + wide)}L0,${f(k + wide)}L${wide},${f(k)}L${wide},${f(k + 8)}Z`
+  const seam = w > h ? Math.min(w - 40, x + r + (w - x - r) * 0.26) : 0
+  const bolts: [number, number][] = [[14, h - 14], [w - 14, h - 14], [14, 62], [w - 14, 62], ...(seam ? ([[seam - 9, 62], [seam - 9, h - 14]] as [number, number][]) : [])]
+  const top = y - tall / 2
+  return (
+    <>
+      <Path d={scratch} stroke="#fff3d6" strokeWidth={0.8} opacity={0.055} fill="none" />
+      <Path d={pits} fill="#000" opacity={0.3} />
+      {seam > 0 && (
+        <>
+          <Path d={`M${f(seam)},48V${h}`} stroke="#0f0e0b" strokeWidth={2} />
+          <Path d={`M${f(seam + 1.6)},48V${h}`} stroke={c.edge} strokeWidth={0.8} opacity={0.6} />
+        </>
+      )}
+      {(w > h ? [0] : [0, w - wide]).map((bx) => (
+        <G key={bx} transform={`translate(${bx} ${f(top)})`}>
+          <G clipPath="url(#haz)">
+            <Rect width={wide} height={tall} fill="#1a1813" />
+            <Path d={bars} fill="#a8752a" />
+          </G>
+        </G>
+      ))}
+      <Circle cx={x} cy={y} r={r * 1.06} fill="none" stroke="#000" strokeWidth={r * 0.1} opacity={0.22} />
+      {bolts.map(([bx, by]) => (
+        <G key={`${bx} ${by}`}>
+          <Circle cx={bx} cy={by} r={4.5} fill="#55534a" stroke="#0f0e0b" strokeWidth={1.2} />
+          <Path d={`M${bx - 2.5},${by - 1.5}l5,3`} stroke="#0f0e0b" strokeWidth={1.2} />
+        </G>
+      ))}
+    </>
+  )
+}
+
+function Art({ c, w, h, dial }: { c: OffroadTheme; w: number; h: number; dial: Dial }): ReactNode {
+  const { x, y, r } = dial
+  if (c.id === 'avionics') return <Flight c={c} w={w} h={h} dial={dial} />
+  if (c.id === 'rugged') return <Plate c={c} w={w} h={h} dial={dial} />
+  if (c.id === 'sunlight')
     return (
-      <G stroke={a.ink} fill="none">
-        <Path d={rays((i) => i % 4 === 0)} strokeWidth={1.2} opacity={0.34} />
-        <Path d={rays((i) => i % 4 !== 0)} strokeWidth={0.7} opacity={0.2} />
-        <Circle cx={x} cy={y} r={r * 1.1} strokeWidth={0.8} opacity={0.4} />
-        <Circle cx={x} cy={y} r={r * 1.13} strokeWidth={0.8} opacity={0.25} />
+      <G stroke={c.ring.extra[1]} fill="none">
+        {[[118, 160], [200, 244], [296, 340], [20, 62]].map(([a, b]) => (
+          <Path key={a} d={bow(dial, r * 1.13, a, b)} strokeWidth={1.6} opacity={0.8} />
+        ))}
       </G>
     )
-  }
-  if (a.kind === 'radar') {
-    const cross = [0, 90, 180, 270].map((deg) => {
-      const t = (deg * Math.PI) / 180
-      return `M${f(x + r * 1.04 * Math.cos(t))},${f(y + r * 1.04 * Math.sin(t))}L${f(x + 3000 * Math.cos(t))},${f(y + 3000 * Math.sin(t))}`
-    })
+  if (c.id === 'nightVision')
     return (
-      <G stroke={a.ink} fill="none">
-        {[1.14, 1.5, 1.95, 2.5, 3.1].map((k, i) => (
-          <Circle key={k} cx={x} cy={y} r={r * k} strokeWidth={1} opacity={0.5 - i * 0.07} />
+      <G stroke={c.ring.extra[0]} fill="none">
+        {[45, 135, 225, 315].map((a) => (
+          <Path key={a} d={bow(dial, r * 1.12, a - 24, a + 24)} strokeWidth={1.3} opacity={0.6} />
         ))}
-        <Path d={cross.join('')} strokeWidth={1} opacity={0.4} strokeDasharray="2 6" />
       </G>
     )
-  }
-  if (a.kind === 'stripes') {
-    const mid = x + y
-    return (
-      <G fill="none">
-        <Path d={stripe(mid - r * 0.62, r * 0.36, w, h, dial, open)} stroke={a.layers[0]} strokeWidth={r * 0.72} />
-        <Path d={stripe(mid, r * 0.05, w, h, dial, open)} stroke={a.layers[1]} strokeWidth={r * 0.1} />
-        <Path d={stripe(mid + r * 0.3, r * 0.09, w, h, dial, open)} stroke={a.layers[2]} strokeWidth={r * 0.18} />
-      </G>
-    )
-  }
-  if (a.kind === 'mesa' || a.kind === 'peaks') {
-    const flat = a.kind === 'mesa'
-    return (
-      <>
-        {a.glow.map((g, i) => (
-          <Circle key={g} cx={x} cy={y} r={r * (1.05 + i * 0.11)} fill="none" stroke={g} strokeWidth={r * 0.13} opacity={flat ? 0.2 - i * 0.07 : 0.2 - i * 0.05} />
-        ))}
-        {a.layers.map((color, i) => {
-          const amp = room * 0.3
-          const m = ridge(w, h, top + amp + room * 0.24 * i, amp, 5 + i * 17, flat)
-          return (
-            <G key={color}>
-              <Path d={m.d} fill={color} />
-              {!flat && i === 0 && <Path d={m.caps} fill="#dff3fb" opacity={0.8} />}
-              {flat && <Path d={m.d} fill="none" stroke={a.glow[0]} strokeWidth={1} opacity={0.35 - i * 0.1} />}
-            </G>
-          )
-        })}
-      </>
-    )
-  }
-  return null
+  // umbra moale de sub busolă
+  return [1.03, 1.06, 1.1].map((k, i) => <Circle key={k} cx={x} cy={y} r={r * k} fill="none" stroke="#000" strokeWidth={r * 0.05} opacity={0.24 - i * 0.07} />)
 }
 
 /**
@@ -236,31 +157,19 @@ export const Backdrop = memo(function Backdrop({ w, h, lens, open, theme }: { w:
   const hole = lens ? lens.size / 2 - 1 : 0
   const cx = lens ? lens.x + lens.size / 2 : 0
   const cy = lens ? lens.y + lens.size / 2 : 0
-  const plain = c.bg[0] === c.bg[1]
   return (
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-      {!plain && (
-        <Defs>
-          <LinearGradient id={`back-${theme}`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={c.bg[0]} />
-            <Stop offset={h > w ? 0.55 : 0.95} stopColor={c.bg[1]} />
-          </LinearGradient>
-        </Defs>
-      )}
-      <Path fillRule="evenodd" fill={plain ? c.bg[0] : `url(#back-${theme})`} d={`M0,0H${w}V${h}H0Z${open && lens ? `M${cx - hole},${cy}a${hole},${hole} 0 1 0 ${2 * hole},0a${hole},${hole} 0 1 0 ${-2 * hole},0Z` : ''}`} />
-      {lens && <Art c={c} w={w} h={h} dial={{ x: cx, y: cy, r: lens.size / HOLE / 2, hole }} open={open} />}
+      <Defs>
+        <LinearGradient id={`back-${theme}`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={c.bg[0]} />
+          <Stop offset="1" stopColor={c.bg[1]} />
+        </LinearGradient>
+        <ClipPath id="haz">
+          <Rect width={11} height={Math.min(((lens?.size ?? 0) / HOLE / 2) * 1.05, h * 0.42)} />
+        </ClipPath>
+      </Defs>
+      <Path fillRule="evenodd" fill={`url(#back-${theme})`} d={`M0,0H${w}V${h}H0Z${open && lens ? `M${cx - hole},${cy}a${hole},${hole} 0 1 0 ${2 * hole},0a${hole},${hole} 0 1 0 ${-2 * hole},0Z` : ''}`} />
+      {lens && <Art c={c} w={w} h={h} dial={{ x: cx, y: cy, r: lens.size / HOLE / 2, hole }} />}
     </Svg>
-  )
-})
-
-/** dunga galben-negru de sub bara de sus */
-export const HazardRule = memo(function HazardRule({ width }: { width: number }) {
-  const H = 6
-  return (
-    <View style={{ height: H, backgroundColor: '#f7c600' }}>
-    <Svg width={width} height={H}>
-      <Path d={Array.from({ length: Math.ceil(width / 18) + 1 }, (_, i) => `M${i * 18},${H}L${i * 18 + 9},0H${i * 18 + 18}L${i * 18 + 9},${H}Z`).join('')} fill="#0a0b0c" />
-    </Svg>
-    </View>
   )
 })

@@ -47,3 +47,24 @@ export function useBatteryLow(minPct: number): number | null {
   }, [minPct])
   return low
 }
+
+/** Procentul de acum și dacă e la încărcat, pentru bara de sus; null cât încă nu se știe. */
+export function useBatteryNow(): { pct: number | null; plugged: boolean } {
+  const [now, setNow] = useState<{ pct: number | null; plugged: boolean }>({ pct: null, plugged: false })
+  useEffect(() => {
+    let alive = true
+    const check = () =>
+      read()
+        .then(() => alive && setNow((p) => (level < 0 ? p : { pct: Math.round(level * 100), plugged })))
+        .catch(() => {})
+    void check()
+    const id = setInterval(check, 60_000)
+    const sub = Battery.addBatteryStateListener(() => void check())
+    return () => {
+      alive = false
+      clearInterval(id)
+      sub.remove()
+    }
+  }, [])
+  return now
+}

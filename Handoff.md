@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Eleven themes for the main screen.
+**Last updated:** 2026-12-29. Five themes and the main screen layout from the owner's mock-ups.
 
 ## Separation: DashCam / Overland
 
@@ -60,7 +60,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Current state
 
-- Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `graphite` = the look before themes. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
+- Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `slate` (*Overland*); an unknown id falls back to it. Sizes: `src/components/offroad/plan.ts`. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
 - Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
@@ -81,6 +81,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |
 | 2026-12-29 | tilt warning | Works again right after a restart, before driving off (`TiltGuard`); *Silence for now* no longer turns it off for good; the way back is above the other messages on narrow phones |
 | 2026-12-29 | gauges | Roll and pitch always in view: solid around the compass, see-through on the full map and camera, moved with touch and hold, places kept after a restart. Terrain and trip moved to the *Terrain & trip* panel. The app reopens on the view it was left on. Emulator suite `tilt` |
 | 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch, plus Tactical Dark, Baja Daylight, Forest Topo and Night Vision from PR #1, redrawn in the same system (that PR also themed the menus; here they stay neutral); chosen in *Settings → Screen* and in the main screen's *Settings* |

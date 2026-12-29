@@ -350,8 +350,7 @@ def old_roots(a):
     first_run(a)
 
 
-THEMES = {'expedition': 'Expediție', 'canyon': 'Canion', 'topo': 'Topo', 'rally': 'Raliu', 'polar': 'Polar', 'nightwatch': 'Nocturn',
-          'tacticalDark': 'Tactical Dark', 'bajaDaylight': 'Baja Daylight', 'forestTopo': 'Forest Topo', 'nightVision': 'Night Vision', 'graphite': 'Grafit'}
+THEMES = {'avionics': 'Avionics', 'rugged': 'Rough & Rugged', 'sunlight': 'Sunlight', 'nightVision': 'Night Vision', 'slate': 'Overland'}
 
 
 def themes(a):
@@ -359,15 +358,25 @@ def themes(a):
     track(a); a.gps.kmh = 12; time.sleep(15)
     for id, name in THEMES.items():
         a.tap('^Setări$'); time.sleep(1); a.scroll_to(rf'^{name}\. ')
-        if id == 'expedition': a.shot('alegerea-temei')
+        if id == 'avionics': a.shot('alegerea-temei')
         a.tap(rf'^{name}\. ', 2); a.check(a.settings()['offroad'].get('theme') == id, f'tema {name} e aleasă')
         a.back(); time.sleep(2); a.check(bool(a.find('^Stop$')), f'{name}: ecranul principal, cu traseul pornit'); a.shot(f'{id}-portret')
         a.land(True); time.sleep(3); a.shot(f'{id}-landscape')
         w, h = a.d.window_size(); n = a.find('^Setări$'); a.check(bool(n) and n['b'][2] <= w and n['b'][3] <= h, f'{name}: butoanele încap în landscape')
         a.land(False); time.sleep(2)
-        if id in ('topo', 'nightwatch'): a.tap('^Camera pe tot ecranul$'); time.sleep(3); a.shot(f'{id}-camera-mare'); a.back(); time.sleep(2)
-    a.tap('^Setări$'); time.sleep(1); a.scroll_to(r'^Topo\. '); a.tap(r'^Topo\. ', 2); a.stop(); a.start(); time.sleep(8)
-    a.check(a.settings()['offroad'].get('theme') == 'topo', 'tema se păstrează după repornire'); a.shot('topo-repornit')
+        if id in ('rugged', 'nightVision'): a.tap('^Camera pe tot ecranul$'); time.sleep(3); a.shot(f'{id}-camera-mare'); a.back(); time.sleep(2)
+    a.tap('^Setări$'); time.sleep(1); a.scroll_to(r'^Avionics\. '); a.tap(r'^Avionics\. ', 2); a.stop(); a.start(); time.sleep(8)
+    a.check(a.settings()['offroad'].get('theme') == 'avionics', 'tema se păstrează după repornire'); a.shot('avionics-repornit')
+    # comutatorul L ⇄ P: sus și în grilă, lângă „Telefon în suport”, amândouă la vedere fără derulare
+    size = lambda: a.d.window_size()
+    def flip(to):
+        n = [x for x in a.nodes() if x['desc'] == f'Întoarce ecranul pe {to}']; w, h = size()
+        a.check(len(n) == 2 and all(x['b'][3] <= h * .93 for x in n), f'comutatorul pe {to} e sus și lângă Telefon în suport ({[x["b"] for x in n]})')
+        m = a.find('^Telefon în suport$'); a.check(bool(m) and m['b'][3] <= h * .93, 'Telefon în suport se vede fără derulare')
+        return n
+    n = flip('landscape'); a.tap('^Întoarce ecranul pe landscape$'); time.sleep(3); w, h = size(); a.check(w > h, 'comutatorul întoarce pe landscape'); a.shot('comutator-landscape')
+    a.stop(); a.start(); time.sleep(8); w, h = size(); a.check(w > h, 'landscape se păstrează după repornire')
+    flip('portret'); a.tap('^Întoarce ecranul pe portret$'); time.sleep(3); w, h = size(); a.check(h > w, 'comutatorul întoarce pe portret')
 
 
 def tilt(a):

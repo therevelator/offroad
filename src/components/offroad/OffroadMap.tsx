@@ -430,7 +430,7 @@ export const OffroadMap = memo(function OffroadMap({
   )
 })
 
-const SKIES: Record<MapTheme, [string, string]> = { day: ['#5f9fd6', '#dcebf5'], night: ['#05080f', '#2b3a4d'], hud: ['#000000', '#101820'] }
+const SKIES: Record<MapTheme, [string, string]> = { day: ['#5f9fd6', '#dcebf5'], night: ['#05080f', '#2b3a4d'], hud: ['#000000', '#101820'], slate: ['#070b0f', '#2a3640'], avionics: ['#020a09', '#123a30'], rugged: ['#1c1b17', '#6b6a52'], paper: ['#8fb0d0', '#e6edf4'], red: ['#050102', '#3a0f10'] }
 /** Cerul de deasupra orizontului și ceața în care se pierde depărtarea. Motorul hărții nu le desenează. */
 const Sky = memo(function Sky({ theme, horizon, tall }: { theme: MapTheme; horizon: number; tall: number }) {
   const [top, low] = SKIES[theme]

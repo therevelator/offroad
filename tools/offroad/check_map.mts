@@ -6,11 +6,11 @@ import { readFileSync } from 'node:fs'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { boxOf, inRomania, tileCount, zoomFor } from '../../src/lib/map/geo.ts'
 import { Glide, horizonAt, pitchFor } from '../../src/lib/map/glide.ts'
-import { mapStyle } from '../../src/lib/map/style.ts'
+import { mapStyle, type MapTheme, PALETTES } from '../../src/lib/map/style.ts'
 
 const sprite = JSON.parse(readFileSync(new URL('../../src/lib/map/sprite.json', import.meta.url), 'utf8'))
 for (const schema of ['own', 'omt'] as const)
-  for (const theme of ['day', 'night', 'hud'] as const) {
+  for (const theme of Object.keys(PALETTES) as MapTheme[]) {
     const style = mapStyle({ schema, theme, url: 'pmtiles://file:///x.pmtiles', assets: 'file:///x' })
     assert.deepEqual(validateStyleMin(style).map((e) => e.message), [], `${schema} ${theme}`)
     const shaded = mapStyle({ schema, theme, url: 'pmtiles://file:///x.pmtiles', assets: 'file:///x', relief: { tiles: ['https://x/{z}/{x}/{y}.png'], size: 256, maxzoom: 13 }, raised: true })

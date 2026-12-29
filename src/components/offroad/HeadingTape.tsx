@@ -6,7 +6,7 @@ import { fmtDist, wayGoal, wayLeft, wayText } from '../../lib/offroad'
 import { angDiff, type Guidance } from '../../lib/offroadCore'
 import { t as tr, useLang, windName } from '../../i18n'
 import { OFFROAD_THEMES, type OffroadThemeId } from '../../lib/offroadTheme'
-import { bodyFont, fontOf, numFont, themed, useOffroadTheme } from './theme'
+import { themed, useOffroadTheme } from './theme'
 
 const H = 62
 /** câte grade încap pe bandă */
@@ -34,7 +34,7 @@ const Strip = memo(function Strip({ px, names, theme }: { px: number; names: str
           <G key={a}>
             <Line x1={x} y1={0} x2={x} y2={wind ? 13 : long ? 10 : 6} stroke={color} strokeWidth={wind ? 3 : 1.5} />
             {(wind || long) && (
-              <SvgText x={x} y={wind ? 34 : 28} fill={color} fontSize={main ? 21 : wind ? 16 : 12} fontWeight={wind ? '800' : '600'} fontFamily={fontOf(c.num)} textAnchor="middle">
+              <SvgText x={x} y={wind ? 34 : 28} fill={color} fontSize={main ? 21 : wind ? 16 : 12} fontWeight={wind ? '800' : '600'} textAnchor="middle">
                 {wind ?? String(deg)}
               </SvgText>
             )}
@@ -180,16 +180,16 @@ const useSt = themed((c) =>
     wide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     tape: { height: H, borderRadius: 10, overflow: 'hidden', backgroundColor: c.ring.band, alignItems: 'center', justifyContent: 'center' },
     now: { position: 'absolute', bottom: 2, alignSelf: 'center', borderRadius: 7, borderWidth: 1.5, borderColor: c.ring.pointer, backgroundColor: c.ring.band, paddingHorizontal: 8 },
-    nowText: { color: c.ring.letter, fontSize: 14, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
-    wait: { color: c.ring.letter, fontSize: 13, fontWeight: '700', ...bodyFont(c) },
+    nowText: { color: c.ring.letter, fontSize: 14, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    wait: { color: c.ring.letter, fontSize: 13, fontWeight: '700' },
     way: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     arrow: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, backgroundColor: c.ring.band, alignItems: 'center', justifyContent: 'center' },
-    big: { color: c.text, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    big: { color: c.text, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
     muted: { color: c.muted, fontSize: 12, fontWeight: '500' },
     next: { color: c.text, fontSize: 14, fontWeight: '700' },
-    btn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, ...(c.id !== 'graphite' && { borderWidth: 1, borderColor: c.border }) },
-    btnText: { color: c.text, fontSize: 13, fontWeight: '700', ...bodyFont(c) },
-    start: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, ...(c.id !== 'graphite' && { borderWidth: 1, borderColor: c.border }) },
-    startText: { color: c.text, fontSize: 15, fontWeight: '700', ...bodyFont(c) },
+    btn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, borderWidth: 1, borderColor: c.border },
+    btnText: { color: c.text, fontSize: 13, fontWeight: '700' },
+    start: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, borderWidth: 1, borderColor: c.border },
+    startText: { color: c.text, fontSize: 15, fontWeight: '700' },
   }),
 )

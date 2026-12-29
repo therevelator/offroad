@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg'
 import { boxOf, inRomania, type LatLon } from '../../lib/map/geo'
 import { useOfflineMap, useOfflineNav } from '../../lib/map/offline'
 import { RELIEF_CREDIT, useRelief, useSteadySource } from '../../lib/map/source'
-import { type MapTheme, PALETTES } from '../../lib/map/style'
+import { lightMap, type MapTheme, PALETTES } from '../../lib/map/style'
 import { fmtAlt } from '../../lib/offroad'
 import type { TiltState } from '../../lib/offroad'
 import type { TrailPoint } from '../../lib/offroadCore'
@@ -14,7 +14,7 @@ import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang, windName } from '../../i18n'
 import { MapSights, type MapView3D, PeakIcon } from '../nav/Sights'
 import { ChoiceRow, colors } from '../ui'
-import { bodyFont, numFont, roundOf, themed, useOffroadTheme } from './theme'
+import { roundOf, themed, useOffroadTheme } from './theme'
 import { MapDock, type Way } from './HeadingTape'
 import { MapDownloads } from './MapDownloads'
 import { type MapObstacle, OffroadMap, type OffroadMapRef } from './OffroadMap'
@@ -152,7 +152,7 @@ export function MapScreen({
         />
       )}
 
-      {tilt !== undefined && <TiltFloats screen="map" portrait={portrait} width={gauge} look={theme === 'day' ? 'dark' : 'light'} tilt={tilt} />}
+      {tilt !== undefined && <TiltFloats screen="map" portrait={portrait} width={gauge} look={lightMap(theme) ? 'dark' : 'light'} tilt={tilt} />}
 
       <View pointerEvents="box-none" style={[st.over, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, paddingLeft: insets.left + 10, paddingRight: insets.right + 10 }]}>
         <View pointerEvents="box-none" style={st.top}>
@@ -259,7 +259,7 @@ export function ThemeChoice() {
   return (
     <ChoiceRow
       label={tr('Culorile hărții')}
-      hint={tr('Automat: deschise ziua, închise noaptea.')}
+      hint={tr('Automat: în culorile temei alese.')}
       value={theme}
       options={[
         { value: 'auto' as const, label: tr('Automat') },
@@ -351,8 +351,8 @@ const useSt = themed((c) =>
     over: { ...StyleSheet.absoluteFill, gap: 10 },
     top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     info: { flexShrink: 1, flexDirection: 'row', gap: 10, backgroundColor: c.panel, borderRadius: Math.min(14, c.radius + 2), paddingHorizontal: 12, paddingVertical: 6 },
-    value: { color: c.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
-    muted: { color: c.muted, fontSize: 12, fontWeight: '500', ...bodyFont(c) },
+    value: { color: c.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    muted: { color: c.muted, fontSize: 12, fontWeight: '500' },
     bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
     round: { width: 54, height: 54, borderRadius: roundOf(c, 54), alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1, borderColor: c.border },
     roundText: { fontSize: 18, fontWeight: '800' },

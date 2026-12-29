@@ -12,7 +12,7 @@ import { type AppSettings, updateSettings, useSettings } from '../../lib/setting
 import { t as tr, useLang } from '../../i18n'
 import { ObdStatusDot } from '../obd/ObdWidgets'
 import { colors } from '../ui'
-import { bodyFont, capsOf, CardDecor, cardOf, numFont, themed, useOffroadTheme } from './theme'
+import { CardDecor, cardOf, themed, useOffroadTheme } from './theme'
 
 /** Valorile ecranului Offroad: mașina, terenul și drumul, cu grafice din ultimele minute. */
 
@@ -396,14 +396,14 @@ const useSt = themed((c) =>
   StyleSheet.create({
     pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: Math.min(14, c.radius + 2), backgroundColor: c.card },
-    pillText: { color: c.muted, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], ...bodyFont(c) },
+    pillText: { color: c.muted, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
     groupHead: { flexDirection: 'row', alignItems: 'center' },
-    group: { color: c.onBg, fontSize: 14, fontWeight: '700', ...bodyFont(c), ...capsOf(c) },
+    group: { color: c.onBg, fontSize: 14, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    card: { ...cardOf(c), paddingHorizontal: c.edge?.side === 'left' ? 9 : 11, paddingVertical: 9, gap: 2 },
+    card: { ...cardOf(c), paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
     cardTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    label: { color: c.muted, fontSize: 12, fontWeight: '600', flexShrink: 1, ...bodyFont(c) },
-    value: { color: c.text, fontSize: c.num === 'mono' ? 22 : c.num === 'condensed' ? 28 : 25, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    label: { color: c.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+    value: { color: c.text, fontSize: 25, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'] },
     unit: { color: c.muted, fontSize: 13, fontWeight: '600' },
     legend: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
     axis: { color: c.muted, fontSize: 11, fontWeight: '500', fontVariant: ['tabular-nums'] },

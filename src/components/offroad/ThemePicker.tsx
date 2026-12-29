@@ -6,7 +6,7 @@ import { updateSettings, useSettings } from '../../lib/settings'
 import { colors, Row } from '../ui'
 import { Backdrop } from './Backdrop'
 import { Compass, HOLE } from './Compass'
-import { CardDecor, cardOf, numFont, ThemeScope } from './theme'
+import { CardDecor, cardOf, ThemeScope } from './theme'
 
 const GAP = 10
 
@@ -50,10 +50,10 @@ function Tile({ id, w, on }: { id: OffroadThemeId; w: number; on: boolean }) {
           </View>
           <View style={[cardOf(c), st.card]}>
             <CardDecor />
-            <Text maxFontSizeMultiplier={1} style={[{ color: c.text, fontSize: 13, fontWeight: '800' }, numFont(c)]}>
+            <Text maxFontSizeMultiplier={1} style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>
               812 <Text style={{ color: c.muted, fontSize: 10 }}>m</Text>
             </Text>
-            <Text maxFontSizeMultiplier={1} style={[{ color: c.ok, fontSize: 13, fontWeight: '800' }, numFont(c)]}>
+            <Text maxFontSizeMultiplier={1} style={{ color: c.ok, fontSize: 13, fontWeight: '800' }}>
               9°
             </Text>
           </View>

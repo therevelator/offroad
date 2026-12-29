@@ -115,7 +115,7 @@ export function CameraOffMap({ gps, heading, hidden, onMissing, onPower }: { gps
   const pos = useMemo(() => (lat != null && lon != null ? { lat, lon } : null), [lat, lon])
   const gpsRef = useRef(gps)
   gpsRef.current = gps
-  const theme = useMapTheme(gpsRef)
+  const theme = useMapTheme()
   const source = useSteadySource(pos)
   const [broken, setBroken] = useMapBroken(source, true)
   const missing = !source || broken

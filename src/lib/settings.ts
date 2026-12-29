@@ -125,6 +125,8 @@ export interface AppSettings {
   cameraOff: CameraOffSettings
   /** cum stă ecranul (și clipurile): blocat pe alegerea omului, fără rotire după senzor; flipped = landscape pe cealaltă parte */
   orientation: ScreenSide
+  /** landscape-ul folosit ultima dată: acolo duce comutatorul de pe ecranul principal */
+  sideways?: 'landscape' | 'flipped'
   /** tema interfeței de pe ecranul camerei */
   uiTheme: 'slate' | 'glass' | 'carbon' | 'neon' | 'retro' | 'military' | 'timemachine' | 'classic' | 'avionics'
   /** tema Avionics: overlay-ul verde de peste imagine, oprit sau cât de tare se vede */
@@ -367,7 +369,7 @@ export interface OffroadSettings {
   center: 'camera' | 'trail'
   /** aspectul ecranului principal, src/lib/offroadTheme.ts */
   theme: OffroadThemeId
-  /** culorile hărții; auto = zi / noapte după soare; cu tema Nocturn, mereu neagră */
+  /** culorile hărții; auto = culorile temei alese */
   mapTheme: 'auto' | 'day' | 'night' | 'hud'
   /** harta mare: înclinată, cu relief; false = văzută de sus */
   map3d: boolean
@@ -858,7 +860,7 @@ export const defaultSettings = (): AppSettings => ({
     horizon: 'auto',
   },
   nav: { voice: true, sights: true },
-  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'graphite', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, compassM: 250, view: 'compass', autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
+  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'slate', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, compassM: 250, view: 'compass', autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
   devOverlay: true,
   obd: {
     enabled: false,
@@ -1181,3 +1183,6 @@ export function subscribeSettings(l: () => void) {
 export function useSettings(): AppSettings {
   return useSyncExternalStore(subscribeSettings, () => state)
 }
+
+/** Comutatorul L ⇄ P: portret, apoi landscape-ul folosit ultima dată, și înapoi */
+export const turnScreen = () => updateSettings((x) => ({ ...x, orientation: x.orientation === 'portrait' ? (x.sideways ?? 'landscape') : 'portrait', sideways: x.orientation === 'portrait' ? x.sideways : x.orientation }))

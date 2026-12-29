@@ -6,7 +6,9 @@ import type { FilterSpecification, LayerSpecification, StyleSpecification } from
  * nivel) și OpenFreeMap, online. Fără importuri la rulare, ca să poată fi verificat în Node.
  */
 
-export type MapTheme = 'day' | 'night' | 'hud'
+export type MapTheme = 'day' | 'night' | 'hud' | 'slate' | 'avionics' | 'rugged' | 'paper' | 'red'
+/** hartă deschisă la culoare: scrisul de peste ea e închis */
+export const lightMap = (t: MapTheme) => t === 'day' || t === 'paper'
 /** own = romania.pmtiles; omt = OpenMapTiles (OpenFreeMap): fără tracktype și fără curbe de nivel */
 export type MapSchema = 'own' | 'omt'
 
@@ -80,7 +82,39 @@ const HUD: Palette = {
   water: '#04263a', waterLine: '#1c8ed0', building: '#1d2026', roadCase: '#000000', halo: '#000000',
   trackGood: '#ffb000', trackHard: '#ff3b30', path: '#b7a2e6',
 }
-export const PALETTES: Record<MapTheme, Palette> = { day: DAY, night: NIGHT, hud: HUD }
+/** hărțile temelor de pe ecranul principal, folosite cu culorile pe Automat */
+const ROAD_TONES = { minor: '#66727d', tertiary: '#8a8f92', secondary: '#c0964a', primary: '#e8b055', motorway: '#ee9a4a' }
+const SLATE: Palette = {
+  ...NIGHT, ...ROAD_TONES,
+  land: '#141b21', wood: '#15231f', scrub: '#18241f', grass: '#18211f', rock: '#20272d', sand: '#24241f', wetland: '#13242a', ice: '#223039', farmland: '#161d22', homes: '#1e262d', building: '#2c363f',
+  contour: '#3f4d58', contourMain: '#667684', contourText: '#93a2ae', halo: '#0c1115',
+}
+const AVIONICS: Palette = {
+  ...NIGHT, ...ROAD_TONES,
+  land: '#061614', wood: '#082219', scrub: '#09211a', grass: '#081e18', rock: '#0f2522', sand: '#1a2115', wetland: '#07231f', ice: '#12302d', farmland: '#07191a', homes: '#0c2522', building: '#17372f', military: '#24160f',
+  water: '#0a3346', contour: '#2a6650', contourMain: '#4d9c7a', contourText: '#86c9a2', minor: '#4d7a68', tertiary: '#6f9683', path: '#7fd6b0', park: '#4f9a6a',
+  text: '#d9f8e0', roadText: '#cdeed6', peakText: '#ffc98a', halo: '#04100e',
+}
+const RUGGED: Palette = {
+  ...NIGHT, ...ROAD_TONES,
+  land: '#434a30', wood: '#36442a', scrub: '#3e4a2d', grass: '#485134', rock: '#4f4d42', sand: '#5a5238', wetland: '#36483a', ice: '#59635e', farmland: '#464c33', homes: '#4c4b3f', building: '#605c4c', military: '#4f3b2c',
+  water: '#23475a', waterLine: '#5f9fbd', contour: '#262a19', contourMain: '#171a0e', contourText: '#e0d8b4', minor: '#a09a83', tertiary: '#b8b094', secondary: '#dfb35a', primary: '#f0b954', motorway: '#f29a43',
+  roadCase: '#1a1b12', track: '#e0a566', path: '#d6c8f0', border: '#caa0dc', park: '#93c07a', text: '#fbf3dc', roadText: '#f1e8d0', peakText: '#ffdba4', halo: '#1f2214',
+}
+const PAPER: Palette = {
+  ...DAY,
+  land: '#e7ebf0', wood: '#d5e2d6', scrub: '#dce7da', grass: '#e2eae0', rock: '#d9dde2', sand: '#eee8d6', farmland: '#e9ecef', homes: '#dde2e8', building: '#c3cad3', contour: '#a4b0bf', contourMain: '#74849a', contourText: '#47586e',
+  roadCase: '#74849a', secondary: '#ffd884', primary: '#f7ab3e', motorway: '#ee7f35', text: '#14243a', roadText: '#33445a', halo: '#f8fafc',
+}
+/** doar roșu: nimic albastru sau alb care să strice vederea de noapte */
+const RED: Palette = {
+  ...NIGHT,
+  land: '#170506', wood: '#1f0808', scrub: '#1e0808', grass: '#1b0707', rock: '#240c0c', sand: '#260e0a', wetland: '#1c0709', ice: '#2c1010', farmland: '#190606', military: '#2c0808', homes: '#220a0a',
+  water: '#33090d', waterLine: '#8a2a2e', waterText: '#d9746e', contour: '#52191a', contourMain: '#812b2a', contourText: '#cf736c', building: '#341211', rail: '#8a4540', border: '#a04a48', park: '#8a3a34',
+  roadCase: '#0a0203', minor: '#8a3d38', tertiary: '#a34a40', secondary: '#c25a3a', primary: '#e07038', motorway: '#f0803a', unpaved: '#d9683a', trackGood: '#ff8a4a', track: '#d06a48', trackHard: '#ff4a3d', path: '#c97a78', ford: '#f0a09a',
+  text: '#ffc4bd', roadText: '#f2a69f', peakText: '#ffab8a', halo: '#0a0203',
+}
+export const PALETTES: Record<MapTheme, Palette> = { day: DAY, night: NIGHT, hud: HUD, slate: SLATE, avionics: AVIONICS, rugged: RUGGED, paper: PAPER, red: RED }
 
 /** fontul și semnele puse pe telefon de assets.ts */
 export const FONT = 'map'
@@ -159,7 +193,7 @@ export const RELIEF = 'relief' // i18n-ignore: numele sursei
 export function mapStyle({ schema, theme, url, tiles, assets, feet = false, relief = null, raised = false }: MapStyleOptions): StyleSpecification {
   const p = PALETTES[theme]
   const m = schemaOf(schema)
-  const day = theme === 'day'
+  const day = lightMap(theme)
   const layers: LayerSpecification[] = [{ id: 'land', type: 'background', paint: { 'background-color': p.land } }]
   /** un strat din sursa hărții */
   const add = (id: string, type: 'fill' | 'line' | 'symbol', layer: string, o: { min?: number; max?: number; filter?: Expr | null; paint?: object; layout?: object }) =>
@@ -207,7 +241,7 @@ export function mapStyle({ schema, theme, url, tiles, assets, feet = false, reli
       paint: {
         'hillshade-exaggeration': raised ? (day ? 0.75 : 0.9) : 0.45,
         'hillshade-shadow-color': day ? '#5b4a36' : '#000000',
-        'hillshade-highlight-color': day ? '#ffffff' : theme === 'hud' ? '#7d8a9c' : '#b4c0d0',
+        'hillshade-highlight-color': day ? '#ffffff' : theme === 'red' ? '#8a4540' : theme === 'hud' ? '#7d8a9c' : '#b4c0d0',
         'hillshade-accent-color': day ? '#7a6a50' : '#0a0c0e',
         'hillshade-illumination-direction': 315,
         // umbra ține de nord, nu de cum e rotită harta: altfel dealurile și-ar schimba forma la fiecare viraj

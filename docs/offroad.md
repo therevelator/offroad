@@ -12,15 +12,17 @@ Code: `src/lib/offroadCore.ts` (calculations, runs in Node), `src/lib/offroad.ts
 
 ## Where the phone is
 
-*Settings → Offroad → Where the phone is*, also the *Phone in mount* button on the Offroad screen, green while it is on. At every start and after *Stop* it is set to *in the mount*. **In the mount** uses everything. **In a pocket or elsewhere** turns off roll, pitch, the rollover warning and the magnetometer, because they describe the phone and not the car; the heading then comes only from GPS above 1 m/s and keeps the last value when stopped. A phone without a magnetometer uses the same GPS heading. Track, backtrack and obstacles work in both.
+*Settings → Offroad → Where the phone is*, also the *Phone in mount* button on the Offroad screen, filled while it is on. At every start and after *Stop* it is set to *in the mount*. **In the mount** uses everything. **In a pocket or elsewhere** turns off roll, pitch, the rollover warning and the magnetometer, because they describe the phone and not the car; the heading then comes only from GPS above 1 m/s and keeps the last value when stopped. A phone without a magnetometer uses the same GPS heading. Track, backtrack and obstacles work in both.
 
-**The screen never rotates by itself** (owner's request, 2026-12-29). The user picks *Portrait*, *Landscape* or *Landscape flipped* (for a mount that holds the phone the other way round) at first setup, in *Settings → Screen* or in *Settings* on the main screen; portrait is the default. The app is locked to that one position on Android and iPhone, on every screen and while a track is on, and clips are recorded the same way. Code: `src/lib/orientations.ts`, `src/components/ScreenSideChoice.tsx`. On Android 16 tablets, which otherwise ignore the lock, the manifest asks for it with `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`.
+**The screen never rotates by itself** (owner's request, 2026-12-29). The user picks *Portrait*, *Landscape* or *Landscape flipped* (for a mount that holds the phone the other way round) at first setup, in *Settings → Screen* or in *Settings* on the main screen; portrait is the default. The **L ⇄ P** switch, always visible in the top bar and again next to *Phone in mount*, goes between portrait and the landscape used last (`turnScreen` in `settings.ts`). The app is locked to that one position on Android and iPhone, on every screen and while a track is on, and clips are recorded the same way. Code: `src/lib/orientations.ts`, `src/components/ScreenSideChoice.tsx`. On Android 16 tablets, which otherwise ignore the lock, the manifest asks for it with `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`.
 
 *Settings* in the bottom bar is the only settings entry on the Offroad screen: offline map, phone and warnings, what is on screen, and a link to all app settings. The same list (`OffroadOptions`) is in *Settings → Offroad*, with a link to *System → Downloads* instead of the map list. It shows each data source with its state (phone sensors, GPS, car) and lets you hide each value, show it as a number, or as a number with a chart. The first choice is ours (`src/lib/offroadTiles.ts`); values from OBD beyond the usual ones are in the same list. With OBD-II on, the screen shows car values, the connection state and engine problems; they come over Bluetooth, so they work wherever the phone is.
 
 ## Phone and tablet
 
-Chosen from the screen size (tablet = the short side is at least 600 points), in portrait and landscape. A tablet shows the gauges on both sides of the compass, taller charts and more car values (oil temperature, fuel level, battery). A phone shows coolant, RPM and engine load, plus the values picked on the OBD screen, until you choose others.
+All sizes come from `src/components/offroad/plan.ts` (`planUp`, `planSide`), checked over thousands of screen sizes by `tools/offroad/check_plan.mts`: nothing leaves the screen and the first two rows of buttons, with *Phone in mount* and the L ⇄ P switch, show without scrolling when there is no message above them. Portrait: gauges in the top corners when they fit beside the compass, otherwise in a row above it; then the camera controls and the buttons. Landscape: compass on the left, camera controls, then gauges and buttons on the right. The car, *Set to zero* and the alarm are in the third row. The bottom bar has *Obstacle, Navigation, Backtrack, Track / Stop, Settings*.
+
+A tablet (short side at least 600 points) shows more car values (oil temperature, fuel level, battery). A phone shows coolant, RPM and engine load, plus the values picked on the OBD screen, until you choose others.
 
 ## Camera in the compass
 
@@ -32,7 +34,7 @@ Chosen from the screen size (tablet = the short side is at least 600 points), in
 
 `TiltGauges.tsx`, drawn by `Inclinometer.tsx` (owner's choice, 2026-12-29).
 
-- **Always in view.** Around the round compass they are solid, at its sides when there is room and right under it on narrow phones, outside the part that scrolls. Over the full-screen map and camera they are see-through.
+- **Always in view.** Around the round compass they are solid, in its top corners when there is room and in a row above it on narrow phones, outside the part that scrolls. Over the full-screen map and camera they are see-through.
 - **Touch and hold, then drag** either gauge anywhere on the screen (`Floater` in `MiniFloat.tsx`, shared with the small map). The place is kept separately for compass, map and camera, and for portrait and landscape (`settings.offroad.tiltPos`). *Settings → Gauge position → Reset* puts them back.
 - The app reopens on the view it was left on (compass, map or camera, `settings.offroad.view`), with the same compass radius (`compassM`).
 
@@ -147,19 +149,13 @@ Chosen in *Settings → Screen* or from *Settings* on the main screen; each tile
 
 | Theme | What it is |
 |---|---|
-| Graphite | the default, the look before themes |
-| Expedition | brass bezel, old paper, serif digits |
-| Canyon | dusk over red rock |
-| Topo | light, on contour lines, for strong sun |
-| Rally | black and yellow, condensed slanted digits |
-| Polar | ice and northern lights |
-| Night watch | amber on black; with automatic map colours the map stays black at any hour |
-| Tactical Dark | blued steel and orange over a military map grid |
-| Baja Daylight | light, dunes and a tyre tread dial |
-| Forest Topo | pines, contour lines, a tree-ring dial |
-| Night Vision | red on black, to keep night sight; same black map |
+| Overland | the default: slate and coral |
+| Avionics | flight deck: green on black, segmented ring, wireframe car |
+| Rough & Rugged | painted metal, bolted bezel, hazard stripes |
+| Sunlight | light, high contrast, for strong sun |
+| Night Vision | dim red only, to keep night sight; the camera picture itself is not tinted |
 
-The last four keep the names and palettes from PR #1 (`src/theme/themes.ts`), redrawn in this system.
+Drawn after the owner's mock-ups (2026-12-29); they replaced the eleven earlier themes. A saved theme that no longer exists falls back to Overland. With map colours on *Automatic* the map takes the colours of the theme (`PALETTES` in `src/lib/map/style.ts`); day, night and black stay as explicit choices.
 
 - Data in `src/lib/offroadTheme.ts`; `tools/offroad/check_theme.mts` checks the contrast of every pair in CI. A new theme = an entry there and a dial in `Rose.tsx`.
 - Only fonts already on the phone, so nothing loads at start.

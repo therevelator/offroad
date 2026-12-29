@@ -4,7 +4,8 @@ import type { TiltKind, TiltScreen } from '../../lib/miniPlace'
 import type { TiltState } from '../../lib/offroad'
 import { t as tr, useLang } from '../../i18n'
 import { Floater, Measured, rectStore, type RectStore } from './MiniFloat'
-import { Inclinometer, type TiltLook, tiltHeight } from './Inclinometer'
+import { Inclinometer, type TiltLook } from './Inclinometer'
+import { tiltHeight } from './plan'
 
 /** Ruliul și tangajul de pe ecranul principal, harta mare și camera mare: fiecare la locul lui sau unde l-a dus omul. */
 
@@ -21,19 +22,19 @@ export function useTiltMoved(screen: TiltScreen, portrait: boolean): Record<Tilt
 }
 
 /** Locul implicit al unui cadran; cadranul îl desenează TiltFloats, deasupra. Mutat, nu mai ține locul. */
-export function TiltSlot({ screen, kind, width, portrait }: { screen: TiltScreen; kind: TiltKind; width: number; portrait: boolean }) {
+export function TiltSlot({ screen, kind, width, height, portrait }: { screen: TiltScreen; kind: TiltKind; width: number; height?: number; portrait: boolean }) {
   if (useTiltMoved(screen, portrait)[kind]) return null
-  return <Measured store={slots[screen][kind]} pointerEvents="none" style={{ width, height: tiltHeight(width) }} />
+  return <Measured store={slots[screen][kind]} pointerEvents="none" style={{ width, height: height ?? tiltHeight(width) }} />
 }
 
 /** amândouă, la marginile din stânga și din dreapta ale unui rând */
-export function TiltRow({ screen, width, portrait, onTop }: { screen: TiltScreen; width: number; portrait: boolean; /** unde începe rândul, în părintele lui */ onTop?: (y: number) => void }) {
+export function TiltRow({ screen, width, height, portrait, onTop }: { screen: TiltScreen; width: number; height?: number; portrait: boolean; /** unde începe rândul, în părintele lui */ onTop?: (y: number) => void }) {
   const moved = useTiltMoved(screen, portrait)
   if (moved.roll && moved.pitch) return null
   return (
     <View pointerEvents="none" onLayout={(e) => onTop?.(e.nativeEvent.layout.y)} style={{ flexDirection: 'row', justifyContent: moved.roll ? 'flex-end' : 'space-between' }}>
       {KINDS.map((k) => (
-        <TiltSlot key={k} screen={screen} kind={k} width={width} portrait={portrait} />
+        <TiltSlot key={k} screen={screen} kind={k} width={width} height={height} portrait={portrait} />
       ))}
     </View>
   )
@@ -46,7 +47,7 @@ export function glassWidth(w: number, h: number): number {
   return Math.round(h < 700 ? 100 : Math.min(150, w * 0.34))
 }
 
-export function TiltFloats({ screen, portrait, width, look, tilt, onPress }: { screen: TiltScreen; portrait: boolean; width: number; look: TiltLook; tilt: TiltState | null; onPress?: () => void }) {
+export function TiltFloats({ screen, portrait, width, height, look, tilt, onPress }: { screen: TiltScreen; portrait: boolean; width: number; height?: number; look: TiltLook; tilt: TiltState | null; onPress?: () => void }) {
   useLang()
   const o = useSettings().offroad
   const side = sideOf(portrait)
@@ -60,7 +61,7 @@ export function TiltFloats({ screen, portrait, width, look, tilt, onPress }: { s
           key={k}
           store={slots[screen][k]}
           spot={spots?.[k]}
-          size={{ w: width, h: tiltHeight(width) }}
+          size={{ w: width, h: height ?? tiltHeight(width) }}
           turn={side}
           onSpot={(at) =>
             updateSettings((x) => {
@@ -78,6 +79,7 @@ export function TiltFloats({ screen, portrait, width, look, tilt, onPress }: { s
             label={k === 'roll' ? tr('Ruliu') : tr('Tangaj')}
             note={!now ? tr('nesetat') : k === 'roll' ? note(now.roll, tr('spre dreapta'), tr('spre stânga')) : note(now.pitch, tr('urci'), tr('cobori'))}
             width={width}
+            height={height}
             look={look}
             car={o.vehicle.id}
             color={o.vehicle.color}

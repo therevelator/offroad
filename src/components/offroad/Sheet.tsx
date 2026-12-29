@@ -14,7 +14,7 @@ export function Sheet({ title, onClose, portrait, bottom, children }: { title: s
     return () => subs.forEach((x) => x.remove())
   }, [])
   return (
-    <ThemeScope.Provider value="graphite">
+    <ThemeScope.Provider value="slate">
     <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center' }]}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} onPress={onClose} accessibilityLabel={tr('Închide')} />
       <View style={[st.sheet, { maxHeight: portrait && !keys ? '75%' : '92%', paddingBottom: Math.max(bottom, keys) + 12 }]}>
