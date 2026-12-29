@@ -75,6 +75,8 @@ jobs:
             - { api: 34, suite: sights }
             - { api: 34, suite: themes }
             - { api: 34, suite: tilt }
+            # același motor grafic ca la „way”: pe swiftshader textele hărții nu se desenează
+            - { api: 34, suite: places, gpu: swangle_indirect }
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, yaml

@@ -1,4 +1,4 @@
-"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|themes|tls> app.apk out"""
+"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|themes|places|tls> app.apk out"""
 import json, math, os, re, subprocess, sys, time
 from driver import App, FILES, PKG, adb, part, sh
 
@@ -429,6 +429,67 @@ def old_tls(a):
     a.check(bool(got), 'harta se descarcă de pe GitHub (ISRG Root X1)')
 
 
+def places(a):
+    """locuri salvate: buton rapid și poză cu notă, miniatura pe harta topo 2D și 3D, fișa locului, repornire, ștergere"""
+    # bucata din harta topo din jurul lacului Bâlea (tools/topo-map/cut.py)
+    a.gps.kmh = 0; a.gps.lat, a.gps.lon, a.gps.alt, a.gps.hdg = 45.6025, 24.6150, 2040.0, 60
+    a.stop(); own = sh(f'stat -c %U:%G {FILES}').strip(); d = f'{FILES}/offroad-map'; size = os.path.getsize('tools/e2e/balea.pmtiles')
+    sh(f'mkdir -p {d}'); adb('push', 'tools/e2e/balea.pmtiles', f'{d}/romania-topo-proba.pmtiles')
+    open('/tmp/state.json', 'w').write(json.dumps({'file': {'version': 'proba', 'bytes': size, 'set': 'topo'}})); adb('push', '/tmp/state.json', f'{d}/state.json')
+    sh(f'chown -R {own} {d}; chmod 700 {d}; restorecon -R {d}'); a.put(lambda s: None); home(a); time.sleep(8)
+    saved = lambda: json.loads(sh(f'cat {FILES}/places/places.json') or '[]')
+    field = lambda: next((n for n in a.nodes() if 'EditText' in (n['cls'] or '')), None)
+    # butonul rapid
+    a.tap('^Salvează locul$'); a.check(bool(a.wait(r'^\d+/256$', 10)), 'Salvează locul cere nota, cu contor'); time.sleep(2); a.shot('nota-portret'); a.say(a.texts())
+    a.check('mInputShown=true' in sh('dumpsys input_method'), 'tastatura e deschisă singură')
+    sh('input text ' + 'a' * 150); sh('input text ' + 'b' * 150); time.sleep(4); n = field()
+    a.check(bool(n) and len(n['text']) == 256, f"nota se oprește la 256 ({len(n['text']) if n else '?'})")
+    a.back(); a.tap('^Salvează$'); time.sleep(2)
+    p = saved(); a.say(p); a.check(len(p) == 1 and len(p[0]['note']) == 256 and abs(p[0]['latitude'] - 45.6025) < 1e-3, 'locul e pe disc, cu nota și poziția')
+    # poza devine singură loc
+    a.gps.kmh = 40; time.sleep(18); a.gps.kmh = 0; time.sleep(3)
+    a.tap('^Fă o poză$'); a.check(bool(a.wait('^Poza e pe hartă', 25)), 'după poză vine întrebarea despre notă'); time.sleep(3); a.shot('nota-la-poza')
+    p = saved(); a.say(p[0]); a.check(len(p) == 2 and re.match(r'Spot \d\d-\d\d \d\d:\d\d$', p[0]['note']) and p[0].get('photo') and p[0].get('thumb'), 'locul, poza și miniatura sunt salvate înainte de notă')
+    a.say(sh(f'ls -l {FILES}/places/photos {FILES}/places/thumbs'))
+    adb('pull', f"{FILES}/places/thumbs/{p[0].get('thumb')}", f'{a.out}/miniatura.jpg')
+    from PIL import Image
+    a.check(Image.open(f'{a.out}/miniatura.jpg').size == (128, 128), 'miniatura are 128 × 128')
+    sh('input text Izvor'); time.sleep(2); a.back(); a.tap('^Salvează$'); time.sleep(2); a.check(saved()[0]['note'] == 'Izvor', 'nota pozei e salvată')
+    a.check(len([x for x in a.ls('saved') if x[0].endswith('.jpg')]) >= 1 or bool(sh(f'find {FILES} -name "*.jpg" -not -path "*places*"').strip()), 'poza e și în Clipuri')
+    # a doua poză, sărită; culcat
+    a.gps.kmh = 40; time.sleep(18); a.gps.kmh = 0; time.sleep(3); a.land(True)
+    a.tap('^Fă o poză$'); a.wait('^Poza e pe hartă', 25); time.sleep(3); a.shot('nota-landscape'); a.back(); a.tap('^Lasă așa$', must=False, sec=3); time.sleep(1); a.land(False)
+    a.check(len(saved()) == 3, 'poza rămâne loc și dacă sari peste notă')
+    # harta
+    a.tap('^Arată harta în busolă$', must=False); time.sleep(6); a.shot('busola-cu-locuri'); a.tap('^Harta pe tot ecranul$'); time.sleep(10)
+    if a.find('^Harta plată$'): a.shot('harta-3d'); a.land(True); time.sleep(4); a.shot('harta-3d-landscape'); a.land(False); a.tap('^Harta plată$')
+    time.sleep(6); a.shot('harta-2d'); a.land(True); time.sleep(4); a.shot('harta-2d-landscape'); a.land(False)
+    a.film('harta-merge', 8)
+    # toate temele, cu locurile pe hartă
+    for id in THEMES:
+        a.put(lambda s: s['offroad'].update(theme=id, view='map', map3d=False)); time.sleep(16); a.shot(f'harta-{id}')
+    a.put(lambda s: s['offroad'].update(theme='slate', view='compass')); home(a)
+    # după repornire, din listă
+    a.check(bool(a.wait(r'^Locuri \(3\)$', 10)), 'după repornire locurile sunt toate'); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.shot('lista'); a.say(a.texts())
+    a.tap('^Izvor'); time.sleep(3); a.shot('fisa-portret'); a.say(a.texts()); a.check(bool(a.find('^Coordonate$')) and bool(a.find('^Editează nota$')), 'fișa are date și butoane')
+    a.land(True); time.sleep(2); a.shot('fisa-landscape'); a.land(False)
+    a.tap('^Pe hartă$'); time.sleep(8); a.shot('din-fisa-pe-harta')
+    # locul e în mijlocul hărții: apăsat pe miniatura lui se deschide fișa
+    w, h = a.d.window_size(); m = a.find('^Harta 3D$')
+    for dy in (0.47, 0.44, 0.41, 0.50, 0.38):
+        sh(f'input swipe {w // 2} {int(h * dy)} {w // 2} {int(h * dy)} 90'); time.sleep(3)
+        if a.find('^Coordonate$'): break
+    a.check(bool(a.find('^Coordonate$')), 'apăsat pe hartă, locul își deschide fișa'); a.shot('fisa-din-harta')
+    a.tap('^Trimite GPX$'); time.sleep(4); a.shot('trimite-gpx'); a.back(); time.sleep(2)
+    a.say(sh(f'cat /data/data/{PKG}/cache/places_*.gpx'))
+    a.check('<wpt' in sh(f'cat /data/data/{PKG}/cache/places_*.gpx'), 'GPX-ul are locul')
+    q = next(x for x in saved() if x['note'] == 'Izvor')
+    if a.check(bool(a.wait('^Șterge$', 5)), 'fișa e încă deschisă'):
+        a.tap('^Șterge$'); time.sleep(1); a.tap('(?i)^Șterge$'); time.sleep(3)
+        left = sh(f'ls {FILES}/places/photos {FILES}/places/thumbs')
+        a.check(len(saved()) == 2 and q['photo'] not in left, f'ștergerea ia și poza, și miniatura ({left.split()})')
+
+
 SUITES = {
     'first': [first_run],
     'ride': [first_run, ride],
@@ -440,6 +501,7 @@ SUITES = {
     'slope': [first_run, slope],
     'themes': [first_run, themes],
     'tilt': [first_run, tilt],
+    'places': [first_run, places],
     'tls': [old_roots, old_tls],
 }
 if __name__ == '__main__':
