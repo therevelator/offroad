@@ -374,6 +374,7 @@ def themes(a):
         a.check(len(n) == 2 and all(x['b'][3] <= h * .93 for x in n), f'comutatorul pe {to} e sus și lângă Telefon în suport ({[x["b"] for x in n]})')
         m = a.find('^Telefon în suport$'); a.check(bool(m) and m['b'][3] <= h * .93, 'Telefon în suport se vede fără derulare')
         return n
+    a.tap('^Pune la zero$', must=False); a.wait('^Orizont drept$', 60); press_zero(a); time.sleep(3); a.tap('^Închide$', must=False, sec=2)  # fără mesajul care împinge butoanele
     n = flip('landscape'); a.tap('^Întoarce ecranul pe landscape$'); time.sleep(3); w, h = size(); a.check(w > h, 'comutatorul întoarce pe landscape'); a.shot('comutator-landscape')
     a.stop(); a.start(); time.sleep(8); w, h = size(); a.check(w > h, 'landscape se păstrează după repornire')
     flip('portret'); a.tap('^Întoarce ecranul pe portret$'); time.sleep(3); w, h = size(); a.check(h > w, 'comutatorul întoarce pe portret')

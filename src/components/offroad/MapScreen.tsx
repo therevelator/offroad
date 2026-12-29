@@ -176,7 +176,8 @@ export function MapScreen({
         ) : broken ? (
           <Note text={tr('Harta nu s-a putut încărca.')} action={tr('Hărți offline')} onPress={() => setSheet('maps')} />
         ) : (
-          offer && <Note text={tr('Harta vine acum prin internet, fără curbe de nivel și grade. Descarcă România, ca să meargă și fără semnal.')} action={tr('Descarcă')} onPress={() => setSheet('maps')} onClose={() => setHideOffer(true)} />
+          // un singur mesaj odată: două ar acoperi ruliul și tangajul
+          offer && !alert && <Note text={tr('Harta vine acum prin internet, fără curbe de nivel și grade. Descarcă România, ca să meargă și fără semnal.')} action={tr('Descarcă')} onPress={() => setSheet('maps')} onClose={() => setHideOffer(true)} />
         )}
 
         {/* când nu e loc, cadranele urcă pe lângă mesaj; rândul de jos nu iese din ecran */}
