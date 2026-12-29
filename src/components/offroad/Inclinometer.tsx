@@ -151,7 +151,7 @@ export const Inclinometer = memo(function Inclinometer({
       {!glass && <CardDecor />}
       <View style={[st.top, { height: head }, beside && st.over]}>
         <View style={{ flex: 1 }}>
-          <Text style={[st.label, { fontSize: width < 130 ? 11 : 13 }, glass && { color: over.text }, halo]} numberOfLines={1} maxFontSizeMultiplier={1}>
+          <Text style={[st.label, { fontSize: width < 130 || (beside && width < 200) ? 11 : 13 }, glass && { color: over.text }, halo]} numberOfLines={1} maxFontSizeMultiplier={1}>
             {label}
           </Text>
           {width >= 165 && !beside && (

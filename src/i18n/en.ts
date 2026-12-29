@@ -2146,9 +2146,7 @@ export const en: Record<string, string> = {
   'Traseu Offroad încheiat': 'Offroad track finished',
   'Traseu sub 50 m: nu s-a păstrat': 'Track under 50 m: not kept',
   'traseu încheiat': 'track finished',
-  'Harta nu s-a încărcat de pe internet. Cu harta României descărcată în telefon merge și fără semnal.': 'The map did not load from the internet. With the map of Romania downloaded to the phone it also works with no signal.',
   'Întoarcere': 'Backtrack',
-  'Nu ai harta pe telefon și nici internet, deci se vede doar traseul. Descarcă harta României (cam 500 MB), ca să meargă și fără semnal.': 'There is no map on the phone and no internet, so only the track is shown. Download the map of Romania (about 500 MB) so it also works with no signal.',
   'Încearcă din nou': 'Try again',
 
   'Hărți pe telefon': 'Maps on the phone',
@@ -2644,4 +2642,6 @@ export const en: Record<string, string> = {
   "Locul e salvat, dar poza lui nu a putut fi pregătită: {0}": "The place is saved, but its photo could not be prepared: {0}",
   "Trimite locul": "Share place",
   "Locuri ({0})": "Places ({0})",
+  "Fără hartă în telefon și fără internet: se vede doar traseul.": "No map on the phone and no internet: only the track is shown.",
+  "Harta nu s-a încărcat de pe internet.": "The map did not load from the internet.",
 }

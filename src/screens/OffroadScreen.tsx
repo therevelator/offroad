@@ -489,14 +489,14 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   )
 
   // harta cerută, dar fără de unde să vină: spunem de ce și ce se poate face
-  const noMap = lensOn || mapOn || (!pos && !!source) ? null : source && source.kind !== 'online' ? tr('Harta de pe telefon nu s-a putut deschide.') : source ? tr('Harta nu s-a încărcat de pe internet. Cu harta României descărcată în telefon merge și fără semnal.') : tr('Nu ai harta pe telefon și nici internet, deci se vede doar traseul. Descarcă harta României (cam 500 MB), ca să meargă și fără semnal.')
+  const noMap = lensOn || mapOn || (!pos && !!source) ? null : source && source.kind !== 'online' ? tr('Harta de pe telefon nu s-a putut deschide.') : source ? tr('Harta nu s-a încărcat de pe internet.') : tr('Fără hartă în telefon și fără internet: se vede doar traseul.')
 
   const bannerView = banner && (
         <View style={[st.banner, { borderColor: banner.color }, loud && { backgroundColor: c.bad }]}>
-          <Text style={[st.bannerText, { color: loud ? c.onBad : banner.color }]}>{banner.text}</Text>
+          <Text style={[st.bannerText, banner.onPress && { flex: 1, textAlign: 'left' }, { color: loud ? c.onBad : banner.color }]}>{banner.text}</Text>
           {banner.onPress && (
             <Pressable hitSlop={8} accessibilityRole="button" onPress={banner.onPress} style={({ pressed }) => [st.bannerBtn, calmBtn && { backgroundColor: c.card }, pressed && { opacity: 0.6 }]}>
-              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : 'eye-off-outline'} size={18} color={calmBtn ? c.text : c.onWarn} />
+              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : 'eye-off-outline'} size={17} color={calmBtn ? c.text : c.onWarn} />
               <Text style={[st.bannerBtnText, calmBtn && { color: c.text }]}>{banner.stop ? tr('Stop') : !banner.quiet ? tr('Pune la zero') : tr('Oprește avertizarea acum')}</Text>
             </Pressable>
           )}
@@ -526,7 +526,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
       )}
       {noMap && (
         <Pressable onPress={() => (source ? setMapBroken(false) : setSheet('maps'))} style={[st.banner, { borderColor: c.warn }]}>
-          <Text style={[st.bannerText, { color: c.warn }]}>{noMap}</Text>
+          <Text style={[st.bannerText, { flex: 1, textAlign: 'left' }, { color: c.warn }]}>{noMap}</Text>
           <View style={st.bannerBtn}>
             <Ionicons name={source ? 'refresh' : 'download-outline'} size={18} color={c.onWarn} />
             <Text style={st.bannerBtnText}>{source ? tr('Încearcă din nou') : tr('Descarcă harta')}</Text>
@@ -620,7 +620,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
         <Pressable hitSlop={8} onPress={turnScreen} style={({ pressed }) => [st.turn, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={turnTo}>
           <Ionicons name="sync" size={15} color={c.onHead} />
           <Text style={st.turnText} maxFontSizeMultiplier={1}>
-            <Text style={s.orientation === 'portrait' && { opacity: 0.55 }}>L</Text> ⇄ <Text style={s.orientation !== 'portrait' && { opacity: 0.55 }}>P</Text>
+            <Text style={{ color: s.orientation === 'portrait' ? c.onBgMuted : c.accent }}>L</Text> ⇄ <Text style={{ color: s.orientation === 'portrait' ? c.accent : c.onBgMuted }}>P</Text>
           </Text>
         </Pressable>
         <HeadStatus fresh={fresh} wide={w >= 560} narrow={w < 380} />
@@ -1069,10 +1069,11 @@ const useSt = themed((c) =>
     hdg: { color: c.onBg, fontSize: 27, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'] },
     muted: { color: c.muted, fontSize: 12, fontWeight: '500' },
     onBg: { color: c.onBgMuted, fontSize: 12, fontWeight: '500' },
-    banner: { backgroundColor: c.card, borderWidth: 1.5, borderRadius: Math.min(14, c.radius), padding: 10 },
-    bannerText: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-    bannerBtn: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: Math.min(8, c.radius), backgroundColor: c.warn, paddingHorizontal: 16, paddingVertical: 9 },
-    bannerBtnText: { flexShrink: 1, color: c.onWarn, fontSize: 14, fontWeight: '800' },
+    /** mesajul și butonul lui stau alături, ca butoanele de sub el să rămână la vedere */
+    banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: c.card, borderWidth: 1.5, borderRadius: Math.min(14, c.radius), paddingHorizontal: 10, paddingVertical: 8 },
+    bannerText: { fontSize: 13, lineHeight: 17, fontWeight: '700', textAlign: 'center' },
+    bannerBtn: { flexDirection: 'row', maxWidth: '50%', alignItems: 'center', gap: 6, borderRadius: Math.min(8, c.radius), backgroundColor: c.warn, paddingHorizontal: 12, paddingVertical: 9 },
+    bannerBtnText: { flexShrink: 1, color: c.onWarn, fontSize: 13, fontWeight: '800' },
     guide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...cardOf(c), padding: 12 },
     guideBig: { color: c.text, fontSize: 24, fontWeight: '800' },
     guideStop: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: Math.min(8, c.radius), backgroundColor: c.chip, borderWidth: 1, borderColor: c.border },
