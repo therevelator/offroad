@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Topo map with contour lines every 10 m, saved places with photos on the map.
+**Last updated:** 2026-12-29. A tap on a saved place opens its photo over the whole screen.
 
 ## Separation: DashCam / Overland
 
@@ -83,6 +83,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |
 | 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
 | 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
 | 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |
@@ -92,4 +93,3 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
-| 2026-12-29 | `70fab52` | The app, split from IronGate Drive, with new icons |

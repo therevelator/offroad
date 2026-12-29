@@ -161,7 +161,7 @@ function ZoomPhoto({ uri, thumb, onStep }: { uri: string; thumb?: string; /** tr
   )
 }
 
-/** Un loc salvat: poza întreagă, nota, cifrele și ce poți face cu el. Mai multe în același loc = unul după altul. */
+/** Un loc salvat. Cu poză: poza pe tot ecranul, iar cifrele și butoanele la „Detalii”. Fără poză: direct fișa. Mai multe în același loc = unul după altul. */
 export function PlaceViewer({ ids, first, pos, portrait, onCenter, onGo, onClose }: { ids: readonly string[]; /** de la care începe */ first?: string; pos: LatLon | null; portrait: boolean; onCenter: (p: SavedPlace) => void; onGo: (p: SavedPlace) => void; onClose: () => void }) {
   useLang()
   const insets = useSafeAreaInsets()
@@ -169,6 +169,7 @@ export function PlaceViewer({ ids, first, pos, portrait, onCenter, onGo, onClose
   const list = useMemo(() => ids.flatMap((id) => all.find((x) => x.id === id) ?? []), [ids, all])
   const [now, setNow] = useState(first ?? ids[0])
   const [editing, setEditing] = useState(false)
+  const [details, setDetails] = useState(false)
   const i = Math.max(0, list.findIndex((x) => x.id === now))
   const p = list[i]
   const gone = !p
@@ -236,20 +237,35 @@ export function PlaceViewer({ ids, first, pos, portrait, onCenter, onGo, onClose
         {edit}
       </>
     )
+  // poza pe tot ecranul; restul stă ascuns până la „Detalii”
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]}>
-      <View style={{ flex: 1, flexDirection: portrait ? 'column' : 'row', paddingLeft: insets.left, paddingRight: insets.right }}>
-        <View style={{ flex: 1 }}>
-          <ZoomPhoto key={p.id} uri={p.photoUri} thumb={p.thumbUri} onStep={many ? step : undefined} />
-          <View pointerEvents="box-none" style={[st.photoTop, { paddingTop: insets.top + 10 }]}>
-            <Turn icon="close" label={tr('Închide')} onPress={onClose} />
-            {pager}
-          </View>
-        </View>
-        <View style={[portrait ? { maxHeight: '48%' } : { width: 320 }, { backgroundColor: colors.bg }]}>
-          <ScrollView contentContainerStyle={{ padding: 14, paddingTop: portrait ? 14 : insets.top + 14, paddingBottom: insets.bottom + 14 }}>{info}</ScrollView>
-        </View>
+      <ZoomPhoto key={p.id} uri={p.photoUri} thumb={p.thumbUri} onStep={many ? step : undefined} />
+      <View pointerEvents="box-none" style={[st.photoTop, { paddingTop: insets.top + 10, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]}>
+        <Turn icon="close" label={tr('Închide')} onPress={onClose} />
+        {pager}
       </View>
+      {details ? (
+        <View style={[st.panel, portrait ? { left: 0, right: 0, bottom: 0, maxHeight: '60%' } : { top: 0, right: 0, bottom: 0, width: 330 + insets.right, paddingRight: insets.right }]}>
+          <ScrollView contentContainerStyle={{ padding: 14, paddingTop: portrait ? 8 : insets.top + 8, paddingBottom: insets.bottom + 14 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('Ascunde detaliile')} hitSlop={8} onPress={() => setDetails(false)} style={st.fold}>
+              <Ionicons name={portrait ? 'chevron-down' : 'chevron-forward'} size={24} color={colors.muted} />
+            </Pressable>
+            {info}
+          </ScrollView>
+        </View>
+      ) : (
+        <View pointerEvents="box-none" style={[st.caption, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 14, paddingRight: insets.right + 14 }]}>
+          <View pointerEvents="none" style={{ flex: 1 }}>
+            <Text style={st.captionText} numberOfLines={2}>{p.note}</Text>
+            <Text style={st.captionDay}>{day(p.createdAt)}</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setDetails(true)} style={({ pressed }) => [st.more, pressed && { opacity: 0.6 }]}>
+            <Ionicons name="information-circle-outline" size={22} color="#fff" />
+            <Text style={st.moreText}>{tr('Detalii')}</Text>
+          </Pressable>
+        </View>
+      )}
       {edit}
     </View>
   )
@@ -315,8 +331,15 @@ const st = StyleSheet.create({
   skip: { minHeight: 46, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },
   skipText: { color: colors.muted, fontSize: 15, fontWeight: '700' },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  photoTop: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  photoTop: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   turn: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
+  panel: { position: 'absolute', backgroundColor: colors.bg, borderTopLeftRadius: 16 },
+  fold: { alignItems: 'center', justifyContent: 'center', minHeight: 40 },
+  caption: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(0,0,0,0.5)' },
+  captionText: { color: '#fff', fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  captionDay: { color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: '500' },
+  more: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.55)' },
+  moreText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   count: { color: '#fff', fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   note: { color: colors.text, fontSize: 18, lineHeight: 24, fontWeight: '700' },
   fact: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },

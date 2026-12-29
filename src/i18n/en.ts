@@ -2626,6 +2626,7 @@ export const en: Record<string, string> = {
   "Lasă așa": "Leave as is",
   "Poza nu mai e pe telefon.": "The photo is no longer on the phone.",
   "Poza locului": "Place photo",
+  "Ascunde detaliile": "Hide details",
   "De aici": "From here",
   "Pe hartă": "On map",
   "Editează nota": "Edit note",

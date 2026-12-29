@@ -482,15 +482,27 @@ def places(a):
     a.put(lambda s: s['offroad'].update(theme='slate', view='compass')); home(a); places_button(a)
     # după repornire, din listă
     a.check(bool(a.wait(r'^Locuri \(3\)$', 10)), 'după repornire locurile sunt toate'); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.shot('lista'); a.say(a.texts())
-    a.tap('^Izvor'); time.sleep(3); a.shot('fisa-portret'); a.say(a.texts()); a.check(bool(a.find('^Coordonate$')) and bool(a.find('^Editează nota$')), 'fișa are date și butoane')
+    # locul cu poză: întâi poza, pe tot ecranul, iar fișa la „Detalii”
+    def photo(what):
+        n = a.wait('^Poza locului$', 4); w, h = a.d.window_size()
+        return a.check(bool(n) and n['b'][2] - n['b'][0] > w * .95 and n['b'][3] - n['b'][1] > h * .85, f'{what}: poza e pe tot ecranul ({n and n["b"]} din {w} × {h})')
+    def on_map(what):
+        """locul e în mijlocul hărții: apăsat pe miniatura lui se deschide poza"""
+        w, h = a.d.window_size()
+        for dy in (0.47, 0.44, 0.41, 0.50, 0.38, 0.53, 0.56, 0.35):
+            sh(f'input swipe {w // 2} {int(h * dy)} {w // 2} {int(h * dy)} 90'); time.sleep(2.5)
+            if a.find('^Poza locului$'): a.say(what, 'deschisă la', dy); break
+        photo(what); a.shot(what.replace(' ', '-'))
+    a.tap('^Izvor'); time.sleep(3); a.shot('poza-portret'); photo('din listă'); a.land(True); time.sleep(2); a.shot('poza-landscape'); photo('din listă, landscape'); a.land(False)
+    # dublu tap apropie
+    w, h = a.d.window_size(); sh(f'input tap {w // 2} {h // 2}; input tap {w // 2} {h // 2}'); time.sleep(1.5); a.shot('poza-apropiata')
+    a.tap('^Detalii$'); time.sleep(1.5); a.shot('fisa-portret'); a.say(a.texts()); a.check(bool(a.find('^Coordonate$')) and bool(a.find('^Editează nota$')), 'fișa are date și butoane')
     a.land(True); time.sleep(2); a.shot('fisa-landscape'); a.land(False)
-    a.tap('^Pe hartă$'); time.sleep(8); a.shot('din-fisa-pe-harta')
-    # locul e în mijlocul hărții: apăsat pe miniatura lui se deschide fișa
-    w, h = a.d.window_size(); m = a.find('^Harta 3D$')
-    for dy in (0.47, 0.44, 0.41, 0.50, 0.38):
-        sh(f'input swipe {w // 2} {int(h * dy)} {w // 2} {int(h * dy)} 90'); time.sleep(3)
-        if a.find('^Coordonate$'): break
-    a.check(bool(a.find('^Coordonate$')), 'apăsat pe hartă, locul își deschide fișa'); a.shot('fisa-din-harta')
+    a.tap('^Pe hartă$'); time.sleep(12); a.shot('din-fisa-pe-harta'); on_map('apăsat pe harta 2D')
+    a.back(); time.sleep(2); a.check(not a.find('^Poza locului$'), 'Înapoi închide poza')
+    a.put(lambda s: s['offroad'].update(view='compass', map3d=True)); home(a); places_button(a); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.tap('^Izvor'); time.sleep(3); a.tap('^Detalii$'); time.sleep(1.5); a.tap('^Pe hartă$'); time.sleep(14); a.shot('din-fisa-pe-harta-3d')
+    a.check(bool(a.find('^Harta plată$')), 'harta e 3D'); on_map('apăsat pe harta 3D')
+    a.tap('^Detalii$'); time.sleep(1.5)
     a.tap('^Trimite GPX$'); time.sleep(4); a.shot('trimite-gpx'); a.back(); time.sleep(2)
     a.say(sh(f'cat /data/data/{PKG}/cache/places_*.gpx'))
     a.check('<wpt' in sh(f'cat /data/data/{PKG}/cache/places_*.gpx'), 'GPX-ul are locul')
