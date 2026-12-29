@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. First version of the separate app.
+**Last updated:** 2026-12-29. Cars on the gauges redrawn (build 2).
 
 ## Separation: DashCam / Overland
 
@@ -10,6 +10,7 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 
 | | IronGate Drive (DashCam) | IronGate Overland |
 |---|---|---|
+| 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | Repository | [therevelator/dashcam](https://github.com/therevelator/dashcam) | [therevelator/offroad](https://github.com/therevelator/offroad) |
 | Moment of the split | [`ea17877`](https://github.com/therevelator/dashcam/commit/ea17877), the last version with both, 07:49 UTC | [`70fab52`](https://github.com/therevelator/offroad/commit/70fab52), the first commit, 12:38 UTC, made from `ea17877` |
 | After it | Offroad removed in [`fa39e68`](https://github.com/therevelator/dashcam/commit/fa39e68), first build without it: 159 | builds and versions counted from 1 |
@@ -56,6 +57,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - One kind of blue arrow at a time.
 - No GoPro, no Google Drive, no plate reading (plates are only blurred).
 - Useful settings must not be hidden.
+- The cars must look like the real model ("a Duster has to look like a Duster"), without brand logos.
 
 ## Current state
 
@@ -63,6 +65,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
 - *Settings → privacy policy* opens the dashcam page on irongate.ie until this app has its own.
+- Car drawings: `src/lib/carArt.ts`. 55 models have their own traits, 128 use the general shape of their body type ([docs/offroad.md](docs/offroad.md#your-car-)).
 
 ## Not tested on a phone
 
@@ -78,5 +81,6 @@ Everything in this app. Typecheck and the Node checks pass; the emulator suites 
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
 | 2026-12-29 | `70fab52` | The app, split from IronGate Drive, with new icons |
