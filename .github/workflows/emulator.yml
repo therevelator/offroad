@@ -1,0 +1,118 @@
+name: Emulator Android
+
+# Aplicația adevărată (build de release, x86_64) pornită pe un emulator: ecrane, înregistrare, GPS și
+# senzori simulați. Pozele și jurnalele sunt artefactele „emulator-<suită>” ale rulării.
+# Doar de mână (Actions → Run workflow): durează mult și nu e nevoie la fiecare push.
+on:
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: 'Doar suitele astea, despărțite prin virgulă (gol = toate)'
+        default: ''
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_DEV_TOOLS: '1'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: apk
+        uses: actions/cache@v4
+        with:
+          path: app-x86.apk
+          key: apk-x86-${{ hashFiles('package.json', 'package-lock.json', 'app.json', 'App.tsx', 'index.ts', 'metro.config.js', 'src/**', 'modules/**', 'patches/**', 'assets/**', 'locales/**') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.apk.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon)
+          mv android/app/build/outputs/apk/release/app-release.apk app-x86.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-x86
+          path: app-x86.apk
+          retention-days: 7
+
+  # lista suitelor; la o rulare pornită de mână se pot alege doar cele care au picat
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      suites: ${{ steps.pick.outputs.suites }}
+    steps:
+      - id: pick
+        env:
+          ONLY: ${{ inputs.suites }}
+          ALL: |
+            - { api: 28, suite: tls }
+            - { api: 34, suite: ride }
+            - { api: 34, suite: mount }
+            # alt motor grafic: pe swiftshader numele străzilor de pe hartă nu se desenează
+            - { api: 34, suite: way, gpu: swangle_indirect }
+            - { api: 34, suite: camp }
+            - { api: 34, suite: slope }
+            - { api: 34, suite: nav, gpu: swangle_indirect }
+            - { api: 34, suite: sights }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, yaml
+          only = [x.strip() for x in os.environ['ONLY'].split(',') if x.strip()]
+          print('suites=' + json.dumps([x for x in yaml.safe_load(os.environ['ALL']) if not only or x['suite'] in only]))
+          PY
+
+  test:
+    needs: [apk, plan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: app-x86
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: pip install uiautomator2 pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          cores: 4
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu ${{ matrix.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
+          disable-animations: true
+          script: python3 tools/e2e/run.py ${{ matrix.suite }} app-x86.apk out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ matrix.suite }}
+          path: out
+          retention-days: 14

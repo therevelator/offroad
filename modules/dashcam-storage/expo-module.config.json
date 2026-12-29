@@ -1,0 +1,21 @@
+{
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "android": {
+    "modules": [
+      "expo.modules.dashcamstorage.DashcamStorageModule",
+      "expo.modules.dashcamstorage.DashcamObdModule"
+    ]
+  },
+  "ios": {
+    "modules": [
+      "DashcamStorageModule",
+      "DashcamObdModule"
+    ],
+    "appDelegateSubscribers": [
+      "DashcamAppDelegate"
+    ]
+  }
+}

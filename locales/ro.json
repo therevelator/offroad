@@ -1,0 +1,13 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "IronGate Overland folosește camera ca să înregistreze drumul.",
+    "NSMicrophoneUsageDescription": "IronGate Overland înregistrează sunetul din clipuri, dacă îl pornești.",
+    "Start / stop": "Pornește / oprește",
+    "Save clip": "Salvează clipul",
+    "NSLocationWhenInUseUsageDescription": "IronGate Overland folosește GPS-ul pentru viteză, traseul clipurilor și ștampila de pe video. În timpul drumului traseul se înregistrează și cât folosești altă aplicație.",
+    "NSPhotoLibraryUsageDescription": "IronGate Overland salvează clipurile și pozele în galerie.",
+    "NSPhotoLibraryAddUsageDescription": "IronGate Overland salvează clipurile și pozele în galerie.",
+    "NSMotionUsageDescription": "IronGate Overland folosește accelerometrul ca să detecteze impacturile.",
+    "NSBluetoothAlwaysUsageDescription": "IronGate Overland se conectează la adaptorul OBD-II Bluetooth ca să afișeze datele motorului (turație, temperatură, tensiune)."
+  }
+}
