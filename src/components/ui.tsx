@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ComponentProps, ty
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native'
 import { t, useLang } from '../i18n'
 import { Ionicons, Text } from './scaled'
+import { useAppTheme } from '../theme/ThemeSelector'
 
 /** Culorile ecranelor (meniu, liste): gri-antracit, carduri puțin mai deschise, verde = bine, portocaliu = atenție, roșu = rău. */
 export const colors = {
@@ -91,6 +92,7 @@ function useSearchMatch(label: string): boolean {
 /** `folded`: pliată până e atinsă (opțiunile „Avansat”); căutarea o desface singură */
 export function Section({ title, folded, children }: { title: string; folded?: boolean; children: ReactNode }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   const { q } = useContext(SearchCtx)
   const [hits, setHits] = useState<string | null>(null)
   // potrivire în titlul secțiunii: se vede toată secțiunea
@@ -104,13 +106,13 @@ export function Section({ title, folded, children }: { title: string; folded?: b
       <View style={[styles.section, !visible && { display: 'none' }]}>
         {folded ? (
           <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: shown }} style={styles.fold}>
-            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t(title)}</Text>
-            <Ionicons name={shown ? 'chevron-up' : 'chevron-down'} size={18} color={colors.muted} />
+            <Text style={[styles.sectionTitle, { color: tc.textPrimary, marginBottom: 0 }]}>{t(title)}</Text>
+            <Ionicons name={shown ? 'chevron-up' : 'chevron-down'} size={18} color={tc.textSecondary} />
           </Pressable>
         ) : (
-          <Text style={styles.sectionTitle}>{t(title)}</Text>
+          <Text style={[styles.sectionTitle, { color: tc.textPrimary }]}>{t(title)}</Text>
         )}
-        {shown && <View style={styles.card}>{children}</View>}
+        {shown && <View style={[styles.card, { backgroundColor: tc.surface, borderColor: tc.border }]}>{children}</View>}
       </View>
     </SearchCtx.Provider>
   )
@@ -118,12 +120,13 @@ export function Section({ title, folded, children }: { title: string; folded?: b
 
 export function Row({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   if (!useSearchMatch(label)) return null
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { borderBottomColor: tc.border }]}>
       <View style={{ flex: 1, paddingRight: 12 }}>
-        <Text style={styles.rowLabel}>{t(label)}</Text>
-        {hint ? <Text style={styles.rowHint}>{t(hint)}</Text> : null}
+        <Text style={[styles.rowLabel, { color: tc.textPrimary }]}>{t(label)}</Text>
+        {hint ? <Text style={[styles.rowHint, { color: tc.textSecondary }]}>{t(hint)}</Text> : null}
       </View>
       {children}
     </View>
@@ -138,11 +141,12 @@ export function Row({ label, hint, children }: { label: string; hint?: string; c
  */
 export function FieldRow({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   if (!useSearchMatch(label)) return null
   return (
-    <View style={[styles.row, styles.fieldRow]}>
-      <Text style={styles.rowLabel}>{t(label)}</Text>
-      {hint ? <Text style={styles.rowHint}>{t(hint)}</Text> : null}
+    <View style={[styles.row, styles.fieldRow, { borderBottomColor: tc.border }]}>
+      <Text style={[styles.rowLabel, { color: tc.textPrimary }]}>{t(label)}</Text>
+      {hint ? <Text style={[styles.rowHint, { color: tc.textSecondary }]}>{t(hint)}</Text> : null}
       <View style={styles.fieldBody}>{children}</View>
     </View>
   )
@@ -159,9 +163,10 @@ export function ToggleRow({
   value: boolean
   onChange: (v: boolean) => void
 }) {
+  const { colors: tc } = useAppTheme()
   return (
     <Row label={label} hint={hint}>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.green, false: colors.chip }} thumbColor="#f2f4f7" />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: tc.primary, false: tc.border }} thumbColor="#f2f4f7" />
     </Row>
   )
 }
@@ -183,6 +188,9 @@ export function ChoiceRow<T extends string | number | boolean | null>({
   vertical?: boolean
 }) {
   useLang()
+  const theme = useAppTheme()
+  const tc = theme.colors
+  const activeText = theme.isDark ? '#0B0F14' : '#FFFFFF'
   const match = useSearchMatch(label)
   if (!match) return null
   const chips = options.map((o) => {
@@ -191,17 +199,22 @@ export function ChoiceRow<T extends string | number | boolean | null>({
       <Pressable
         key={String(o.value)}
         onPress={() => onChange(o.value)}
-        style={[styles.chip, active && styles.chipActive, vertical && styles.chipVertical]}
+        style={[
+          styles.chip,
+          { backgroundColor: tc.background, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border },
+          active && { backgroundColor: tc.primary, borderColor: tc.primary },
+          vertical && styles.chipVertical,
+        ]}
       >
-        <Text style={[styles.chipText, active && styles.chipTextActive]}>{t(o.label)}</Text>
-        {o.detail ? <Text style={styles.chipDetail}>{t(o.detail)}</Text> : null}
+        <Text style={[styles.chipText, { color: tc.textPrimary }, active && { color: activeText, fontWeight: '700' }]}>{t(o.label)}</Text>
+        {o.detail ? <Text style={[styles.chipDetail, { color: active ? activeText : tc.textSecondary }]}>{t(o.detail)}</Text> : null}
       </Pressable>
     )
   })
   return (
-    <View style={styles.choice}>
-      <Text style={styles.rowLabel}>{t(label)}</Text>
-      {hint ? <Text style={styles.rowHint}>{t(hint)}</Text> : null}
+    <View style={[styles.choice, { borderBottomColor: tc.border }]}>
+      <Text style={[styles.rowLabel, { color: tc.textPrimary }]}>{t(label)}</Text>
+      {hint ? <Text style={[styles.rowHint, { color: tc.textSecondary }]}>{t(hint)}</Text> : null}
       {vertical ? (
         <View style={{ marginTop: 8, gap: 6 }}>{chips}</View>
       ) : (
@@ -215,16 +228,17 @@ export function ChoiceRow<T extends string | number | boolean | null>({
 
 export function Header({ title, onBack, right }: { title: string; onBack: () => void; right?: ReactNode }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { backgroundColor: tc.glass, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.border }]}>
       {/*
         onPressIn, nu onPress: pe unele telefoane gestul era preluat de un view nativ de dedesubt
         (preview-ul camerei) și Pressable primea „cancel” în loc de „press”, deci back-ul nu mergea.
       */}
       <Pressable onPressIn={onBack} hitSlop={16} style={styles.backBtn}>
-        <Ionicons name="chevron-back" size={28} color={colors.text} />
+        <Ionicons name="chevron-back" size={28} color={tc.textPrimary} />
       </Pressable>
-      {title ? <Text style={styles.headerTitle}>{t(title)}</Text> : null}
+      {title ? <Text style={[styles.headerTitle, { color: tc.textPrimary }]}>{t(title)}</Text> : null}
       {title ? <View style={{ flex: 1 }} /> : null}
       {right}
     </View>
@@ -233,10 +247,11 @@ export function Header({ title, onBack, right }: { title: string; onBack: () => 
 
 export function TextButton({ title, onPress, danger }: { title: string; onPress: () => void; danger?: boolean }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   if (!useSearchMatch(title)) return null
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.textBtn, { opacity: pressed ? 0.6 : 1 }]}>
-      <Text style={[styles.textBtnText, danger && { color: colors.accent }]}>{t(title)}</Text>
+      <Text style={[styles.textBtnText, { color: danger ? tc.danger : tc.primary }]}>{t(title)}</Text>
     </Pressable>
   )
 }
@@ -312,5 +327,6 @@ export function BigNum({
 
 /** Card: fundal puțin mai deschis, colțuri mici. */
 export function Card({ children, style }: { children: ReactNode; style?: object }) {
-  return <View style={[styles.dcard, style]}>{children}</View>
+  const { colors: tc } = useAppTheme()
+  return <View style={[styles.dcard, { backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }, style]}>{children}</View>
 }

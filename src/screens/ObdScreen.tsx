@@ -3,6 +3,7 @@ import { Alert, FlatList, Linking, Pressable, StyleSheet, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArcGauge, GAUGE_THEMES, type GTheme, LineChart, SignedBars, themeOf, ZoneBar, zonesFor } from '../components/obd/Gauges'
 import { colors } from '../components/ui'
+import { useAppTheme } from '../theme/ThemeSelector'
 import { series } from '../lib/obd/history'
 import { obdClearDtc, obdFmt, obdLevel, obdQuality, obdReadDtc, obdRestart, obdSource, obdUnit, obdValue, useObd, useObdScreen } from '../lib/obd/obd'
 import { clearIssueHistory, useEngineIssues, useIssueHistory, verdict } from '../lib/obd/engineHealth'
@@ -27,6 +28,7 @@ const COLS = 90
 export function ObdScreen({ onNav }: { onNav: (t: NavTarget) => void }) {
   useLang()
   useObdScreen()
+  const { colors: tc } = useAppTheme()
   const insets = useSafeAreaInsets()
   const { split, contentW: width } = useScreenLayout()
   const settings = useSettings()
@@ -98,10 +100,10 @@ export function ObdScreen({ onNav }: { onNav: (t: NavTarget) => void }) {
   const statusColor = st.status === 'ready' ? colors.green : st.status === 'error' ? colors.red : colors.orange
 
   return (
-    <View style={[s.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <View style={[s.head, { paddingTop: insets.top + 10 }]}>
+    <View style={[s.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[s.head, { backgroundColor: tc.glass, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.border, paddingTop: insets.top + 10 }]}>
         <Pressable hitSlop={14} onPressIn={() => onNav('offroad')} style={s.headSide}>
-          <Ionicons name="videocam-outline" size={22} color={colors.text} />
+          <Ionicons name="videocam-outline" size={22} color={tc.textPrimary} />
         </Pressable>
         <View style={{ alignItems: 'center', flex: 1 }}>
           <Text style={s.title}>OBD-II</Text>

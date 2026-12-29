@@ -8,6 +8,7 @@ import { TrailHistory } from '../components/offroad/History'
 import type { TrailPoint } from '../lib/offroadCore'
 import { Player } from '../components/Player'
 import { colors, Header } from '../components/ui'
+import { useAppTheme } from '../theme/ThemeSelector'
 import { notify } from '../lib/events'
 import { cleanExports } from '../lib/export'
 import {
@@ -66,6 +67,7 @@ export function ClipsScreen({
   onFollow?: (pts: readonly TrailPoint[]) => void
 }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   const insets = useSafeAreaInsets()
   const { split, landscape } = useScreenLayout()
   const cols = split && landscape ? 2 : 1
@@ -103,7 +105,7 @@ export function ClipsScreen({
   }, [refresh])
 
   return (
-    <View style={[styles.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <Header
         title={tr('Trasee și clipuri')}
         onBack={onBack}

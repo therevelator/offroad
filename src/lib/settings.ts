@@ -1,4 +1,5 @@
 import type { CarColor } from './offroadCar'
+import type { ThemeId } from '../theme/themes'
 import type { Role, RoleValues } from './role'
 import type { MiniMapPos } from './miniPlace'
 import type { TileId, TileMode } from './offroadTiles'
@@ -124,6 +125,8 @@ export interface AppSettings {
   cameraOff: CameraOffSettings
   /** cum stă ecranul (și clipurile): blocat pe alegerea omului, fără rotire după senzor; flipped = landscape pe cealaltă parte */
   orientation: ScreenSide
+  /** tema de culori a aplicației (Tactical Dark, Baja Daylight, Forest Topo, Night Vision) */
+  appTheme?: ThemeId
   /** tema interfeței de pe ecranul camerei */
   uiTheme: 'slate' | 'glass' | 'carbon' | 'neon' | 'retro' | 'military' | 'timemachine' | 'classic' | 'avionics'
   /** tema Avionics: overlay-ul verde de peste imagine, oprit sau cât de tare se vede */
@@ -872,6 +875,7 @@ export const defaultSettings = (): AppSettings => ({
     chartMin: 2,
   },
   miniMap: false,
+  appTheme: 'tacticalDark',
   cameraOff: { off: false, view: 'map', tiles: {}, obdKeys: ['rpm', 'coolant', 'fuelLevel', 'load'], order: [], speedEnd: false },
   keepScreenOn: true,
   overlayMigrated: true,

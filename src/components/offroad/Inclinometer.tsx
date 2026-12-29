@@ -5,6 +5,7 @@ import { inks, paints, rearView, sideView } from '../../lib/carArt'
 import { carById, carHex, shade } from '../../lib/offroadCar'
 import { CAUTION, tiltLevel } from '../../lib/offroadCore'
 import { colors } from '../ui'
+import { useAppTheme } from '../../theme/ThemeSelector'
 
 const TONE = [colors.green, colors.orange, colors.red]
 /** cât arată arcul în fiecare parte */
@@ -86,9 +87,10 @@ export const Inclinometer = memo(function Inclinometer({
   car: string | null
   color: string
 }) {
+  const { colors: tc, isDark } = useAppTheme()
   const known = carById(car)
   const paint = known ? color : 'silver'
-  const tone = deg == null ? colors.muted : TONE[tiltLevel(deg, limit)]
+  const tone = deg == null ? tc.textSecondary : tiltLevel(deg, limit) === 2 ? tc.danger : tiltLevel(deg, limit) === 1 ? tc.secondary : tc.primary
   // din spate, dreapta în jos = în sensul acelor de ceas; din lateral, botul (dreapta) sus = invers
   const turn = deg == null ? 0 : kind === 'roll' ? deg : -deg
   const lim = Math.min(SPAN, limit)
@@ -99,11 +101,11 @@ export const Inclinometer = memo(function Inclinometer({
   ]
   const half = [...zones.map(([a, b, c]) => [a, b, c] as const), ...zones.map(([a, b, c]) => [-b, -a, c] as const)].filter(([a, b]) => b > a)
   return (
-    <View style={[st.box, { width, borderColor: deg != null && tiltLevel(deg, limit) ? tone : colors.border }]}>
+    <View style={[st.box, { width, backgroundColor: tc.surface, borderColor: deg != null && tiltLevel(deg, limit) ? tone : tc.border }]}>
       <View style={st.top}>
         <View style={{ flex: 1 }}>
-          <Text style={st.label}>{label}</Text>
-          <Text style={st.note} numberOfLines={1}>
+          <Text style={[st.label, { color: tc.textPrimary }]}>{label}</Text>
+          <Text style={[st.note, { color: tc.textSecondary }]} numberOfLines={1}>
             {note}
           </Text>
         </View>
@@ -116,8 +118,8 @@ export const Inclinometer = memo(function Inclinometer({
           </ClipPath>
           <CarPaint hex={carHex(paint)} />
           <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#1b2129" />
-            <Stop offset="1" stopColor="#3a4653" />
+            <Stop offset="0" stopColor={isDark ? tc.background : '#cbd5e1'} />
+            <Stop offset="1" stopColor={isDark ? tc.surface : '#e2e8f0'} />
           </LinearGradient>
           <LinearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#8a6238" />

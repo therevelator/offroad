@@ -8,6 +8,7 @@ import { thermalSteps } from '../hooks/useThermalGuard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCameraDevices } from 'react-native-vision-camera'
 import { ChoiceRow, colors, FieldRow, fold, Header, Row, SearchScope, Section, TextButton, ToggleRow, Unsearchable } from '../components/ui'
+import { useAppTheme } from '../theme/ThemeSelector'
 import { EvSlider } from '../components/ExposureControl'
 import { num } from '../i18n/hud'
 import { useDualPair } from '../hooks/useDualCamera'
@@ -97,6 +98,7 @@ let lastPage: string | null = null
  * Landscape și tabletă: lista în stânga, pagina în dreapta. Căutarea filtrează rândurile din toate paginile.
  */
 export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onOpenClips, backRef }: SettingsNav) {
+  const { colors: tc } = useAppTheme()
   useLang()
   const insets = useSafeAreaInsets()
   const { tablet, landscape, contentW } = useScreenLayout()
@@ -276,7 +278,7 @@ export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onO
   // căutare: ecranele potrivite, apoi toate paginile, cu rândurile filtrate; o pagină fără rezultate dispare
   if (searching)
     return (
-      <View style={[styles.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <Header
           title=""
           onBack={() => {
@@ -307,7 +309,7 @@ export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onO
 
   if (wide)
     return (
-      <View style={[styles.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      <View style={[styles.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
         <Header title={tr('Meniu')} onBack={onBack} right={searchBtn} />
         <View style={styles.split}>
           <View style={[styles.side, tablet && { width: Math.min(400, contentW * 0.42) }]}>{menuList}</View>
@@ -317,7 +319,7 @@ export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onO
     )
 
   return (
-    <View style={[styles.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {current ? (
         <>
           <Header title={tr(current.title)} onBack={() => open(null)} right={searchBtn} />

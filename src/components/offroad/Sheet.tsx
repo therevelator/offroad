@@ -3,9 +3,11 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { t as tr } from '../../i18n'
 import { colors } from '../ui'
+import { useAppTheme } from '../../theme/ThemeSelector'
 
 /** Foaia de jos a ecranului Offroad. Nu e Modal, ca să se rotească odată cu ecranul. */
 export function Sheet({ title, onClose, portrait, bottom, children }: { title: string; onClose: () => void; portrait: boolean; bottom: number; children: ReactNode }) {
+  const { colors: tc } = useAppTheme()
   // foaia stă lipită de marginea de jos: cu tastatura deschisă urcă deasupra ei
   const [keys, setKeys] = useState(0)
   useEffect(() => {
@@ -15,13 +17,13 @@ export function Sheet({ title, onClose, portrait, bottom, children }: { title: s
   return (
     <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center' }]}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} onPress={onClose} accessibilityLabel={tr('Închide')} />
-      <View style={[st.sheet, { maxHeight: portrait && !keys ? '75%' : '92%', paddingBottom: Math.max(bottom, keys) + 12 }]}>
+      <View style={[st.sheet, { backgroundColor: tc.background, borderTopWidth: 1, borderColor: tc.border, maxHeight: portrait && !keys ? '75%' : '92%', paddingBottom: Math.max(bottom, keys) + 12 }]}>
         <View style={st.sheetHead}>
-          <Text style={[st.title, { flex: 1 }]} numberOfLines={2}>
+          <Text style={[st.title, { flex: 1, color: tc.textPrimary }]} numberOfLines={2}>
             {title}
           </Text>
           <Pressable hitSlop={14} onPress={onClose}>
-            <Ionicons name="close" size={26} color={colors.text} />
+            <Ionicons name="close" size={26} color={tc.textPrimary} />
           </Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>{children}</ScrollView>

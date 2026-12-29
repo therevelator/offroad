@@ -78,6 +78,7 @@ import { navSupported } from '../lib/nav/engine'
 import { APP_NAME } from '../lib/variant'
 import { useMapBroken, useSteadySource } from '../lib/map/source'
 import { locale, t as tr, useLang, windName } from '../i18n'
+import { useAppTheme } from '../theme/ThemeSelector'
 
 /** elementul nativ al unui View */
 type ViewRef = ComponentRef<typeof View>
@@ -122,6 +123,8 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const insets = useSafeAreaInsets()
   const win = useWindowDimensions()
   const s = useSettings()
+  const appTheme = useAppTheme()
+  const tc = appTheme.colors
   const o = s.offroad
   const free = o.phoneIn === 'free'
   const tiltOn = offroadTilt(o)
@@ -550,20 +553,20 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   )
 
   return (
-    <View ref={root} collapsable={false} style={[st.fill, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }, lens && { backgroundColor: 'transparent' }]}>
-      {lens && !camFull && <Mask w={win.width} h={win.height} lens={lens} />}
+    <View ref={root} collapsable={false} style={[st.fill, { backgroundColor: tc.background, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }, lens && { backgroundColor: 'transparent' }]}>
+      {lens && !camFull && <Mask w={win.width} h={win.height} lens={lens} fill={tc.background} />}
       {!camFull && (
         <>
-      <View style={st.head}>
+      <View style={[st.head, { backgroundColor: tc.glass, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tc.border }]}>
         <Pressable hitSlop={14} onPress={onOpenSettings} style={st.exit} accessibilityRole="button" accessibilityLabel={tr('Meniu')}>
-          <Ionicons name="menu" size={24} color={colors.text} />
-          <Text style={st.btnText}>{tr('Meniu')}</Text>
+          <Ionicons name="menu" size={24} color={tc.textPrimary} />
+          <Text style={[st.btnText, { color: tc.textPrimary }]}>{tr('Meniu')}</Text>
         </Pressable>
-        <Text style={st.title}>{APP_NAME}</Text>
+        <Text style={[st.title, { color: tc.textPrimary }]}>{APP_NAME}</Text>
         {trail && (
           <View style={st.rec}>
-            <View style={st.recDot} />
-            <Text style={st.muted}>{tr('traseu')}</Text>
+            <View style={[st.recDot, { backgroundColor: tc.primary }]} />
+            <Text style={[st.muted, { color: tc.textSecondary }]}>{tr('traseu')}</Text>
           </View>
         )}
       </View>
@@ -581,10 +584,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           ) : (
             <View style={{ paddingVertical: 8 }}>{compass}</View>
           )}
-          <ScrollView style={st.scroll} contentContainerStyle={st.body}>
+          <ScrollView style={[st.scroll, { borderTopColor: tc.border }]} contentContainerStyle={st.body}>
             {rest}
           </ScrollView>
-          <View style={[st.foot, { paddingBottom: insets.bottom + 10 }]}>{actions}</View>
+          <View style={[st.foot, { backgroundColor: tc.glass, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: tc.border, paddingBottom: insets.bottom + 10 }]}>{actions}</View>
         </>
       ) : (
         <View style={[st.wide, { paddingBottom: insets.bottom }]}>
@@ -872,29 +875,38 @@ function BackRow({ title, text, near, onPress }: { title: string; text: string; 
 }
 
 /** fundalul ecranului, cu o gaură rotundă în locul imaginii */
-const Mask = memo(function Mask({ w, h, lens }: { w: number; h: number; lens: LensRect }) {
+const Mask = memo(function Mask({ w, h, lens, fill = colors.bg }: { w: number; h: number; lens: LensRect; fill?: string }) {
   // cu un pixel mai mică decât cercul busolei, ca marginea să fie acoperită de inel
   const r = lens.size / 2 - 1
   const cy = lens.y + lens.size / 2
   const x = lens.x + lens.size / 2 - r
   return (
     <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-      <Path fillRule="evenodd" fill={colors.bg} d={`M0,0H${w}V${h}H0ZM${x},${cy}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`} />
+      <Path fillRule="evenodd" fill={fill} d={`M0,0H${w}V${h}H0ZM${x},${cy}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`} />
     </Svg>
   )
 })
 
-function Btn({ icon, text, onPress, color = colors.text, big, on }: { icon: Icon; text: string; onPress: () => void; color?: string; big?: boolean; /** comutator: verde cât e activ */ on?: boolean }) {
+function Btn({ icon, text, onPress, color, big, on }: { icon: Icon; text: string; onPress: () => void; color?: string; big?: boolean; /** comutator: verde cât e activ */ on?: boolean }) {
+  const appTheme = useAppTheme()
+  const tc = appTheme.colors
+  const iconColor = on ? (appTheme.isDark ? '#0B0F14' : '#FFFFFF') : (color ?? tc.textPrimary)
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole={on == null ? 'button' : 'switch'}
       accessibilityState={on == null ? undefined : { checked: on }}
-      style={({ pressed }) => [st.btn, big && st.btnBig, on && st.btnOn, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [
+        st.btn,
+        { backgroundColor: tc.surface, borderColor: tc.border },
+        big && [st.btnBig, { backgroundColor: tc.surface }],
+        on && { backgroundColor: tc.primary, borderColor: tc.primary },
+        pressed && { opacity: 0.6 },
+      ]}
     >
-      <Ionicons name={icon} size={big ? 26 : 20} color={on ? '#10140f' : color} />
+      <Ionicons name={icon} size={big ? 26 : 20} color={iconColor} />
       {/* un singur cuvânt nu se rupe pe două rânduri: se micșorează */}
-      <Text style={[st.btnText, big && { fontSize: 13 }, on && { color: '#10140f' }]} numberOfLines={text.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
+      <Text style={[st.btnText, { color: on ? iconColor : tc.textPrimary }, big && { fontSize: 13 }]} numberOfLines={text.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
         {text}
       </Text>
     </Pressable>

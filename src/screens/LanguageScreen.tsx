@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../components/ui'
+import { useAppTheme } from '../theme/ThemeSelector'
 import { type Lang, LANGS } from '../i18n'
 import { Text } from '../components/scaled'
 
@@ -16,10 +17,11 @@ const phoneLang = (): Lang => {
 
 /** Prima pornire: alegerea limbii (cea a telefonului e preselectată). Se poate schimba oricând din Setări → Sistem. */
 export function LanguageScreen({ onDone }: { onDone: (lang: Lang) => void }) {
+  const { colors: tc } = useAppTheme()
   const insets = useSafeAreaInsets()
   const [sel, setSel] = useState<Lang>(phoneLang)
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}>
+    <View style={[styles.wrap, { backgroundColor: tc.background, paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 }]}>
       <View style={styles.box}>
         <Text style={styles.title}>{sel === 'ro' ? 'Alege limba' /* i18n-ignore */ : 'Choose your language'}</Text>
         <Text style={styles.sub}>
