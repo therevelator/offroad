@@ -2615,4 +2615,8 @@ export const en: Record<string, string> = {
   "Deschisă: dune, portocaliu și urme de cauciuc": "Light: dunes, orange and tyre tread",
   "Pădure noaptea: brazi, curbe de nivel, verde crud": "Forest at night: pines, contour lines, bright green",
   "Roșu pe negru: ochii rămân obișnuiți cu întunericul": "Red on black: keeps your eyes adapted to the dark",
+  "Teren și drum": "Terrain & trip",
+  "Locul cadranelor": "Gauge position",
+  "Mutate de tine: locul e ținut minte separat pe busolă, pe harta mare și pe camera mare.": "Moved by you: the place is kept separately on the compass, the full map and the full camera.",
+  "Ții apăsat pe ruliu sau pe tangaj și îl duci unde vrei. Locul rămâne și după repornire.": "Touch and hold roll or pitch, then drag it where you want. It stays there after a restart.",
 }

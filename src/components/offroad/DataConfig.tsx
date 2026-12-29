@@ -6,7 +6,7 @@ import { offroadFix } from '../../lib/offroad'
 import { carMode, type TileMode, tileMode, TILES } from '../../lib/offroadTiles'
 import { type OffroadSettings, updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang } from '../../i18n'
-import { ChoiceRow, colors, TextButton, ToggleRow } from '../ui'
+import { ChoiceRow, colors, Row, TextButton, ToggleRow } from '../ui'
 
 /**
  * Sursele de date și ce se vede pe ecranul Offroad. Aceeași listă în bara de jos a ecranului și în
@@ -55,6 +55,11 @@ export function DataConfig({ onOpenObd }: { onOpenObd?: () => void }) {
       {mount ? (
         <>
           <ToggleRow label={tr('Ruliu și tangaj')} hint={tr('Oprit: dispar de pe ecran, iar avertizarea de răsturnare nu mai merge.')} value={o.show.tilt} onChange={(tilt) => show({ tilt })} />
+          {o.show.tilt && (
+            <Row label={tr('Locul cadranelor')} hint={o.tiltPos ? tr('Mutate de tine: locul e ținut minte separat pe busolă, pe harta mare și pe camera mare.') : tr('Ții apăsat pe ruliu sau pe tangaj și îl duci unde vrei. Locul rămâne și după repornire.')}>
+              {o.tiltPos ? <TextButton title={tr('Resetează')} onPress={() => set({ tiltPos: undefined })} /> : null}
+            </Row>
+          )}
           {o.show.tilt && tiles('sensors')}
         </>
       ) : (

@@ -6,6 +6,7 @@ import type { LatLon } from '../../lib/map/geo'
 import type { MapSource } from '../../lib/map/source'
 import type { MapTheme } from '../../lib/map/style'
 import { fmtAlt } from '../../lib/offroad'
+import type { TiltState } from '../../lib/offroad'
 import type { TrailPoint } from '../../lib/offroadCore'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang } from '../../i18n'
@@ -13,11 +14,13 @@ import { useOfflineNav } from '../../lib/map/offline'
 import { PeakIcon, Sights } from '../nav/Sights'
 import { numFont, roundOf, themed, useOffroadTheme } from './theme'
 import { MapDock, type Way } from './HeadingTape'
+import { tiltHeight } from './Inclinometer'
 import { LensZoom } from './LensControls'
 import { Round, Value } from './MapScreen'
 import { AlertArea, MiniFloat, MiniSlot, useMiniMoved } from './MiniFloat'
 import { MiniMap } from './MiniMap'
 import type { MapObstacle } from './OffroadMap'
+import { glassWidth, TiltFloats, TiltRow, useTiltMoved } from './TiltGauges'
 import { WayArrows } from './WayArrows'
 
 const two = (n: number) => String(n).padStart(2, '0')
@@ -66,6 +69,7 @@ export function WayCamera({
   obstacles,
   portrait,
   way,
+  tilt,
   alert,
   onSights,
   onMark,
@@ -84,6 +88,8 @@ export function WayCamera({
   obstacles: readonly MapObstacle[]
   portrait: boolean
   way: Way
+  /** ruliul și tangajul, transparente peste imagine; lipsește = nu se arată (null = încă fără date) */
+  tilt?: TiltState | null
   alert?: { text: string; color: string; strong: boolean } | null
   /** descărcarea fișierului cu vârfuri */
   onSights: () => void
@@ -103,12 +109,24 @@ export function WayCamera({
   const sightsOn = nav.sights && hasFile
   const mph = speedUnit === 'mph'
   const low = win.height < 500
+  const gauge = glassWidth(win.width, win.height)
+  const tiltMoved = useTiltMoved('camera', portrait)
+  const [tiltTop, setTiltTop] = useState<number | null>(null)
+  const shown = (k: 'roll' | 'pitch') => tilt !== undefined && !tiltMoved[k]
+  // numele vârfurilor nu intră sub cadrane: în picioare rămân deasupra lor, culcat între ele
+  const [padL, padR] = low ? [shown('roll') ? gauge + 6 : 0, shown('pitch') ? gauge + 6 : 0] : [0, 0]
+  const roomY = insets.top + (portrait ? 74 : 10)
+  const roomH = win.height * (portrait ? 0.45 : 0.55)
+  const roomMax = !low && tiltTop != null && (shown('roll') || shown('pitch')) ? Math.max(60, tiltTop - roomY - 6) : roomH
   const miniMoved = useMiniMoved('offroad', portrait)
-  const inset = Math.round(Math.min(230, Math.min(win.width, win.height) * 0.36))
+  // culcat, harta mică lasă loc tangajului de deasupra ei și benzii de jos
+  const under = low && shown('pitch') ? win.height - insets.top - insets.bottom - tiltHeight(gauge) - 176 : Infinity
+  const inset = Math.round(Math.max(84, Math.min(230, Math.min(win.width, win.height) * 0.36, under)))
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Sights width={win.width} height={win.height} pos={pos} heading={heading} altitude={altitude} cover room={{ x: insets.left + 6, y: insets.top + (portrait ? 74 : 10), w: win.width - insets.left - insets.right - 12, h: win.height * (portrait ? 0.45 : 0.55) }} max={way.back ? 5 : 8} quiet={!!alert} chipTop={insets.top + 74} onFile={onSights} />
+      <Sights width={win.width} height={win.height} pos={pos} heading={heading} altitude={altitude} cover room={{ x: insets.left + 6 + padL, y: roomY, w: win.width - insets.left - insets.right - 12 - padL - padR, h: Math.min(roomH, roomMax) }} max={way.back ? 5 : 8} quiet={!!alert} chipTop={insets.top + 74} onFile={onSights} />
       {way.back && <WayArrows width={win.width} height={win.height} heading={heading} guidance={way.back.guidance} label floor={portrait ? 0.72 : 0.68} roof={portrait ? undefined : 0.3} />}
+      {tilt !== undefined && <TiltFloats screen="camera" portrait={portrait} width={gauge} look="light" tilt={tilt} />}
       <View pointerEvents="box-none" style={[st.over, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, paddingLeft: insets.left + 10, paddingRight: insets.right + 10 }]}>
         <View pointerEvents="box-none" style={st.top}>
           <Round icon="chevron-back" label={tr('Înapoi')} onPress={onClose} />
@@ -124,6 +142,7 @@ export function WayCamera({
           </AlertArea>
         )}
         <View pointerEvents="none" style={{ flex: 1 }} />
+        {tilt !== undefined && <TiltRow screen="camera" width={gauge} portrait={portrait} onTop={setTiltTop} />}
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ gap: 8, alignItems: 'flex-start', flexDirection: low ? 'row' : 'column' }}>
             <Round icon="warning" color={c.hazard} label={tr('Marchează un obstacol')} onPress={onMark} />

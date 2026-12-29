@@ -8,6 +8,7 @@ import { useOfflineMap, useOfflineNav } from '../../lib/map/offline'
 import { RELIEF_CREDIT, useRelief, useSteadySource } from '../../lib/map/source'
 import { type MapTheme, PALETTES } from '../../lib/map/style'
 import { fmtAlt } from '../../lib/offroad'
+import type { TiltState } from '../../lib/offroad'
 import type { TrailPoint } from '../../lib/offroadCore'
 import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang, windName } from '../../i18n'
@@ -18,6 +19,7 @@ import { MapDock, type Way } from './HeadingTape'
 import { MapDownloads } from './MapDownloads'
 import { type MapObstacle, OffroadMap, type OffroadMapRef } from './OffroadMap'
 import { Sheet } from './Sheet'
+import { glassWidth, TiltFloats, TiltRow, useTiltMoved } from './TiltGauges'
 
 type Icon = ComponentProps<typeof Ionicons>['name']
 
@@ -38,6 +40,7 @@ export function MapScreen({
   whole = false,
   portrait,
   way,
+  tilt,
   alert,
   onMark,
   onCamera,
@@ -60,6 +63,8 @@ export function MapScreen({
   portrait: boolean
   /** pe mașină: busola-bandă și drumul înapoi, la marginea de jos */
   way?: Way
+  /** ruliul și tangajul, transparente peste hartă; lipsește = nu se arată (null = încă fără date) */
+  tilt?: TiltState | null
   /** pericolul care nu are voie să rămână ascuns sub hartă */
   alert?: { text: string; color: string; strong: boolean } | null
   /** lipsește la un drum încheiat: nu ești acolo ca să marchezi */
@@ -75,7 +80,12 @@ export function MapScreen({
   const st = useSt()
   const insets = useSafeAreaInsets()
   /** telefon culcat: butoanele stau pe rând, ca să rămână loc de hartă */
-  const low = useWindowDimensions().height < 500
+  const win = useWindowDimensions()
+  const low = win.height < 500
+  const gauge = glassWidth(win.width, win.height)
+  const moved = useTiltMoved('map', portrait)
+  /** culcat, cadranele stau la înălțimea etichetelor: vârfurile rămân între ele */
+  const aside = (k: 'roll' | 'pitch') => (low && tilt !== undefined && !moved[k] ? gauge + 6 : 0)
   const s = useSettings()
   const mph = s.speedUnit === 'mph'
   const map3d = s.offroad.map3d
@@ -110,8 +120,9 @@ export function MapScreen({
   const showPeaks = !!onSights && !whole
   const quiet = !!alert || broken || offer
   const over = useCallback(
-    (view: MapView3D) => <MapSights view={view} pos={pos} altitude={altitude} left={insets.left + 6} right={insets.right + 6} below={low} chipTop={insets.top + 74} asked={asked > 0} />,
-    [pos, altitude, insets.left, insets.right, insets.top, low, asked],
+    (view: MapView3D) => <MapSights view={view} pos={pos} altitude={altitude} left={insets.left + 6 + aside('roll')} right={insets.right + 6 + aside('pitch')} below={low} chipTop={insets.top + 74} asked={asked > 0} />,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pos, altitude, insets.left, insets.right, insets.top, low, asked, gauge, tilt === undefined, moved.roll, moved.pitch],
   )
 
   return (
@@ -140,6 +151,8 @@ export function MapScreen({
         />
       )}
 
+      {tilt !== undefined && <TiltFloats screen="map" portrait={portrait} width={gauge} look={theme === 'day' ? 'dark' : 'light'} tilt={tilt} />}
+
       <View pointerEvents="box-none" style={[st.over, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 10, paddingLeft: insets.left + 10, paddingRight: insets.right + 10 }]}>
         <View pointerEvents="box-none" style={st.top}>
           <Round icon="chevron-back" label={tr('Înapoi')} onPress={onClose} />
@@ -166,6 +179,7 @@ export function MapScreen({
         )}
 
         <View pointerEvents="none" style={{ flex: 1 }} />
+        {tilt !== undefined && <TiltRow screen="map" width={gauge} portrait={portrait} />}
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ flex: 1, gap: 8, alignItems: 'flex-start', justifyContent: 'flex-end' }}>
             <View pointerEvents="box-none" style={{ gap: 8, flexDirection: low ? 'row' : 'column' }}>

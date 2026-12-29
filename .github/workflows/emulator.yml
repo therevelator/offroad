@@ -74,6 +74,7 @@ jobs:
             - { api: 34, suite: nav, gpu: swangle_indirect }
             - { api: 34, suite: sights }
             - { api: 34, suite: themes }
+            - { api: 34, suite: tilt }
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, yaml

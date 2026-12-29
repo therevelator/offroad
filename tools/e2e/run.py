@@ -359,6 +359,41 @@ def themes(a):
     a.check(a.settings()['offroad'].get('theme') == 'topo', 'tema se păstrează după repornire'); a.shot('topo-repornit')
 
 
+def tilt(a):
+    """ruliu și tangaj: la vedere pe busolă, pe harta mare și pe cameră; mutate cu apăsare lungă; totul ținut minte după repornire"""
+    track(a); a.gps.kmh = 12; time.sleep(12); a.shot('busola-portret'); a.say(a.texts())
+    G = ('Ruliu', 'Tangaj'); box = lambda l: max((n['b'] for n in a.nodes() if l in (n['text'], n['desc'])), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=None)  # cadranul, nu eticheta din el
+    seen = lambda where: a.check(all(box(l) for l in G), f'{where}: ruliu și tangaj sunt la vedere')
+    pos = lambda: a.settings()['offroad'].get('tiltPos') or {}
+    def drag(l, fx, fy, screen, side='portrait'):
+        b = box(l); w, h = a.d.window_size()
+        if not b: return a.check(False, f'{screen}: nu găsesc {l}')
+        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; tx, ty = int(w * fx), int(h * fy)
+        sh(f'input swipe {x} {y} {tx} {ty} 200'); time.sleep(1)
+        a.check(l_key(l) not in pos().get(screen, {}).get(side, {}), f'{screen}: un tras scurt nu mută {l}')
+        sh(f'input draganddrop {x} {y} {tx} {ty} 1500'); time.sleep(1.5); n = box(l)
+        a.check(bool(n) and abs((n[0] + n[2]) / 2 - tx) < w * .06 and abs((n[1] + n[3]) / 2 - ty) < h * .06, f'{screen}: {l} stă unde l-am dus ({n}, cerut {tx},{ty})')
+        a.check(l_key(l) in pos().get(screen, {}).get(side, {}), f'{screen}: locul lui {l} e salvat')
+    l_key = lambda l: 'roll' if l == 'Ruliu' else 'pitch'
+    def again(name):
+        was = {l: box(l) for l in G}; a.stop(); a.start(); time.sleep(12); a.tap('^Închide$', must=False, sec=2)
+        now = {l: box(l) for l in G}
+        a.check(all(was[l] and now[l] and max(abs(p - q) for p, q in zip(was[l], now[l])) < 6 for l in G), f'{name}: după repornire sunt în același loc ({was} / {now})'); a.shot(f'{name}-repornit')
+    seen('busola'); a.check(not a.find('^Altitudine$'), 'terenul și drumul nu mai sunt pe ecranul principal')
+    a.scroll_to('^Teren și drum$'); a.tap('^Teren și drum$'); time.sleep(1.5); a.shot('teren-si-drum'); a.check(bool(a.find('^Altitudine$')), 'panoul Teren și drum arată altitudinea'); a.back(); time.sleep(1)
+    drag('Tangaj', .5, .3, 'compass'); a.shot('busola-mutat'); again('busola')
+    a.land(True); time.sleep(2); seen('busola landscape'); a.shot('busola-landscape'); a.land(False); time.sleep(2)
+    a.tap('^Camera pe tot ecranul$'); time.sleep(3); seen('camera'); a.shot('camera-portret'); drag('Ruliu', .5, .45, 'camera'); a.shot('camera-mutat'); again('camera')
+    a.check(bool(a.find('^Fă o poză$')), 'camera mare e deschisă și după repornire')
+    a.land(True); time.sleep(3); seen('camera landscape'); a.shot('camera-landscape'); a.land(False); time.sleep(2)
+    a.tap('^Harta pe tot ecranul$'); time.sleep(8); seen('harta'); a.shot('harta-portret'); drag('Tangaj', .4, .4, 'map'); a.shot('harta-mutat'); again('harta')
+    a.land(True); time.sleep(4); seen('harta landscape'); a.shot('harta-landscape'); drag('Ruliu', .5, .4, 'map', 'landscape'); a.shot('harta-landscape-mutat'); a.land(False); time.sleep(2)
+    a.back(); time.sleep(2)
+    if not a.find('^Stop$'): a.back(); time.sleep(2)
+    a.tap('^Setări$'); a.scroll_to('^Resetează$', 14); a.shot('locul-cadranelor'); a.tap('^Resetează$'); time.sleep(1); a.check(not pos(), 'Resetează le pune la loc')
+    a.gps.kmh = 0
+
+
 def old_tls(a):
     seen = sh(f'ls /proc/{a.pid()}/root/system/etc/security/cacerts | wc -l').strip(); a.say('rădăcini văzute de aplicație', seen)
     a.check(seen == str(len(os.listdir('/tmp/a7roots'))), 'aplicația vede doar rădăcinile din Android 7.0')
@@ -378,6 +413,7 @@ SUITES = {
     'sights': [first_run, sights],
     'slope': [first_run, slope],
     'themes': [first_run, themes],
+    'tilt': [first_run, tilt],
     'tls': [old_roots, old_tls],
 }
 if __name__ == '__main__':

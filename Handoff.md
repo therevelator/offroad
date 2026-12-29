@@ -81,6 +81,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | gauges | Roll and pitch always in view: solid around the compass, see-through on the full map and camera, moved with touch and hold, places kept after a restart. Terrain and trip moved to the *Terrain & trip* panel. The app reopens on the view it was left on. Emulator suite `tilt` |
 | 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch, plus Tactical Dark, Baja Daylight, Forest Topo and Night Vision from PR #1, redrawn in the same system (that PR also themed the menus; here they stay neutral); chosen in *Settings → Screen* and in the main screen's *Settings* |
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |

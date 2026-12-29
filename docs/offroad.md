@@ -20,7 +20,7 @@ Code: `src/lib/offroadCore.ts` (calculations, runs in Node), `src/lib/offroad.ts
 
 ## Phone and tablet
 
-Chosen from the screen size (tablet = the short side is at least 600 points), in portrait and landscape. A tablet shows the gauges next to the compass, taller charts and more car values (oil temperature, fuel level, battery). A phone shows coolant, RPM and engine load, plus the values picked on the OBD screen, until you choose others.
+Chosen from the screen size (tablet = the short side is at least 600 points), in portrait and landscape. A tablet shows the gauges on both sides of the compass, taller charts and more car values (oil temperature, fuel level, battery). A phone shows coolant, RPM and engine load, plus the values picked on the OBD screen, until you choose others.
 
 ## Camera in the compass
 
@@ -28,9 +28,17 @@ Chosen from the screen size (tablet = the short side is at least 600 points), in
 - There is one preview, not two. The Offroad screen leaves a round hole (`Mask`), and `CameraScreen` moves its own preview under it (`src/lib/lens.ts`). The preview view is never remounted, because that used to leave it black.
 - Switch camera, photo, record, save clip, microphone and zoom call the same functions as the camera screen, so clips and photos land in the same place with the same settings. With front + back, the front camera is a small frame at the bottom of the circle; on Android the photo taken in that mode is a picture of the preview, so from here it is smaller.
 
+## Roll and pitch gauges
+
+`TiltGauges.tsx`, drawn by `Inclinometer.tsx` (owner's choice, 2026-12-29).
+
+- **Always in view.** Around the round compass they are solid, at its sides when there is room and right under it on narrow phones, outside the part that scrolls. Over the full-screen map and camera they are see-through.
+- **Touch and hold, then drag** either gauge anywhere on the screen (`Floater` in `MiniFloat.tsx`, shared with the small map). The place is kept separately for compass, map and camera, and for portrait and landscape (`settings.offroad.tiltPos`). *Settings → Gauge position → Reset* puts them back.
+- The app reopens on the view it was left on (compass, map or camera, `settings.offroad.view`), with the same compass radius (`compassM`).
+
 ## Values and charts
 
-- Car (only what the car answers), terrain (altitude, climb, highest roll and pitch), trip (speed, top speed, distance, duration), GPS accuracy and the OBD state. Tap a card for the larger chart. The range is 1, 5 or 20 minutes, kept in memory only.
+- The car values (only what the car answers) stay on the main screen. Terrain (altitude, climb, highest roll and pitch) and trip (speed, top speed, distance, duration) are in the *Terrain & trip* panel, with GPS accuracy and the OBD state. Tap a card for the larger chart. The range is 1, 5 or 20 minutes, kept in memory only.
 - Highest roll and pitch, and top speed, count from the start of the track. An angle has to last 0.4 s, so one bump does not count.
 - Transmission temperature and 2WD/4WD state are not shown: standard OBD-II has no PID for them.
 - The extra OBD values are read often only while this screen is open (`useObdKeys`).

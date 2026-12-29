@@ -212,14 +212,14 @@ function placeMetrics(s: AppSettings, alt: number | null, speed: number | null, 
 
 const NO_KEYS: ObdKey[] = []
 
-/** toate secțiunile, sub cadranele de înclinare */
-export const Telemetry = memo(function Telemetry({ width, full, altitude, speed, onOpenObd, onOpen }: { width: number; /** tabletă: toate valorile, grafice mai înalte */ full: boolean; altitude: number | null; speed: number | null; onOpenObd: () => void; onOpen: (m: Metric) => void }) {
+/** `part`: valorile mașinii, pe ecranul principal, sau terenul și drumul, în panoul lor */
+export const Telemetry = memo(function Telemetry({ part, width, full, altitude, speed, onOpenObd, onOpen }: { part: 'car' | 'place'; width: number; /** tabletă: toate valorile, grafice mai înalte */ full: boolean; altitude: number | null; speed: number | null; onOpenObd: () => void; onOpen: (m: Metric) => void }) {
   useLang()
   const c = useOffroadTheme()
   const st = useSt()
   const s = useSettings()
   const o = s.offroad
-  const obdOn = s.obd.enabled && o.show.obd
+  const obdOn = part === 'car' && s.obd.enabled && o.show.obd
   const hud = s.obd.hudKeys ?? NO_KEYS
   const keys = useMemo(() => (obdOn ? carKeys(o, full, hud) : null), [obdOn, full, hud, o])
   useObdKeys(keys)
@@ -247,10 +247,10 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
             <Text style={st.pillText}>{state}</Text>
           </Pressable>
         )}
-        <View style={st.pill}>
+        {part === 'place' && <View style={st.pill}>
           <Ionicons name={acc != null ? 'navigate' : 'navigate-outline'} size={12} color={acc == null ? c.bad : acc > 15 ? c.warn : c.ok} />
           <Text style={st.pillText}>{acc != null ? `GPS ±${Math.round(acc * (mph ? 3.28084 : 1))} ${mph ? 'ft' : 'm'}` : tr('fără GPS')}</Text>
-        </View>
+        </View>}
         <View style={{ flex: 1 }} />
         <Pressable
           hitSlop={6}
@@ -262,9 +262,14 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
           <Text style={st.pillText}>{tr('ultimele {0} min', { 0: o.chartMin })}</Text>
         </Pressable>
       </View>
-      <Group title={tr('Mașina')} items={car} {...share} />
-      <Group title={tr('Terenul')} items={terrain} {...share} />
-      <Group title={tr('Drumul')} items={trip} {...share} />
+      {part === 'car' ? (
+        <Group title={tr('Mașina')} items={car} {...share} />
+      ) : (
+        <>
+          <Group title={tr('Terenul')} items={terrain} {...share} />
+          <Group title={tr('Drumul')} items={trip} {...share} />
+        </>
+      )}
     </View>
   )
 })
