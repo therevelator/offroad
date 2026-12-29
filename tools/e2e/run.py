@@ -292,7 +292,7 @@ def sights(a):
     a.back(); time.sleep(1); a.shot('offroad-masina'); a.land(True); time.sleep(2); a.shot('offroad-masina-landscape'); a.land(False)
     # desenele pe ecranul adevărat: lista modelelor Dacia și Duster-ul pe înclinometre
     a.put(lambda s: s['offroad'].update(vehicle={'id': 'dacia-duster-2', 'color': 'orange', 'drive': '4x4'})); home(a); a.shot('duster')
-    a.tap('^Schimbă mașina$|Duster'); time.sleep(3); a.shot('duster-ales'); a.back(); time.sleep(1)
+    a.tap('^Alege mașina$'); time.sleep(3); a.shot('duster-ales'); a.back(); time.sleep(1)
 
 
 def slope(a):
