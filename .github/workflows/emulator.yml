@@ -1,7 +1,8 @@
 name: Emulator Android
 
 # Aplicația adevărată (build de release, x86_64) pornită pe un emulator: ecrane, înregistrare, GPS și
-# senzori simulați. Pozele și jurnalele sunt artefactele „emulator-<suită>” ale rulării.
+# senzori simulați. Pozele și jurnalele se pun într-un release ciornă „emulator-<rulare>-<suită>”, văzut
+# doar de cine are drept de scriere în repository (la fel ca în dashcam). Nu publică nimic.
 # Doar de mână (Actions → Run workflow): durează mult și nu e nevoie la fiecare push.
 on:
   workflow_dispatch:
@@ -83,6 +84,8 @@ jobs:
     needs: [apk, plan]
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -111,8 +114,11 @@ jobs:
           disable-animations: true
           script: python3 tools/e2e/run.py ${{ matrix.suite }} app-x86.apk out
       - if: always()
-        uses: actions/upload-artifact@v4
+        run: zip -qr emulator-${{ matrix.suite }}-${{ matrix.api }}.zip out
+      - if: always()
+        uses: softprops/action-gh-release@v2
         with:
-          name: emulator-${{ matrix.suite }}
-          path: out
-          retention-days: 14
+          draft: true
+          tag_name: emulator-${{ github.run_number }}-${{ matrix.suite }}-${{ matrix.api }}
+          name: Emulator ${{ github.run_number }} ${{ matrix.suite }} Android ${{ matrix.api }} (poze de test, nu e o versiune)
+          files: emulator-${{ matrix.suite }}-${{ matrix.api }}.zip

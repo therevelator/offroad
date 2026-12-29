@@ -20,6 +20,11 @@ def setup(a):
     a.wait('^Cum vrei să filmeze$', 10); a.shot('setup-optiuni'); a.say(a.texts())
     a.check(not any(m['recordAudio'] for m in a.settings()['modes']), 'sunetul pornește oprit și se întreabă'); a.scroll_to('^Mai departe$'); a.tap('^Mai departe$', 2)
     a.check(bool(a.wait('^Filmează proba$', 15)), 'configurarea: proba'); time.sleep(6); a.tap('^Filmează proba$', 1); time.sleep(4); a.shot('setup-proba-merge')
+    if int(sh('getprop ro.build.version.sdk')) < 30:
+        # codorul video al emulatorului vechi nu dă imagine: proba spune că n-a mers, iar omul poate termina fără ea
+        time.sleep(75); a.shot('setup-proba-fara-imagine')
+        a.scroll_to('^(Termină fără probă|Se vede bine, gata)$'); a.tap('^(Termină fără probă|Se vede bine, gata)$', 3); time.sleep(3)
+        a.check(bool(a.settings().get('setupDone')), 'configurarea se termină și fără probă'); a.stop(); sh(f'rm -f {FILES}/loop/*'); a.start(); return
     a.check(bool(a.wait('^Se vede bine, gata$', 70)), 'proba de 10 secunde a filmat și se vede'); time.sleep(3); a.shot('setup-proba'); a.say('probă', a.clips()); a.say(a.texts())
     a.check(any(x[1] > 100_000 for x in a.clips()), 'clipul probei e în buclă'); a.scroll_to('^Se vede bine, gata$'); a.tap('^Se vede bine, gata$', 3)
     a.check(bool(a.settings().get('setupDone')), 'configurarea s-a terminat')
@@ -206,7 +211,9 @@ def navigate(a):
     field = lambda: next((n for n in a.nodes() if 'EditText' in (n['cls'] or '')), None)
     def write(q):
         n = a.wait('^Caută', 5) or field(); sh(f"input tap {(n['b'][0] + n['b'][2]) // 2} {(n['b'][1] + n['b'][3]) // 2}"); time.sleep(2)
-        sh('input text ' + q.replace(' ', '%s')); time.sleep(3)
+        sh('input text ' + q.replace(' ', '%s'))
+        # pe un emulator lent literele vin pe rând; căutarea contează abia pe textul întreg
+        a.wait('^' + re.escape(q) + '$', 60); time.sleep(4)
     a.tap('^Navigație$'); time.sleep(3); a.shot('fara-fisier'); a.say(a.texts())
     a.tap('^Descarcă$'); time.sleep(5); a.shot('descarcare')
     if not a.check(bool(a.wait('^Trasee marcate$', 400)), 'fișierul de navigație se descarcă'): a.say(a.texts()); return
@@ -223,12 +230,13 @@ def navigate(a):
     a.check(bool(a.find('^Cu mașina, apoi pe jos$')), 'recomandă mașina, apoi pe jos')
     n = a.scroll_to('^Pornește navigația$', 6); a.check(bool(n), 'are butonul de pornire'); a.tap('^Pornește navigația$'); time.sleep(3)
     a.check(bool(a.find('până la Leaota')), 'navigația pornește'); a.gps.path = road[1:]; a.gps.kmh = 30; both('mers', 25)
-    a.check(bool(a.wait('DJ725|DN72A', 60)), 'spune virajul următor'); a.shot('viraj'); a.tap('^Harta pe tot ecranul$'); both('mers-harta', 8); a.back(); time.sleep(2)
+    a.check(bool(a.wait('DJ725|DN72A', 60)), 'spune virajul următor'); a.shot('viraj'); a.tap('^Arată harta în busolă$'); time.sleep(3); a.tap('^Harta pe tot ecranul$'); both('mers-harta', 8); a.back(); time.sleep(2)
     time.sleep(20); a.shot('dupa-viraj'); a.say(a.texts())
+    said = lambda texts: {m[1] for t in texts if (m := re.match(r'[\d.,]+ k?m: (.+)', t))}; old = said(a.texts())
     # ieșit de pe drum: trebuie alt drum, nu cel vechi
     a.gps.path = None; a.gps.hdg = 200; a.gps.kmh = 60; seen = []
     for _ in range(25): seen += a.texts(); time.sleep(1)
-    a.shot('iesit'); a.say(sorted(set(seen))); a.check(any(re.search('DC|DJ|50 m: ', t) and 'DN72A' not in t for t in seen) or any('dreapta pentru a rămâne' in t for t in seen), 'ieșit de pe rută, primește alte indicații'); a.gps.kmh = 0
+    a.shot('iesit'); a.say(sorted(set(seen))); a.say('înainte', old, 'după', said(seen)); a.check(bool(old and said(seen) - old), 'ieșit de pe rută, primește alte indicații'); a.gps.kmh = 0
     # capătul drumului, apoi poteca
     a.tap('^Oprește navigația$'); time.sleep(2); a.check(not a.find('până la Leaota'), 'navigația se oprește')
     a.gps.lat, a.gps.lon = road[-12]; time.sleep(5)
@@ -278,6 +286,9 @@ def sights(a):
     a.scroll_to('^Alt model: îl scriu eu$', 4); a.tap('^Alt model: îl scriu eu$'); time.sleep(2); a.scroll_to('^Sedan$', 6); a.tap('^Sedan$'); time.sleep(2); a.shot('masina-scrisa')
     a.check(car().get('id') == 'any-sedan' and car().get('name') == 'Rover 75', 'modelul scris de mână se salvează')
     a.back(); time.sleep(1); a.shot('offroad-masina'); a.land(True); time.sleep(2); a.shot('offroad-masina-landscape'); a.land(False)
+    # desenele pe ecranul adevărat: lista modelelor Dacia și Duster-ul pe înclinometre
+    a.put(lambda s: s['offroad'].update(vehicle={'id': 'dacia-duster-2', 'color': 'orange', 'drive': '4x4'})); home(a); a.shot('duster')
+    a.tap('^Schimbă mașina$|Duster'); time.sleep(3); a.shot('duster-ales'); a.back(); time.sleep(1)
 
 
 def slope(a):

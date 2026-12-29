@@ -69,7 +69,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Not tested on a phone
 
-Everything in this app. Typecheck and the Node checks pass; the emulator suites (`Emulator Android`, by hand) were rewritten for this app and not run yet.
+Everything in this app. Typecheck and the Node checks pass. First emulator run (2026-12-29, build 1 code): `ride`, `mount`, `camp`, `way`, `slope` and `sights` without problems; the failures in `nav` and `tls` came from the test steps, corrected on `claude/project-thread-qo00wq`, not merged yet. A green job does not mean the test passed: read `N probleme` at the end of its log.
 
 ## Open items
 
