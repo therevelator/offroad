@@ -600,6 +600,8 @@ export const en: Record<string, string> = {
   'Pornit': 'On',
   'Setări → Confidențialitate și securitate → Servicii de localizare': 'Settings → Privacy & Security → Location Services',
   'Optimizarea bateriei': 'Battery optimization',
+  'În lista care se deschide alege „Toate aplicațiile”, caută IronGate Overland, apoi „Nu se optimizează”.': 'In the list that opens choose “All apps”, find IronGate Overland, then “Don\'t optimize”.',
+  'Clipurile salvate stau oricum în aplicație (Clipuri → Salvate).': 'Saved clips are kept in the app anyway (Clips → Saved).',
   'Cu optimizarea pornită, Android poate opri camera, GPS-ul sau Live-ul când ecranul se stinge sau aplicația trece în fundal.': 'With optimization on, Android may stop the camera, GPS or Live when the screen turns off or the app goes to the background.',
   'Aplicația e „Restricționată” în fundal': 'The app is “Restricted” in the background',
   'Pornită pentru IronGate Overland': 'On for IronGate Overland',
@@ -2514,7 +2516,6 @@ export const en: Record<string, string> = {
   'Arată că se filmează cât folosești altă aplicație, cu butonul de oprire.': 'Shows that it is recording while you use another app, with a stop button.',
   'Asta a filmat acum. Se vede bine drumul?': 'This is what it just recorded. Can you see the road well?',
   'Bateria e sub {0}%. Pune telefonul la încărcat și încearcă din nou.': 'The battery is under {0}%. Plug in the phone and try again.',
-  'Ca aplicația să se deschidă singură când pornești mașina și telefonul primește curent.': 'So the app opens by itself when you start the car and the phone gets power.',
   'Camera nu a pornit. Închide alte aplicații care o folosesc și încearcă din nou.': 'The camera did not start. Close other apps that use it and try again.',
 
   'Ce poate opri filmarea': 'What can stop recording',

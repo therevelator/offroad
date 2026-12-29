@@ -16,8 +16,6 @@ export interface RoleValues {
   minBatteryPct: number
   copyToGallery: boolean
   keepScreenOn: boolean
-  /** Android: se deschide singură la încărcător */
-  autoOpen: boolean
 }
 
 const GB = 1024 ** 3
@@ -36,7 +34,6 @@ export function roleValues(role: Role, env: { freeBytes: number; android: boolea
     minBatteryPct: spare ? 10 : 20,
     copyToGallery: env.android && !spare,
     keepScreenOn: true,
-    autoOpen: env.android && spare,
   }
 }
 
@@ -51,7 +48,6 @@ export function currentValues(s: AppSettings): RoleValues {
     minBatteryPct: s.minBatteryPct,
     copyToGallery: s.copyToGallery,
     keepScreenOn: s.keepScreenOn,
-    autoOpen: !!s.autoOpen,
   }
 }
 
@@ -64,7 +60,6 @@ function withValues(s: AppSettings, v: RoleValues): AppSettings {
     minBatteryPct: v.minBatteryPct,
     copyToGallery: v.copyToGallery,
     keepScreenOn: v.keepScreenOn,
-    autoOpen: v.autoOpen,
   }
 }
 

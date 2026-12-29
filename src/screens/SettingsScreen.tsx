@@ -35,7 +35,7 @@ import {
   type VideoBitrate,
   videoBitRate,
 } from '../lib/settings'
-import { formatBytes, listLoopClips, requestGalleryPermission, sdProblem, sdVolume } from '../lib/storage'
+import { formatBytes, galleryNeedsPermission, listLoopClips, requestGalleryPermission, sdProblem, sdVolume } from '../lib/storage'
 import { TelegramClient } from '../lib/telegramClient'
 import { clearTelegramQueue, flushTelegramQueue, onTelegramQueue, telegramQueueStatus } from '../lib/telegramQueue'
 import { queueDailySummary } from '../hooks/useTelegramWatch'
@@ -56,7 +56,7 @@ import { androidVersionLabel, DEV_TOOLS, IS_OLD_ANDROID } from '../lib/device'
 import { useDevErrors, useDevMetrics } from '../lib/devMetrics'
 import { type FrameStatus, frameStatus, onFrameStatus, vehicleFrame } from '../lib/telemetry'
 import { checkSystem, countBad } from '../lib/systemStatus'
-import { locale, N_, t as tr, useLang, LANGS } from '../i18n'
+import { lang, locale, N_, t as tr, useLang, LANGS } from '../i18n'
 import { Ionicons, Text, TextInput } from '../components/scaled'
 import { useScreenLayout } from '../hooks/useScreenLayout'
 
@@ -565,7 +565,7 @@ function AboutSection() {
     <Section title={tr('Despre')}>
       <Row label={tr('Versiune')} hint={`${APP_NAME} ${APP_VERSION}`} />
       <Row label={tr('Sistem')} hint={Platform.OS === 'android' ? androidVersionLabel() : `iOS ${Platform.Version}`} />
-      <Pressable onPress={() => Linking.openURL('https://irongate.ie/dashcam/privacy-policy').catch(() => {})}>
+      <Pressable onPress={() => Linking.openURL(lang() === 'ro' ? 'https://irongate.ie/offroad/ro/privacy-policy' : 'https://irongate.ie/offroad/privacy-policy').catch(() => {})}>
         <Row label={tr('Politica de confidențialitate')} hint="irongate.ie" />
       </Pressable>
     </Section>
@@ -996,7 +996,9 @@ function StorageSection() {
         hint={
           Platform.OS === 'ios'
             ? tr('Clipurile stau oricum în aplicație (Clipuri → Salvate) și în aplicația Fișiere → Pe iPhone → IronGate Overland. Pornește-o doar dacă vrei și o copie în Poze.')
-            : tr('Clipurile salvate stau oricum în aplicație (Clipuri → Salvate). Copia în galerie se face doar dacă accesul a fost permis la prima pornire.')
+            : galleryNeedsPermission
+              ? tr('Clipurile salvate stau oricum în aplicație (Clipuri → Salvate). Copia în galerie se face doar dacă accesul a fost permis la prima pornire.')
+              : tr('Clipurile salvate stau oricum în aplicație (Clipuri → Salvate).')
         }
         value={s.copyToGallery}
         onChange={(copyToGallery) => {

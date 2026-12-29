@@ -34,7 +34,6 @@ object SystemStatus {
       "powerSaveMode" to pm?.isPowerSaveMode,
       // „Restricționat” din Utilizare baterie (Android 9+): aplicația nu are voie deloc în fundal
       "backgroundRestricted" to if (Build.VERSION.SDK_INT >= 28) am?.isBackgroundRestricted else false,
-      "canDrawOverlays" to if (Build.VERSION.SDK_INT >= 23) Settings.canDrawOverlays(ctx) else true,
       "gpsEnabled" to gps,
       // de când merge telefonul: spune dacă a repornit între timp
       "uptimeMs" to SystemClock.elapsedRealtime().toDouble(),
@@ -46,14 +45,9 @@ object SystemStatus {
     val pkg = Uri.parse("package:${ctx.packageName}")
     val candidates: List<Intent> = when (kind) {
       "battery" -> listOf(
-        // dialogul direct „Permiteți să ruleze în fundal?”; unele ROM-uri îl ascund, atunci lista
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg),
+        // lista telefonului, nu dialogul direct: acela cere o permisiune pe care Google Play o dă doar
+        // aplicațiilor care nu pot merge altfel, iar noi avem serviciul de prim-plan
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
-      )
-      "overlay" -> listOf(
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
-        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
       )
       "powerSave" -> listOf(

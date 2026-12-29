@@ -1,7 +1,6 @@
 import { NavigationBar } from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
 import * as Location from 'expo-location'
-import * as MediaLibrary from 'expo-media-library'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, Linking, Modal, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -27,7 +26,7 @@ import { notify } from './src/lib/events'
 import { ALL_ORIENTATIONS, lockScreen } from './src/lib/orientations'
 import { useOffroadState } from './src/hooks/useOffroad'
 import { TrailReport } from './src/components/offroad/TrailReport'
-import { ensureDirs, finishProtected, healTracks } from './src/lib/storage'
+import { ensureDirs, finishProtected, healTracks, requestGalleryPermission } from './src/lib/storage'
 import { cutRun } from './src/lib/lastRun'
 import { recoverOpenTrip } from './src/lib/tripRecovery'
 import { debugLog } from './src/lib/debugLog'
@@ -95,7 +94,7 @@ export default function App() {
         await camera.requestPermission().catch(() => false)
         await mic.requestPermission().catch(() => false)
         // iOS: galeria e opțiune (Setări), accesul la Poze se cere abia când o pornești
-        if (Platform.OS !== 'ios') await MediaLibrary.requestPermissionsAsync().catch(() => null)
+        if (Platform.OS !== 'ios') await requestGalleryPermission()
         await Location.requestForegroundPermissionsAsync().catch(() => null)
         updateSettings((s) => ({ ...s, permissionsAsked: true }))
       }
