@@ -25,6 +25,7 @@ On every push to `main`:
 |---|---|
 | `typecheck` | TypeScript + i18n check (warning only) |
 | `android` | `IronGateOverland.apk`: release, installs directly; signed with the Expo debug key, or with your own key if the secrets below exist |
+| `android`, also | `IronGateOverland-play.aab` for Google Play, only as an artifact of the run; see [play-store.md](play-store.md). The version code is the run number (`app.config.js`) |
 | `ios` | `IronGateOverland-unsigned.ipa` |
 | `release` | GitHub release `build-N` with the APK and IPA |
 

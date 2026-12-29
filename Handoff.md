@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. No automatic screen rotation (build 3).
+**Last updated:** 2026-12-29. Prepared for Google Play.
 
 ## Separation: DashCam / Overland
 
@@ -63,7 +63,9 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
 - Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
-- *Settings → privacy policy* opens the dashcam page on irongate.ie until this app has its own.
+- *Settings → privacy policy* opens `irongate.ie/offroad/privacy-policy` (or `/offroad/ro/…`). The page is in `therevelator/irongate-website`, PR 37 on top of PR 36: **publish it before a build with this link**.
+- **Google Play**: CI also builds an AAB, signed when the `PLAY_UPLOAD_*` secrets exist; the version code is the run number. Permissions, forms, texts and the owner's steps: [docs/play-store.md](docs/play-store.md). A permission in `blockedPermissions` (`app.json`) must not come back.
+- Saving to the gallery asks for nothing from Android 11 on. Opening by itself on the charger (`AutoOpen.kt`, from the dashcam, not used by anything here) was removed.
 - Car drawings: `src/lib/carArt.ts`. 55 models have their own traits, 128 use the general shape of their body type ([docs/offroad.md](docs/offroad.md#your-car-)).
 
 ## Not tested on a phone
@@ -72,6 +74,8 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 ## Open items
 
+- Google Play: the account, the upload key, the videos for the foreground services and the forms are the owner's; the list is in [docs/play-store.md](docs/play-store.md#what-only-the-owner-can-do). The Play version does not install over the GitHub APK.
+- Live on the same Wi-Fi is plain HTTP, so the Data safety form has to say that not everything is encrypted in transit.
 - Own signing key, before giving the APK to other people ([docs/build.md](docs/build.md)): changing it later deletes the user's clips.
 - Tracks recorded in IronGate Drive do not appear here by themselves; each can be exported there as GPX and imported in *Tracks*.
 - `docs/` pages other than `app.md` and `offroad.md` still mention dashcam features.
@@ -80,6 +84,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | Google Play | AAB in CI, version code from the run number, unused permissions removed, own privacy policy, `docs/play-store.md` |
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
