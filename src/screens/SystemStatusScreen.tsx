@@ -3,6 +3,7 @@ import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useScreenLayout } from '../hooks/useScreenLayout'
 import { colors, Header } from '../components/ui'
+import { useAppTheme } from '../theme/ThemeSelector'
 import { checkSystem, type CheckLevel, type SystemCheck } from '../lib/systemStatus'
 import { t, useLang } from '../i18n'
 import { Ionicons, Text } from '../components/scaled'
@@ -23,6 +24,7 @@ const ORDER: Record<CheckLevel, number> = { bad: 0, warn: 1, info: 2, ok: 3 }
  */
 export function SystemStatusScreen({ onBack, firstRun }: { onBack: () => void; firstRun?: boolean }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   const insets = useSafeAreaInsets()
   const { tablet } = useScreenLayout()
   const [checks, setChecks] = useState<SystemCheck[] | null>(null)
@@ -55,7 +57,7 @@ export function SystemStatusScreen({ onBack, firstRun }: { onBack: () => void; f
   const sumColor = !checks ? colors.muted : bad ? colors.red : warn ? colors.orange : colors.green
 
   return (
-    <View style={[styles.fill, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View style={[styles.fill, { backgroundColor: tc.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <Header
         title={t('Stare sistem')}
         onBack={onBack}

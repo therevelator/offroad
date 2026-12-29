@@ -12,6 +12,7 @@ import { type AppSettings, updateSettings, useSettings } from '../../lib/setting
 import { t as tr, useLang } from '../../i18n'
 import { ObdStatusDot } from '../obd/ObdWidgets'
 import { colors } from '../ui'
+import { useAppTheme } from '../../theme/ThemeSelector'
 
 /** Valorile ecranului Offroad: mașina, terenul și drumul, cu grafice din ultimele minute. */
 
@@ -100,26 +101,29 @@ export interface Metric {
 }
 
 function Card({ m, width, tall, windowMs, now, onOpen }: { m: Metric; width: number; tall: boolean; windowMs: number; now: number; onOpen: (m: Metric) => void }) {
+  const { colors: tc } = useAppTheme()
   const cols = m.get?.(windowMs, COLS, now)
   const drawn = !!cols && cols.filter((v) => v != null).length > 1
+  const valueColor = m.level === 2 ? tc.danger : m.level === 1 ? tc.secondary : tc.textPrimary
   return (
-    <Pressable disabled={!drawn} onPress={() => onOpen(m)} style={({ pressed }) => [st.card, { width }, pressed && { opacity: 0.7 }]}>
+    <Pressable disabled={!drawn} onPress={() => onOpen(m)} style={({ pressed }) => [st.card, { width, backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }, pressed && { opacity: 0.7 }]}>
       <View style={st.cardTop}>
-        {m.level ? <Ionicons name="warning" size={13} color={TONE[m.level]} /> : null}
-        <Text style={st.label} numberOfLines={1}>
+        {m.level ? <Ionicons name="warning" size={13} color={valueColor} /> : null}
+        <Text style={[st.label, { color: tc.textSecondary }]} numberOfLines={1}>
           {m.label}
         </Text>
       </View>
-      <Text style={[st.value, { color: TONE[m.level ?? 0] }]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[st.value, { color: valueColor }]} numberOfLines={1} adjustsFontSizeToFit>
         {m.value}
-        {m.unit ? <Text style={st.unit}> {m.unit}</Text> : null}
+        {m.unit ? <Text style={[st.unit, { color: tc.textSecondary }]}> {m.unit}</Text> : null}
       </Text>
-      {m.get ? <Spark id={m.id} cols={cols ?? []} width={width - 22} height={tall ? 40 : 26} span={m.span ?? 1} color={m.level ? TONE[m.level] : undefined} /> : null}
+      {m.get ? <Spark id={m.id} cols={cols ?? []} width={width - 22} height={tall ? 40 : 26} span={m.span ?? 1} color={m.level ? valueColor : tc.primary} /> : null}
     </Pressable>
   )
 }
 
 function Group({ title, right, items, width, ...rest }: { title: string; right?: ReactNode; items: Metric[]; width: number; tall: boolean; windowMs: number; now: number; onOpen: (m: Metric) => void }) {
+  const { colors: tc } = useAppTheme()
   if (!items.length && !right) return null
   const GAP = 8
   const n = Math.max(2, Math.min(items.length > 4 ? 3 : 4, Math.floor((width + GAP) / ((rest.tall ? 138 : 104) + GAP))))
@@ -129,7 +133,7 @@ function Group({ title, right, items, width, ...rest }: { title: string; right?:
   return (
     <View style={{ gap: 8 }}>
       <View style={st.groupHead}>
-        <Text style={st.group}>{title}</Text>
+        <Text style={[st.group, { color: tc.textPrimary }]}>{title}</Text>
         <View style={{ flex: 1 }} />
         {right}
       </View>
@@ -228,29 +232,30 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
   const acc = fix && now - fix.t < 6000 ? fix.accuracy : null
   const mph = s.speedUnit === 'mph'
   const share = { width, tall: full, windowMs, now, onOpen }
+  const { colors: tc } = useAppTheme()
   const state = obd.status === 'ready' ? tr('conectat') : obd.status === 'connecting' || obd.status === 'init' ? tr('se conectează…') : obd.status === 'ecuOff' ? tr('contactul e oprit') : tr('neconectat')
   return (
     <View style={{ gap: 14 }}>
       <View style={st.pills}>
         {obdOn && (
-          <Pressable onPress={onOpenObd} hitSlop={6} style={({ pressed }) => [st.pill, pressed && { opacity: 0.6 }]}>
-            <ObdStatusDot textStyle={st.pillText} />
-            <Text style={st.pillText}>{state}</Text>
+          <Pressable onPress={onOpenObd} hitSlop={6} style={({ pressed }) => [st.pill, { backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }, pressed && { opacity: 0.6 }]}>
+            <ObdStatusDot textStyle={[st.pillText, { color: tc.textSecondary }]} />
+            <Text style={[st.pillText, { color: tc.textSecondary }]}>{state}</Text>
           </Pressable>
         )}
-        <View style={st.pill}>
-          <Ionicons name={acc != null ? 'navigate' : 'navigate-outline'} size={12} color={acc == null ? colors.red : acc > 15 ? colors.orange : colors.green} />
-          <Text style={st.pillText}>{acc != null ? `GPS ±${Math.round(acc * (mph ? 3.28084 : 1))} ${mph ? 'ft' : 'm'}` : tr('fără GPS')}</Text>
+        <View style={[st.pill, { backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }]}>
+          <Ionicons name={acc != null ? 'navigate' : 'navigate-outline'} size={12} color={acc == null ? tc.danger : acc > 15 ? tc.secondary : tc.primary} />
+          <Text style={[st.pillText, { color: tc.textSecondary }]}>{acc != null ? `GPS ±${Math.round(acc * (mph ? 3.28084 : 1))} ${mph ? 'ft' : 'm'}` : tr('fără GPS')}</Text>
         </View>
         <View style={{ flex: 1 }} />
         <Pressable
           hitSlop={6}
           accessibilityLabel={tr('Cât timp arată graficele')}
           onPress={() => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, chartMin: WINDOWS[(WINDOWS.indexOf(o.chartMin) + 1) % WINDOWS.length] } }))}
-          style={({ pressed }) => [st.pill, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [st.pill, { backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }, pressed && { opacity: 0.6 }]}
         >
-          <Ionicons name="time-outline" size={13} color={colors.muted} />
-          <Text style={st.pillText}>{tr('ultimele {0} min', { 0: o.chartMin })}</Text>
+          <Ionicons name="time-outline" size={13} color={tc.textSecondary} />
+          <Text style={[st.pillText, { color: tc.textSecondary }]}>{tr('ultimele {0} min', { 0: o.chartMin })}</Text>
         </Pressable>
       </View>
       <Group title={tr('Mașina')} items={car} {...share} />
@@ -263,6 +268,7 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
 /** Ruliul și tangajul din ultimul minut, cu limitele alese. */
 export const TiltChart = memo(function TiltChart({ width, rollLimit, pitchLimit }: { width: number; rollLimit: number; pitchLimit: number }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 500)
@@ -279,28 +285,28 @@ export const TiltChart = memo(function TiltChart({ width, rollLimit, pitchLimit 
   const b = paths(pitch, w, H, [-top, top])
   const limit = Math.min(rollLimit, pitchLimit)
   return (
-    <View style={[st.card, { width }]}>
+    <View style={[st.card, { width, backgroundColor: tc.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: tc.border }]}>
       <View style={st.legend}>
-        <Text style={st.label}>{tr('Înclinare, ultimul minut')}</Text>
+        <Text style={[st.label, { color: tc.textSecondary }]}>{tr('Înclinare, ultimul minut')}</Text>
         <View style={{ flex: 1 }} />
-        <Key color={ROLL_COLOR} text={tr('Ruliu')} />
-        <Key color={PITCH_COLOR} text={tr('Tangaj')} dashed />
+        <Key color={tc.primary} text={tr('Ruliu')} />
+        <Key color={tc.secondary} text={tr('Tangaj')} dashed />
       </View>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ width: 30, height: H, justifyContent: 'space-between' }}>
-          <Text style={st.axis}>{top}°</Text>
-          <Text style={st.axis}>0°</Text>
-          <Text style={st.axis}>−{top}°</Text>
+          <Text style={[st.axis, { color: tc.textSecondary }]}>{top}°</Text>
+          <Text style={[st.axis, { color: tc.textSecondary }]}>0°</Text>
+          <Text style={[st.axis, { color: tc.textSecondary }]}>−{top}°</Text>
         </View>
         <Svg width={w} height={H}>
-          <Line x1={0} y1={H / 2} x2={w} y2={H / 2} stroke="#565c66" strokeWidth={1} />
+          <Line x1={0} y1={H / 2} x2={w} y2={H / 2} stroke={tc.textSecondary} opacity={0.4} strokeWidth={1} />
           {[-top, top].map((v) => (
-            <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={colors.border} strokeWidth={1} />
+            <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={tc.border} strokeWidth={1} />
           ))}
           {limit < top &&
-            [-limit, limit].map((v) => <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={colors.red} strokeWidth={1} strokeDasharray="5 4" opacity={0.8} />)}
-          {b.line ? <Path d={b.line} stroke={PITCH_COLOR} strokeWidth={2} strokeDasharray="5 3" fill="none" strokeLinejoin="round" /> : null}
-          {a.line ? <Path d={a.line} stroke={ROLL_COLOR} strokeWidth={2} fill="none" strokeLinejoin="round" /> : null}
+            [-limit, limit].map((v) => <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={tc.danger} strokeWidth={1} strokeDasharray="5 4" opacity={0.8} />)}
+          {b.line ? <Path d={b.line} stroke={tc.secondary} strokeWidth={2} strokeDasharray="5 3" fill="none" strokeLinejoin="round" /> : null}
+          {a.line ? <Path d={a.line} stroke={tc.primary} strokeWidth={2} fill="none" strokeLinejoin="round" /> : null}
         </Svg>
       </View>
     </View>

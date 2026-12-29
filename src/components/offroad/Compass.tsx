@@ -5,6 +5,7 @@ import { t as tr, useLang } from '../../i18n'
 import { obstacleInfo } from '../../lib/offroad'
 import { angDiff, type Guidance, isGap, type LatLon, type Obstacle, toXY, type TrailPoint } from '../../lib/offroadCore'
 import { colors } from '../ui'
+import { useAppTheme } from '../../theme/ThemeSelector'
 
 /** desenăm într-un pătrat de 400, scalat la mărimea cerută */
 const C = 200
@@ -19,6 +20,7 @@ const polar = (deg: number, r: number): [number, number] => [C + r * Math.sin((d
 
 /** Cadranul: gradații din 5 în 5°, cifre din 30 în 30, punctele cardinale. Nu se schimbă, doar se rotește. */
 const Rose = memo(function Rose({ letters, hole }: { letters: string; hole: boolean }) {
+  const { colors: tc } = useAppTheme()
   const names = letters.split(' ')
   const tick = (step: number, skip: number, len: number) => {
     let d = ''
@@ -33,23 +35,23 @@ const Rose = memo(function Rose({ letters, hole }: { letters: string; hole: bool
   return (
     <G>
       {/* inel, nu disc: prin mijloc se vede camera */}
-      <Circle cx={C} cy={C} r={(RIM + MAP) / 2} fill="none" stroke="#15181c" strokeWidth={RIM - MAP} />
-      <Circle cx={C} cy={C} r={RIM} fill="none" stroke="#5d636c" strokeWidth={2.5} />
-      <Circle cx={C} cy={C} r={RIM - 5} fill="none" stroke="#000" strokeWidth={1.5} opacity={0.5} />
-      <Path d={tick(5, 10, 8)} stroke="#5d636c" strokeWidth={1.5} />
-      <Path d={tick(10, 30, 13)} stroke="#aab0b8" strokeWidth={2} />
+      <Circle cx={C} cy={C} r={(RIM + MAP) / 2} fill="none" stroke={tc.surface} strokeWidth={RIM - MAP} />
+      <Circle cx={C} cy={C} r={RIM} fill="none" stroke={tc.border} strokeWidth={2.5} />
+      <Circle cx={C} cy={C} r={RIM - 5} fill="none" stroke={tc.background} strokeWidth={1.5} opacity={0.5} />
+      <Path d={tick(5, 10, 8)} stroke={tc.border} strokeWidth={1.5} />
+      <Path d={tick(10, 30, 13)} stroke={tc.textSecondary} strokeWidth={2} />
       {Array.from({ length: 12 }, (_, i) => i * 30).map((a) => {
         const main = a % 90 === 0
         return (
           <G key={a} transform={`rotate(${a} ${C} ${C})`}>
-            <Line x1={C} y1={C - RIM + 4} x2={C} y2={C - RIM + 20} stroke={a === 0 ? colors.red : '#fff'} strokeWidth={main ? 5 : 3} />
-            <SvgText x={C} y={C - RIM + (main ? 49 : 40)} fill={a === 0 ? colors.red : main ? '#fff' : colors.muted} fontSize={main ? 31 : 16} fontWeight="800" textAnchor="middle">
+            <Line x1={C} y1={C - RIM + 4} x2={C} y2={C - RIM + 20} stroke={a === 0 ? tc.danger : tc.textPrimary} strokeWidth={main ? 5 : 3} />
+            <SvgText x={C} y={C - RIM + (main ? 49 : 40)} fill={a === 0 ? tc.danger : main ? tc.textPrimary : tc.textSecondary} fontSize={main ? 31 : 16} fontWeight="800" textAnchor="middle">
               {main ? names[a / 90] : String(a)}
             </SvgText>
           </G>
         )
       })}
-      <Circle cx={C} cy={C} r={MAP} fill={hole ? 'none' : '#0e1013'} stroke="#5d636c" strokeWidth={2} />
+      <Circle cx={C} cy={C} r={MAP} fill={hole ? 'none' : tc.background} stroke={tc.border} strokeWidth={2} />
     </G>
   )
 })
@@ -158,6 +160,7 @@ export const Compass = memo(function Compass({
   hole?: boolean
 }) {
   useLang()
+  const { colors: tc } = useAppTheme()
   // unghiul nu se întoarce la 0 după 360, altfel la nord cadranul ar face o tură întreagă
   const turn = useRef(new Animated.Value(-(heading ?? 0))).current
   const shown = useRef(heading ?? 0)
@@ -188,8 +191,8 @@ export const Compass = memo(function Compass({
         </Svg>
       </Animated.View>
       <Svg width={size} height={size} viewBox="0 0 400 400" style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Path d={`M${C},${C - RIM + 14}L${C - 12},${C - RIM - 8}L${C + 12},${C - RIM - 8}Z`} fill="#fff" stroke="#0e1013" strokeWidth={2} />
-        {!hole && <Path d={`M${C},${C - 17}L${C + 12},${C + 14}L${C},${C + 7}L${C - 12},${C + 14}Z`} fill="#fff" stroke="#0e1013" strokeWidth={2.5} strokeLinejoin="round" />}
+        <Path d={`M${C},${C - RIM + 14}L${C - 12},${C - RIM - 8}L${C + 12},${C - RIM - 8}Z`} fill={tc.primary} stroke={tc.background} strokeWidth={2} />
+        {!hole && <Path d={`M${C},${C - 17}L${C + 12},${C + 14}L${C},${C + 7}L${C - 12},${C + 14}Z`} fill={tc.textPrimary} stroke={tc.background} strokeWidth={2.5} strokeLinejoin="round" />}
       </Svg>
     </View>
   )
