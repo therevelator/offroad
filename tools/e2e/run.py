@@ -12,6 +12,11 @@ def setup(a):
     allow, end = r'(?i)^(while using the app|allow|allow all)$', time.time() + 150
     while time.time() < end and not a.find('^Ce poate opri filmarea$'):
         if a.find(allow): a.tap(allow, 1)
+        elif a.find('^Deschide setările$'):
+            # uneori fereastra de locație a Androidului se închide singură („Group … LOCATION invalid”), fără să întrebe
+            a.shot('permisiune-neintrebata'); a.say('Android nu a întrebat de toate permisiunile: se dau din adb')
+            for p in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'): sh(f'pm grant {PKG} android.permission.{p}')
+            a.stop(); a.start(); a.tap('^Permite$', 2, must=False)
         time.sleep(2)
     a.check(bool(a.find('^Ce poate opri filmarea$')), 'cu toate permisiunile date se trece singur mai departe')
     # pasul se ține minte: ieșită la jumătate, aplicația revine aici
