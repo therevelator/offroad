@@ -70,11 +70,94 @@ function stripe(k: number, half: number, w: number, h: number, dial: Dial, open:
   return line(from, Math.max(from, mid - cut)) + line(Math.min(to, mid + cut), to)
 }
 
+/** Linii drepte pe tot ecranul (`k` = distanța de la mijlocul busolei), întrerupte unde ar trece pe sub inel. */
+function rule(k: number, across: boolean, w: number, h: number, { x, y, r }: Dial) {
+  const [at, mid, end] = across ? [y + k, x, w] : [x + k, y, h]
+  const seg = (a: number, b: number) => (b <= a ? '' : across ? `M${f(a)},${f(at)}H${f(b)}` : `M${f(at)},${f(a)}V${f(b)}`)
+  const cut = Math.abs(k) < r ? Math.sqrt(r * r - k * k) : 0
+  return cut ? seg(0, mid - cut) + seg(mid + cut, end) : seg(0, end)
+}
+
+/** creste de dună: urcare lină, muchie, coborâre scurtă */
+function dunes(w: number, h: number, top: number, amp: number, seed: number) {
+  const step = Math.max(150, w / 2.6)
+  let x = -step * rnd(seed)
+  let d = `M${f(x)},${f(top)}`
+  for (let i = 0; x < w; i++, x += step) {
+    const up = top - amp * (0.45 + 0.55 * rnd(seed + i * 3.1))
+    const px = x + step * (0.6 + 0.12 * rnd(seed + i))
+    d += `C${f(x + step * 0.25)},${f(top)} ${f(px - step * 0.2)},${f(up + amp * 0.1)} ${f(px)},${f(up)}C${f(px + step * 0.06)},${f(up + (top - up) * 0.7)} ${f(px + step * 0.12)},${f(top)} ${f(x + step)},${f(top)}`
+  }
+  return `${d}V${h}H${f(-step)}Z`
+}
+
+/** lizieră de brazi: fiecare din trei etaje */
+function pines(w: number, h: number, top: number, amp: number, seed: number) {
+  let d = `M0,${h}V${f(top)}`
+  for (let i = 0, x = -amp * 0.4 * rnd(seed); x < w; i++) {
+    const tall = amp * (0.55 + 0.45 * rnd(seed + i * 2.3))
+    const half = tall * 0.27
+    const cx = x + half
+    const y = (t: number) => f(top - tall * t)
+    d += `L${f(cx - half)},${y(0)}L${f(cx - half * 0.45)},${y(0.36)}H${f(cx - half * 0.72)}L${f(cx - half * 0.28)},${y(0.68)}H${f(cx - half * 0.46)}L${f(cx)},${y(1)}L${f(cx + half * 0.46)},${y(0.68)}H${f(cx + half * 0.28)}L${f(cx + half * 0.72)},${y(0.36)}H${f(cx + half * 0.45)}L${f(cx + half)},${y(0)}`
+    x += half * (1.5 + 0.7 * rnd(seed + i * 5.7))
+  }
+  return `${d}V${h}Z`
+}
+
 function Art({ c, w, h, dial, open }: { c: OffroadTheme; w: number; h: number; dial: Dial; open: boolean }): ReactNode {
   const { x, y, r } = dial
   const a = c.art
-  if (a.kind === 'contours')
-    return contours(dial, w, h).map((l, i) => <Path key={i} d={l.d} fill="none" stroke={a.ink} strokeWidth={l.main ? 1.6 : 0.8} opacity={l.main ? 0.6 : 0.42} />)
+  // relieful de jos începe sub gaura camerei, ca niciodată să n-o acopere
+  const top = y + dial.hole + 2
+  const room = Math.max(24, Math.min(h - top, r * 0.9))
+  if (a.kind === 'contours' || a.kind === 'pines')
+    return (
+      <>
+        {contours(dial, w, h).map((l, i) => (
+          <Path key={i} d={l.d} fill="none" stroke={a.ink} strokeWidth={l.main ? 1.6 : 0.8} opacity={l.main ? 0.6 : 0.42} />
+        ))}
+        {a.kind === 'pines' && a.layers.map((color, i) => <Path key={color} d={pines(w, h, top + room * (0.42 + 0.24 * i), room * (0.34 + 0.06 * i), 3 + i * 13)} fill={color} />)}
+      </>
+    )
+  if (a.kind === 'grid') {
+    // caroiaj de hartă: pătrate, cu fiecare a treia linie mai groasă și cruci la întâlnirea lor
+    const s = r * 0.36
+    const lines = (main: boolean) => {
+      let d = ''
+      const n = Math.ceil(Math.max(w, h) / s)
+      for (let i = -n; i <= n; i++) if ((i % 3 === 0) === main) d += (x + i * s > 0 && x + i * s < w ? rule(i * s, false, w, h, dial) : '') + (y + i * s > 0 && y + i * s < h ? rule(i * s, true, w, h, dial) : '')
+      return d
+    }
+    return (
+      <G stroke={a.ink} fill="none">
+        <Path d={lines(false)} strokeWidth={0.7} opacity={0.32} />
+        <Path d={lines(true)} strokeWidth={1.2} opacity={0.55} />
+        <Circle cx={x} cy={y} r={r * 1.09} strokeWidth={1.2} opacity={0.55} strokeDasharray="10 5" />
+      </G>
+    )
+  }
+  if (a.kind === 'scan') {
+    let d = ''
+    for (let k = -Math.floor(y / 5) * 5; y + k < h; k += 5) d += rule(k, true, w, h, dial)
+    return (
+      <G stroke={a.ink} fill="none">
+        <Path d={d} strokeWidth={1} opacity={0.28} />
+        <Circle cx={x} cy={y} r={r * 1.12} strokeWidth={1.4} opacity={0.75} strokeDasharray={`${f(r * 1.12 * 1.1)} ${f(r * 1.12 * (Math.PI / 2 - 1.1))}`} strokeDashoffset={f(-r * 1.12 * (Math.PI / 4 - 0.55))} />
+      </G>
+    )
+  }
+  if (a.kind === 'dunes')
+    return (
+      <>
+        {a.glow.map((g, i) => (
+          <Circle key={g} cx={x} cy={y} r={r * (1.05 + i * 0.12)} fill="none" stroke={g} strokeWidth={r * 0.14} opacity={0.3 - i * 0.12} />
+        ))}
+        {a.layers.map((color, i) => (
+          <Path key={color} d={dunes(w, h, top + room * (0.4 + 0.24 * i), room * 0.3, 7 + i * 11)} fill={color} stroke="#c99a5a" strokeWidth={1} strokeOpacity={0.5} />
+        ))}
+      </>
+    )
   if (a.kind === 'rhumb') {
     // rozeta hărților de navigație: 32 de linii care pleacă din busolă
     const far = Math.hypot(w, h)
@@ -121,9 +204,6 @@ function Art({ c, w, h, dial, open }: { c: OffroadTheme; w: number; h: number; d
   }
   if (a.kind === 'mesa' || a.kind === 'peaks') {
     const flat = a.kind === 'mesa'
-    // crestele încep sub gaura camerei, ca niciodată să n-o acopere
-    const top = y + dial.hole + 2
-    const room = Math.max(24, Math.min(h - top, r * 0.9))
     return (
       <>
         {a.glow.map((g, i) => (

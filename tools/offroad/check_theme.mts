@@ -19,7 +19,7 @@ for (const id of THEME_IDS) {
     const v = contrast(fg, bg)
     if (v < min) (bad++, console.log(`RĂU ${id}: ${what} ${fg} pe ${bg} = ${v.toFixed(2)}, minim ${min}`))
   }
-  const back = [...c.bg, ...(c.art.kind === 'mesa' || c.art.kind === 'peaks' ? c.art.layers : [])]
+  const back = [...c.bg, ...('layers' in c.art && c.art.kind !== 'stripes' ? c.art.layers : [])]
   need('text pe card', c.text, c.card, 7)
   need('text pe buton', c.text, c.chip, 7)
   need('text mic pe card', c.muted, c.card, 4.5)

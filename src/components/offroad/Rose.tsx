@@ -154,6 +154,68 @@ const DIALS: Record<OffroadThemeId, Dial> = {
       </>
     ),
   },
+  // inel din segmente de oțel; cele patru de la punctele cardinale sunt portocalii
+  tacticalDark: {
+    num: { r: 151, size: 17 },
+    letter: { r: 145, size: 29 },
+    under: ({ ring }) => (
+      <>
+        <Path d={Array.from({ length: 12 }, (_, i) => i * 30).filter((a) => a % 90).map((a) => arc(a - 13.5, a + 13.5, 187)).join('')} stroke={ring.extra[0]} strokeWidth={9} fill="none" />
+        <Path d={[0, 90, 180, 270].map((a) => arc(a - 13.5, a + 13.5, 187)).join('')} stroke={ring.extra[1]} strokeWidth={9} fill="none" />
+        <Path d={ticks(3, 15, 180, 176)} stroke={ring.tick} strokeWidth={1.2} />
+        <Path d={ticks(15, 30, 180, 173)} stroke={ring.tickMain} strokeWidth={1.8} />
+        <Path d={ticks(30, 0, 180, 170)} stroke={ring.letter} strokeWidth={2.6} />
+      </>
+    ),
+  },
+  // profil de anvelopă: crampoane late, pe rând lungi și scurte
+  bajaDaylight: {
+    num: { r: 150, size: 16 },
+    letter: { r: 144, size: 29 },
+    under: ({ ring }) => {
+      const lug = (a: number, low: number) => `M${at(a - 3.6, 192)}L${at(a + 2.4, 192)}L${at(a + 3.8, low)}L${at(a - 1.6, low)}Z`
+      const all = Array.from({ length: 36 }, (_, i) => i * 10)
+      return (
+        <>
+          <Path d={all.filter((a) => a % 90).map((a) => lug(a, a % 20 ? 181 : 175)).join('')} fill={ring.extra[0]} />
+          <Path d={all.filter((a) => a % 90 === 0).map((a) => lug(a, 173)).join('')} fill={ring.extra[1]} />
+          <Path d={ticks(10, 30, 172, 169)} stroke={ring.tick} strokeWidth={1.6} />
+        </>
+      )
+    },
+  },
+  // felie de trunchi: scoarță, inele de creștere, ace de brad la gradații
+  forestTopo: {
+    num: { r: 150, size: 15 },
+    letter: { r: 144, size: 28 },
+    under: ({ ring }) => {
+      const grown = (r: number, k: number) =>
+        `${Array.from({ length: 120 }, (_, i) => `${i ? 'L' : 'M'}${at(i * 3, r + 0.9 * Math.sin((i * 3 * Math.PI * 5) / 180 + k) + 0.7 * Math.sin((i * 3 * Math.PI * 9) / 180 - k * 2))}`).join('')}Z`
+      return (
+        <>
+          <Circle cx={C} cy={C} r={189} fill="none" stroke={ring.edge} strokeWidth={5} />
+          <Path d={[184, 180.5, 176].map(grown).join('')} fill="none" stroke={ring.extra[0]} strokeWidth={1.1} />
+          <Path d={[171, 164, 156, 148].map(grown).join('')} fill="none" stroke={ring.extra[1]} strokeWidth={0.9} />
+          <Path d={Array.from({ length: 36 }, (_, i) => i * 10).filter((a) => a % 30).map((a) => `M${at(a, 185)}L${at(a, 173)}M${at(a - 1.8, 181)}L${at(a, 177)}L${at(a + 1.8, 181)}`).join('')} fill="none" stroke={ring.tick} strokeWidth={1.4} />
+          <Path d={ticks(30, 360, 186, 170)} stroke={ring.tickMain} strokeWidth={3} strokeLinecap="round" />
+          <Path d={`M${at(0, 190)}L${at(-3.2, 170)}L${at(3.2, 170)}Z`} fill={ring.north} />
+        </>
+      )
+    },
+  },
+  // ca prin ocular: linie groasă întreruptă și repere scurte
+  nightVision: {
+    num: { r: 152, size: 14 },
+    letter: { r: 144, size: 28 },
+    under: ({ ring }) => (
+      <>
+        <Path d={Array.from({ length: 36 }, (_, i) => arc(i * 10 + 1.6, i * 10 + 8.4, 189)).join('')} stroke={ring.extra[0]} strokeWidth={4} fill="none" />
+        <Path d={ticks(10, 30, 191, 180)} stroke={ring.tick} strokeWidth={1.6} />
+        <Path d={ticks(30, 90, 191, 174)} stroke={ring.tickMain} strokeWidth={2.4} />
+        <Path d={ticks(90, 0, 191, 172)} stroke={ring.letter} strokeWidth={6} />
+      </>
+    ),
+  },
 }
 
 /** Cadranul care se rotește: gradații, cifre, punctele cardinale. Se desenează o dată pentru fiecare temă. */

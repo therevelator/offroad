@@ -339,7 +339,8 @@ def old_roots(a):
     first_run(a)
 
 
-THEMES = {'expedition': 'Expediție', 'canyon': 'Canion', 'topo': 'Topo', 'rally': 'Raliu', 'polar': 'Polar', 'nightwatch': 'Nocturn', 'graphite': 'Grafit'}
+THEMES = {'expedition': 'Expediție', 'canyon': 'Canion', 'topo': 'Topo', 'rally': 'Raliu', 'polar': 'Polar', 'nightwatch': 'Nocturn',
+          'tacticalDark': 'Tactical Dark', 'bajaDaylight': 'Baja Daylight', 'forestTopo': 'Forest Topo', 'nightVision': 'Night Vision', 'graphite': 'Grafit'}
 
 
 def themes(a):

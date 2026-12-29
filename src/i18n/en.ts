@@ -2607,4 +2607,12 @@ export const en: Record<string, string> = {
   "Negru, galben, cifre late: se citește dintr-o privire": "Black, yellow, bold digits: readable at a glance",
   "Gheață și auroră boreală": "Ice and northern lights",
   "Negru cu chihlimbar: nu te orbește noaptea": "Amber on black: easy on the eyes at night",
+  "Tactical Dark": "Tactical Dark",
+  "Baja Daylight": "Baja Daylight",
+  "Forest Topo": "Forest Topo",
+  "Night Vision": "Night Vision",
+  "Oțel albăstrui și portocaliu, caroiaj de hartă militară": "Blued steel and orange over a military map grid",
+  "Deschisă: dune, portocaliu și urme de cauciuc": "Light: dunes, orange and tyre tread",
+  "Pădure noaptea: brazi, curbe de nivel, verde crud": "Forest at night: pines, contour lines, bright green",
+  "Roșu pe negru: ochii rămân obișnuiți cu întunericul": "Red on black: keeps your eyes adapted to the dark",
 }

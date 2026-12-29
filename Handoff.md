@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Seven themes for the main screen.
+**Last updated:** 2026-12-29. Eleven themes for the main screen.
 
 ## Separation: DashCam / Overland
 
@@ -81,7 +81,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch; chosen in *Settings → Screen* and in the main screen's *Settings* |
+| 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch, plus Tactical Dark, Baja Daylight, Forest Topo and Night Vision from PR #1, redrawn in the same system (that PR also themed the menus; here they stay neutral); chosen in *Settings → Screen* and in the main screen's *Settings* |
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |

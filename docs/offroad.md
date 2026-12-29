@@ -143,6 +143,12 @@ Chosen in *Settings → Screen* or from *Settings* on the main screen; each tile
 | Rally | black and yellow, condensed slanted digits |
 | Polar | ice and northern lights |
 | Night watch | amber on black; with automatic map colours the map stays black at any hour |
+| Tactical Dark | blued steel and orange over a military map grid |
+| Baja Daylight | light, dunes and a tyre tread dial |
+| Forest Topo | pines, contour lines, a tree-ring dial |
+| Night Vision | red on black, to keep night sight; same black map |
+
+The last four keep the names and palettes from PR #1 (`src/theme/themes.ts`), redrawn in this system.
 
 - Data in `src/lib/offroadTheme.ts`; `tools/offroad/check_theme.mts` checks the contrast of every pair in CI. A new theme = an entry there and a dial in `Rose.tsx`.
 - Only fonts already on the phone, so nothing loads at start.
