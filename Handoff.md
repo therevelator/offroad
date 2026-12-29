@@ -4,6 +4,24 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 
 **Last updated:** 2026-12-29. First version of the separate app.
 
+## Separation: DashCam / Overland
+
+**On 2026-12-29 one app became two.** Until then everything was IronGate Drive, in `therevelator/dashcam`.
+
+| | IronGate Drive (DashCam) | IronGate Overland |
+|---|---|---|
+| Repository | [therevelator/dashcam](https://github.com/therevelator/dashcam) | [therevelator/offroad](https://github.com/therevelator/offroad) |
+| Moment of the split | [`ea17877`](https://github.com/therevelator/dashcam/commit/ea17877), the last version with both, 07:49 UTC | [`70fab52`](https://github.com/therevelator/offroad/commit/70fab52), the first commit, 12:38 UTC, made from `ea17877` |
+| After it | Offroad removed in [`fa39e68`](https://github.com/therevelator/dashcam/commit/fa39e68), first build without it: 159 | builds and versions counted from 1 |
+| What it has | camera, impact and saved clips, Parking, speed limits and signs, trips with reports, driver score, themes, 2D / 3D map in the theme, navigation, OBD-II, Telegram, Live | tracks with GPX, way back, large compass, inclinometer, obstacles, peaks, your car, contour map, navigation, camera that records the track, OBD-II, Telegram, Live |
+| What it does not have | tracks, way back, inclinometer, obstacles, peaks, your car | Parking, signs, speed limits, trips by road, driver score, themes |
+
+- **Before the split the history is shared**, and it is kept only in `therevelator/dashcam`: Overland starts with a single commit. For why something in Overland is the way it is, look there, up to `ea17877`.
+- **Copy of everything at that moment:** [`backup/dashcam-2026-12-29-ea17877.zip`](https://github.com/therevelator/dashcam/tree/main/backup), committed at 12:19 UTC. Do not delete it.
+- **From here on the code goes separate ways.** A fix in a shared part (map, navigation, storage, native modules) has to be carried to the other repository by hand.
+- **Still shared:** the map, navigation and blur files are published as releases of `therevelator/dashcam` and both apps download them from there.
+- **Offroad tracks recorded in builds up to 158** stay on the phone, but the DashCam no longer shows them from build 159 on. Export them as GPX before updating, then import them in Overland.
+
 ## Keep this file current
 
 Every push to `main` includes an update of this file, in the same push: the date, [Recent pushes](#recent-pushes) (newest first, last 10), *Current state*, *Not tested on a phone* and *Open items*.
@@ -60,4 +78,5 @@ Everything in this app. Typecheck and the Node checks pass; the emulator suites 
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-29 | first | The app, split from IronGate Drive, with new icons |
+| 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
+| 2026-12-29 | `70fab52` | The app, split from IronGate Drive, with new icons |

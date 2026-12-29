@@ -1,5 +1,7 @@
 # Tracks: compass, inclinometer, backtrack 🧪
 
+> **Separated on 2026-12-29** from IronGate Drive (`therevelator/dashcam`, commit `ea17877`): this page is about IronGate Overland. [What went where](../README.md#separation-dashcam--overland).
+
 The main screen of the app. Checked in the emulator and in Node while it was a mode of IronGate Drive; nothing in this separate app was tried on a phone yet.
 
 - **Opening the app starts nothing.** *Track* starts the track, and the recording with it when the phone is in the mount. A track younger than 6 h that was left open continues.

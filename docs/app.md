@@ -1,5 +1,7 @@
 # The app: screens, menu, recording
 
+> **Separated on 2026-12-29** from IronGate Drive (`therevelator/dashcam`, commit `ea17877`): this page is about IronGate Overland. [What went where](../README.md#separation-dashcam--overland).
+
 Status: the code comes from IronGate Drive, where parts of it ran on a phone; **nothing in this separate app was confirmed on a phone yet**.
 
 ## First start 🧪

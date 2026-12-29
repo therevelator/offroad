@@ -1,5 +1,7 @@
 # Live
 
+> **Separated on 2026-12-29** from IronGate Drive (`therevelator/dashcam`, commit `ea17877`): this page is about IronGate Overland. [What went where](../README.md#separation-dashcam--overland).
+
 Watch the car's camera and telemetry in any browser. Android only for video (iPhone does not allow the camera in the background).
 
 ## How it works ✅ / 🧪

@@ -1,5 +1,7 @@
 # OBD-II and engine alerts
 
+> **Separated on 2026-12-29** from IronGate Drive (`therevelator/dashcam`, commit `ea17877`): this page is about IronGate Overland. [What went where](../README.md#separation-dashcam--overland).
+
 Status: 🧪 not yet confirmed with a real adapter. Native Kotlin/Swift is compiled only in CI.
 
 ## Connection

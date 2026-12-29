@@ -1,5 +1,7 @@
 # Telegram alerts (Bring Your Own Bot)
 
+> **Separated on 2026-12-29** from IronGate Drive (`therevelator/dashcam`, commit `ea17877`): this page is about IronGate Overland. [What went where](../README.md#separation-dashcam--overland).
+
 The car phone talks directly to the official Telegram Bot API (`https://api.telegram.org`) over HTTPS. **Telegram does not need to be installed on the IronGate Overland phone** — it typically runs on the user's second/personal phone. No `tg://` deep links are used.
 
 ## Secure token storage
