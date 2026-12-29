@@ -16,22 +16,17 @@ What the release needs, what is done, and the texts to paste in Play Console. Re
 
 ## What only the owner can do
 
-1. **Play Console account, as an organization.** The [closed test with 12 people for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) is asked only of personal accounts made after 2023-11-13. What an organization needs ([list](https://support.google.com/googleplay/android-developer/answer/13628312), [verification](https://support.google.com/googleplay/android-developer/answer/10841920)):
-   - a **D-U-N-S number**, free from Dun & Bradstreet, up to 30 days. Check first whether the company already has one;
-   - legal name and address in the Google payments profile written **exactly** as in the D-U-N-S record;
-   - an official document of the organization, an identity document of the person who opens the account, and verification of the website;
-   - a phone and an e-mail for contact, both confirmed by code.
+The Play Console account is already there: an organization account, verified, with another app released from it. The [closed test with 12 people](https://support.google.com/googleplay/android-developer/answer/14151465) is asked only of personal accounts made after 2023-11-13.
 
-   No app can be sent for review until Google has verified the account. Google Play shows publicly the legal name, the legal address, the D-U-N-S number, and the developer e-mail and phone: choose ones that may be public.
-2. **Upload key**, once, on your computer. Keep the file and the password somewhere safe outside GitHub:
+1. **Upload key**, once, on your computer. Keep the file and the password somewhere safe outside GitHub:
    ```bash
    keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
    base64 -i upload.jks | pbcopy     # Mac: the value of the first secret
    ```
    In GitHub, *Settings → Secrets and variables → Actions*, add `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD` and `PLAY_UPLOAD_KEY_ALIAS` (`upload`). The next run gives a signed `IronGateOverland-play.aab`. Without them the file is called `…-NESEMNAT.aab` and Play refuses it. Google keeps the real app key (Play App Signing); a lost upload key can be reset.
-3. **Publish the privacy policy** (`irongate.ie/offroad/privacy-policy`) before the first upload.
-4. **Record the videos** for the foreground services, see below.
-5. **Create the app** in Play Console, fill the forms with the answers below, upload to *Internal testing* first.
+2. **Publish the privacy policy** (`irongate.ie/offroad/privacy-policy`) before the first upload.
+3. **Record the videos** for the foreground services, see below.
+4. **Create the app** in Play Console, fill the forms with the answers below, upload to *Internal testing* first.
 
 **The version from Play cannot be installed over the APK from GitHub**, because they are signed with different keys. The APK must be uninstalled first, which deletes its clips, tracks and settings: export tracks as GPX and copy the clips before.
 
