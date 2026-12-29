@@ -70,9 +70,20 @@ For a night at the tent nothing has to stay on (owner's choice, 2026-12-28: no p
 - Any recorded track can be driven back later, from any place on it or near it, see *Backtrack*.
 - App closed by itself on the track (battery, phone restart): under 6 h the track continues, after that it is saved as it is, with a message.
 
+## Saved places 🧪
+
+A place is a note of at most 256 characters, the position and, if you want, a photo. Everything stays on the phone.
+
+- **Save place**, on the main screen, on the full map and in *Places*: takes the position from the moment of the tap, opens the note with the keyboard ready and *Spot DD-MM HH:mm* already written and selected. Without a fresh GPS position it says so and saves nothing.
+- **A photo becomes a place** (*Settings → Offroad → Photos become places on the map*, on by default): position, altitude, accuracy and heading are taken when the button is pressed. The place, a copy of the photo and a 128 × 128 thumbnail are saved **before** the note is asked, so skipping it, or closing the app, loses nothing. Without GPS the photo is kept in *Clips* and a message says it has no place.
+- **Tap** a place on the map or in *Places*: the whole photo (pinch, drag, double tap), note, coordinates, altitude, accuracy, heading, date, and *Go*, *On map*, *Edit note*, *GPX*, *Share photo*, *Delete*. *Go* works as for the tent and the car, below. *Delete* removes the copy and the thumbnail; the photo in *Clips* stays.
+- **GPX**: one place, all of them, or, together with a track, those within 200 m of it, as `<wpt>` with the note in `<name>` / `<desc>`. Importing places from a GPX is not done.
+- Files: `Documents/places/places.json` (and `places.bak.json`, the list before the last change), `photos/`, `thumbs/`. The list keeps only file names, because the iPhone moves the app's folder at every update. `category` exists in the data but nothing sets it yet.
+- Code: `src/lib/placesCore.ts` (no phone needed), `src/lib/places.ts`, `PlaceSheets.tsx`, `PlacesLayer.tsx`; the thumbnail is native (`PhotoThumb.kt`, `PhotoThumb.swift`). Checks: `tools/offroad/check_places.mts`, emulator suite `places`.
+
 ## Tent and car
 
-*Tent and car* on the Offroad screen: *The tent is here* / *The car is here* saves the place where the phone is now, and it is drawn on the map. *Take me* leads there along your own tracks; if none goes there, it offers the offline navigation or a straight line. Places stay until deleted by hand.
+*Places* on the Offroad screen: *The tent is here* / *The car is here* saves the place where the phone is now, and it is drawn on the map. *Take me* leads there along your own tracks; if none goes there, it offers the offline navigation or a straight line. Places stay until deleted by hand.
 
 ## Trip summary
 

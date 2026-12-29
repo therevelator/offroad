@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Five themes and the main screen layout from the owner's mock-ups.
+**Last updated:** 2026-12-29. Topo map with contour lines every 10 m, saved places with photos on the map.
 
 ## Separation: DashCam / Overland
 
@@ -60,9 +60,11 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Current state
 
+- Topo map: own data (`tools/topo-map`, workflow *Harta topo*, release `topo-ro-v1`, published only from `main`); until that release exists the app downloads the older map from the DashCam's release. Style in `src/lib/map/style.ts`. See [docs/offroad-map.md](docs/offroad-map.md).
+- Saved places: `src/lib/places.ts`, `placesCore.ts`, `PlaceSheets.tsx`, `PlacesLayer.tsx`, native `photoThumb`. A photo taken in the app becomes a place by default (`offroad.photoPlaces`). See [docs/offroad.md](docs/offroad.md#saved-places-).
 - Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `slate` (*Overland*); an unknown id falls back to it. Sizes: `src/components/offroad/plan.ts`. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
-- Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
+- The other big files (relief, navigation, blur model, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
 - *Settings → privacy policy* opens the dashcam page on irongate.ie until this app has its own.
 - Car drawings: `src/lib/carArt.ts`. 55 models have their own traits, 128 use the general shape of their body type ([docs/offroad.md](docs/offroad.md#your-car-)).
@@ -81,6 +83,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
 | 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |
 | 2026-12-29 | tilt warning | Works again right after a restart, before driving off (`TiltGuard`); *Silence for now* no longer turns it off for good; the way back is above the other messages on narrow phones |
 | 2026-12-29 | gauges | Roll and pitch always in view: solid around the compass, see-through on the full map and camera, moved with touch and hold, places kept after a restart. Terrain and trip moved to the *Terrain & trip* panel. The app reopens on the view it was left on. Emulator suite `tilt` |

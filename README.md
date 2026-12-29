@@ -7,7 +7,8 @@ Offroad companion for Android 7+ and iPhone, in English and Romanian: a large co
 | Tracks | Recorded with the screen off too; summary with contour map, climbs, tilt; GPX in and out |
 | Backtrack | Back along any saved track, from any point near it, with arrows over the camera picture |
 | Inclinometer | Roll and pitch of the car, red screen and alarm over your own angle, *4x4 recommended* |
-| Map | Romania offline, forest road grades, contour lines, 3D relief; online elsewhere |
+| Map | Romania offline, forest road grades, contour lines every 10 m, 3D relief; online elsewhere |
+| Saved places | A note and a photo, pinned on the 2D and 3D map; taking a photo saves the place by itself; GPX out |
 | Navigation | Places, addresses and marked trails, by car and on foot, without internet (Romania) |
 | Camera | Loop recording, saved and impact clips, photos, peaks named over the picture |
 | Connections | OBD-II values, Telegram alerts, Live page |

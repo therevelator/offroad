@@ -89,7 +89,7 @@ export const PlacesLayer = memo(function PlacesLayer({
   return (
     <>
       {shown.length > 0 && <Images key={`img-${loads}`} images={images} />}
-      <GeoJSONSource id="places" ref={source} data={data} cluster clusterRadius={compact ? 26 : NEAR} clusterMaxZoom={LAST_CLUSTER} onPress={compact || !onPlaces ? undefined : (e) => void press(e)}>
+      <GeoJSONSource id="places" ref={source} data={data} cluster clusterRadius={compact ? 26 : NEAR} clusterMaxZoom={LAST_CLUSTER} maxzoom={LAST_CLUSTER + 1} onPress={compact || !onPlaces ? undefined : (e) => void press(e)}>
         <Layer id="places-group" type="circle" filter={['has', 'point_count']} paint={{ 'circle-radius': compact ? 10 : ['step', ['get', 'point_count'], 17, 10, 20, 100, 24], 'circle-color': ink.fill, 'circle-stroke-color': ink.edge, 'circle-stroke-width': 2.5 }} />
         <Layer id="places-count" type="symbol" filter={['has', 'point_count']} layout={{ 'text-field': ['get', 'point_count_abbreviated'], 'text-font': [FONT], 'text-size': compact ? 11 : 15, 'text-allow-overlap': true, 'text-ignore-placement': true }} paint={{ 'text-color': ink.text }} />
         <Layer id="places-pin" type="symbol" filter={['all', ['!', ['has', 'point_count']], ['!', ['has', 'img']]]} layout={{ ...upright, 'icon-image': `place-${theme}`, 'icon-size': compact ? 0.6 : 1, ...(compact ? {} : named) }} paint={namedInk} />
