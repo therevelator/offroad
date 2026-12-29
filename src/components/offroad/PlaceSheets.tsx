@@ -37,10 +37,13 @@ function NoteSheet({ title, first, hint, thumb, skip, portrait, bottom, onSave, 
         <TextInput
           autoFocus
           selectTextOnFocus
-          value={note}
+          // nu `value`: când se scrie repede, textul întors din JS ar călca literele care tocmai vin
+          defaultValue={first}
           onChangeText={setNote}
           maxLength={NOTE_MAX}
           multiline
+          // culcat, Android ar pune un editor alb peste tot ecranul, fără poză și fără butoane
+          disableFullscreenUI
           submitBehavior="blurAndSubmit"
           returnKeyType="done"
           onSubmitEditing={save}

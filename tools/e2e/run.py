@@ -37,6 +37,15 @@ def home(a):
     ok = a.wait('^Traseu$', 40); time.sleep(4); a.tap('^Închide$', must=False, sec=2); return bool(ok)
 
 
+def places_button(a):
+    """derulează până la butonul „Locuri (n)”; partea care se mișcă e scundă, deci cu pași mici"""
+    w, h = a.d.window_size()
+    for _ in range(12):
+        n = a.find(r'^Locuri \(\d+\)$')
+        if n and n['b'][3] < h * .86 and n['b'][3] - n['b'][1] > 20: return n
+        sh(f'input swipe {w//2} {int(h*.85)} {w//2} {int(h*.79)} 500'); time.sleep(.5)
+
+
 def track(a):
     """pornește un traseu; nivela de la pornire se închide"""
     a.tap('^Traseu$'); time.sleep(3); a.tap('^Închide$', must=False, sec=2)
@@ -443,7 +452,8 @@ def places(a):
     # butonul rapid
     a.tap('^Salvează locul$'); a.check(bool(a.wait(r'^\d+/256$', 10)), 'Salvează locul cere nota, cu contor'); time.sleep(2); a.shot('nota-portret'); a.say(a.texts())
     a.check('mInputShown=true' in sh('dumpsys input_method'), 'tastatura e deschisă singură')
-    sh('input text ' + 'a' * 150); sh('input text ' + 'b' * 150); time.sleep(4); n = field()
+    for c in 'abcdefghijkl': sh('input text ' + c * 25); time.sleep(1.5)
+    time.sleep(2); n = field()
     a.check(bool(n) and len(n['text']) == 256, f"nota se oprește la 256 ({len(n['text']) if n else '?'})")
     a.back(); a.tap('^Salvează$'); time.sleep(2)
     p = saved(); a.say(p); a.check(len(p) == 1 and len(p[0]['note']) == 256 and abs(p[0]['latitude'] - 45.6025) < 1e-3, 'locul e pe disc, cu nota și poziția')
@@ -464,12 +474,12 @@ def places(a):
     # harta
     a.tap('^Arată harta în busolă$', must=False); time.sleep(6); a.shot('busola-cu-locuri'); a.tap('^Harta pe tot ecranul$'); time.sleep(10)
     if a.find('^Harta plată$'): a.shot('harta-3d'); a.land(True); time.sleep(4); a.shot('harta-3d-landscape'); a.land(False); a.tap('^Harta plată$')
-    time.sleep(6); a.shot('harta-2d'); a.land(True); time.sleep(4); a.shot('harta-2d-landscape'); a.land(False)
+    time.sleep(20); a.shot('harta-2d'); a.land(True); time.sleep(4); a.shot('harta-2d-landscape'); a.land(False)
     a.film('harta-merge', 8)
     # toate temele, cu locurile pe hartă
     for id in THEMES:
-        a.put(lambda s: s['offroad'].update(theme=id, view='map', map3d=False)); time.sleep(16); a.shot(f'harta-{id}')
-    a.put(lambda s: s['offroad'].update(theme='slate', view='compass')); home(a)
+        a.put(lambda s: s['offroad'].update(theme=id, view='map', map3d=False)); time.sleep(14); a.tap('^Închide$', must=False, sec=2); time.sleep(8); a.shot(f'harta-{id}')
+    a.put(lambda s: s['offroad'].update(theme='slate', view='compass')); home(a); places_button(a)
     # după repornire, din listă
     a.check(bool(a.wait(r'^Locuri \(3\)$', 10)), 'după repornire locurile sunt toate'); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.shot('lista'); a.say(a.texts())
     a.tap('^Izvor'); time.sleep(3); a.shot('fisa-portret'); a.say(a.texts()); a.check(bool(a.find('^Coordonate$')) and bool(a.find('^Editează nota$')), 'fișa are date și butoane')
