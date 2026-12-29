@@ -45,6 +45,7 @@ import { OffroadSection } from '../components/offroad/OffroadSettings'
 import { IntegritySection, LivePrivacyRows, OutgoingSection, RetentionSection } from '../components/PrivacySettings'
 import { MapDownloads } from '../components/offroad/MapDownloads'
 import { ScreenSideChoice } from '../components/ScreenSideChoice'
+import { ThemePicker } from '../components/offroad/ThemePicker'
 import { Paths } from 'expo-file-system'
 import { askWhoSees } from '../lib/liveAsk'
 import { DASH_TILES, dashTileOn } from '../components/CameraOff'
@@ -152,7 +153,7 @@ export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onO
     {
       title: N_('Aplicație'),
       pages: [
-        { id: 'screen', title: N_('Ecran'), icon: 'color-palette-outline', hint: N_('Orientare, camera oprită'), render: () => (<><ScreenSection /><CameraOffSection /></>) },
+        { id: 'screen', title: N_('Ecran'), icon: 'color-palette-outline', hint: N_('Temă, orientare, camera oprită'), render: () => (<><ScreenSection /><CameraOffSection /></>) },
         { id: 'system', title: N_('Sistem'), icon: 'settings-outline', hint: N_('Limbă, unități, descărcări, căldură, camere, versiune'), render: () => (<><LanguageSection /><DownloadsSection /><ThermalSection /><OldAndroidSection /><CameraInfo /><PhoneSensorsSection /><AboutSection />{DEV_TOOLS && <DevSection />}</>) },
         { id: 'advanced', title: N_('Filmare: avansat'), icon: 'options-outline', hint: N_('Merg singure; aici le schimbi: moduri, cameră, expunere, card SD, câte zile se păstrează'), render: () => (<><ModesSection /><RecordingSection /><ExposureSection /><VideoAdvancedSection /><LoopSection /><StorageSection /><RetentionSection /></>) },
         {
@@ -489,6 +490,7 @@ function ScreenSection() {
   const s = useSettings()
   return (
     <Section title={tr('Ecran')}>
+      <ThemePicker />
       <ScreenSideChoice />
       <Row label={tr('Poziția hărții mici')} hint={s.miniMapPos ? tr('Mutată de tine, salvată separat pentru portret și landscape') : tr('Locul implicit. O muți ținând apăsat pe ea.')}>
         {s.miniMapPos ? <TextButton title={tr('Resetează')} onPress={() => updateSettings((x) => ({ ...x, miniMapPos: undefined }))} /> : null}

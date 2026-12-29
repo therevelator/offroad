@@ -20,7 +20,7 @@ Language, then four steps (`SetupScreen.tsx`): permissions, what could stop the 
 | Recording | *Recording* (quality, clip length, storage, battery), *Impact and saving*, *Export and privacy* |
 | Offroad | *Offroad* (phone place, warnings, values on screen, map, car), *Navigation*, *Track journal* |
 | Connections | *OBD-II*, *OBD screen*, *Telegram*, *Live* |
-| App | *Screen*, *System* (language, units, downloads, heat, cameras), *Recording: advanced*, *System status*, *Send the log* |
+| App | *Screen* (theme, orientation), *System* (language, units, downloads, heat, cameras), *Recording: advanced*, *System status*, *Send the log* |
 
 The search field finds rows from every page.
 

@@ -1,3 +1,4 @@
+import type { OffroadThemeId } from './offroadTheme'
 import type { CarColor } from './offroadCar'
 import type { Role, RoleValues } from './role'
 import type { MiniMapPos } from './miniPlace'
@@ -364,7 +365,9 @@ export interface OffroadSettings {
   car: Partial<Record<ObdKey, TileMode>>
   /** ce e în mijlocul busolei: camera live sau harta */
   center: 'camera' | 'trail'
-  /** culorile hărții; auto = zi / noapte după soare, iar noaptea după tema aplicației */
+  /** aspectul ecranului principal, src/lib/offroadTheme.ts */
+  theme: OffroadThemeId
+  /** culorile hărții; auto = zi / noapte după soare; cu tema Nocturn, mereu neagră */
   mapTheme: 'auto' | 'day' | 'night' | 'hud'
   /** harta mare: înclinată, cu relief; false = văzută de sus */
   map3d: boolean
@@ -849,7 +852,7 @@ export const defaultSettings = (): AppSettings => ({
     horizon: 'auto',
   },
   nav: { voice: true, sights: true },
-  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
+  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'graphite', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
   devOverlay: true,
   obd: {
     enabled: false,

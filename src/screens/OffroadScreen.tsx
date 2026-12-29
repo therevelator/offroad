@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type ComponentProps, type ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentProps, type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import Svg, { Path } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraOffDash, useOffView } from '../components/CameraOff'
 import { HorizonLevel } from '../components/hud/HorizonLevel'
 import { EngineAlert } from '../components/obd/EngineAlert'
 import { OffroadOptions } from '../components/offroad/OffroadSettings'
+import { Backdrop, HazardRule } from '../components/offroad/Backdrop'
+import { bodyFont, capsOf, CardDecor, cardOf, numFont, roundOf, themed, useOffroadTheme } from '../components/offroad/theme'
 import { Compass, HOLE } from '../components/offroad/Compass'
 import { NavSheet } from '../components/nav/NavSheet'
 import { PeakIcon } from '../components/nav/Sights'
@@ -123,6 +124,8 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const win = useWindowDimensions()
   const s = useSettings()
   const o = s.offroad
+  const c = useOffroadTheme()
+  const st = useSt()
   const free = o.phoneIn === 'free'
   const tiltOn = offroadTilt(o)
   // datele mașinii vin prin Bluetooth, deci sunt bune oriunde ar sta telefonul
@@ -322,23 +325,25 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const still = trail && !g ? restingSince() : null
   const banner: { text: string; color: string; onPress?: () => void; quiet?: boolean; stop?: boolean } | null =
     tiltAlert && tilt?.level === 2
-      ? { text: tr('PERICOL DE RĂSTURNARE'), color: colors.red, onPress: calm, quiet: true }
+      ? { text: tr('PERICOL DE RĂSTURNARE'), color: c.bad, onPress: calm, quiet: true }
       : tilt?.moved
-        ? { text: tr('Telefonul stă altfel decât când ai pus înclinometrul la zero. Pune-l la zero și așa, pe loc drept.'), color: colors.orange, onPress: zero }
+        ? { text: tr('Telefonul stă altfel decât când ai pus înclinometrul la zero. Pune-l la zero și așa, pe loc drept.'), color: c.warn, onPress: zero }
         : tiltAlert && tilt?.level === 1
-          ? { text: tr('Atenție la înclinare'), color: colors.orange }
+          ? { text: tr('Atenție la înclinare'), color: c.warn }
           : fresh && four
-            ? { text: fourText(four), color: colors.orange }
+            ? { text: fourText(four), color: c.warn }
           : !fresh
-            ? { text: tr('Fără semnal GPS: traseul și întoarcerea așteaptă'), color: colors.orange }
+            ? { text: tr('Fără semnal GPS: traseul și întoarcerea așteaptă'), color: c.warn }
             : tiltOn && !o.zero && tiltAlert
-              ? { text: tr('Pune înclinometrul la zero pe loc drept, ca să pornească avertizarea de răsturnare.'), color: colors.orange, onPress: zero }
+              ? { text: tr('Pune înclinometrul la zero pe loc drept, ca să pornească avertizarea de răsturnare.'), color: c.warn, onPress: zero }
               : still != null && now - still > CAMP_MS
-                ? { text: tr('Stai de {0} min. Dacă rămâi aici, apasă Stop: te poți întoarce pe traseu oricând, din orice loc.', { 0: Math.round((now - still) / 60_000) }), color: '#37d5ff', onPress: askFinish, stop: true }
+                ? { text: tr('Stai de {0} min. Dacă rămâi aici, apasă Stop: te poți întoarce pe traseu oricând, din orice loc.', { 0: Math.round((now - still) / 60_000) }), color: c.way, onPress: askFinish, stop: true }
                 : null
 
   /** același mesaj, peste harta mare și peste imaginea pe tot ecranul */
   const loud = tiltAlert && tilt?.level === 2
+  /** portocaliul temelor nu se desparte de roșul mesajului: butonul ia culoarea cardurilor */
+  const calmBtn = loud && c.id !== 'graphite'
   const danger = banner && (banner.quiet || !banner.onPress) ? { text: banner.text, color: banner.color, strong: loud } : null
   const way = { back: g ? { guidance: fresh ? g.guidance : null, total: g.guide.total } : null, onStart: () => goBack(), onStop: stopBacktrack, onNav: () => setSheet('nav') }
 
@@ -401,12 +406,12 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
             onPress={() => (camOff ? setDash(true) : setCenter(o.center === 'camera' ? 'trail' : 'camera'))}
             style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}
           >
-            <Ionicons name={camOff ? 'speedometer-outline' : o.center === 'camera' ? 'map-outline' : 'videocam-outline'} size={20} color={colors.text} />
+            <Ionicons name={camOff ? 'speedometer-outline' : o.center === 'camera' ? 'map-outline' : 'videocam-outline'} size={20} color={c.text} />
           </Pressable>
           {/* în landscape cercul e prea aproape de colț: stă în rândul de jos */}
           {!low && (
             <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={tr('Navigație')} onPress={() => setSheet('nav')} style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}>
-              <Ionicons name="search" size={20} color="#37d5ff" />
+              <Ionicons name="search" size={20} color={c.way} />
             </Pressable>
           )}
         </View>
@@ -414,11 +419,11 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           {/* în landscape cercul e prea aproape de colț: butonul e pe camera mare */}
           {lensOn && !low && (
             <Pressable hitSlop={4} accessibilityRole="button" accessibilityLabel={tr('Vârfuri pe imaginea camerei')} onPress={showSights} style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}>
-              <PeakIcon size={22} color="#37d5ff" />
+              <PeakIcon size={22} color={c.way} />
             </Pressable>
           )}
           <Pressable hitSlop={8} accessibilityRole="button" accessibilityLabel={lensOn ? tr('Camera pe tot ecranul') : tr('Harta pe tot ecranul')} onPress={() => (lensOn ? setFull(true) : showMap())} style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}>
-            <Ionicons name="expand" size={20} color={colors.text} />
+            <Ionicons name="expand" size={20} color={c.text} />
           </Pressable>
         </View>
         <View style={st.cornerBR}>
@@ -431,7 +436,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           )}
         </View>
       </View>
-      {headingFrom && !low && <Text style={st.muted}>{headingFrom}</Text>}
+      {headingFrom && !low && <Text style={st.onBg}>{headingFrom}</Text>}
       {!low && <LensControls />}
     </View>
   )
@@ -442,33 +447,34 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const notices = (
     <>
       {noMap && (
-        <Pressable onPress={() => (source ? setMapBroken(false) : setSheet('maps'))} style={[st.banner, { borderColor: colors.orange }]}>
-          <Text style={[st.bannerText, { color: colors.orange }]}>{noMap}</Text>
+        <Pressable onPress={() => (source ? setMapBroken(false) : setSheet('maps'))} style={[st.banner, { borderColor: c.warn }]}>
+          <Text style={[st.bannerText, { color: c.warn }]}>{noMap}</Text>
           <View style={st.bannerBtn}>
-            <Ionicons name={source ? 'refresh' : 'download-outline'} size={18} color="#202328" />
+            <Ionicons name={source ? 'refresh' : 'download-outline'} size={18} color={c.onWarn} />
             <Text style={st.bannerBtnText}>{source ? tr('Încearcă din nou') : tr('Descarcă harta')}</Text>
           </View>
         </Pressable>
       )}
       {banner && (
-        <View style={[st.banner, { borderColor: banner.color }, loud && { backgroundColor: colors.red }]}>
-          <Text style={[st.bannerText, { color: loud ? '#fff' : banner.color }]}>{banner.text}</Text>
+        <View style={[st.banner, { borderColor: banner.color }, loud && { backgroundColor: c.bad }]}>
+          <Text style={[st.bannerText, { color: loud ? c.onBad : banner.color }]}>{banner.text}</Text>
           {banner.onPress && (
-            <Pressable hitSlop={8} accessibilityRole="button" onPress={banner.onPress} style={({ pressed }) => [st.bannerBtn, pressed && { opacity: 0.6 }]}>
-              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : o.tiltSound ? 'volume-mute' : 'eye-off-outline'} size={18} color="#202328" />
-              <Text style={st.bannerBtnText}>{banner.stop ? tr('Stop') : !banner.quiet ? tr('Pune la zero') : o.tiltSound ? tr('Oprește sunetul') : tr('Oprește ecranul roșu')}</Text>
+            <Pressable hitSlop={8} accessibilityRole="button" onPress={banner.onPress} style={({ pressed }) => [st.bannerBtn, calmBtn && { backgroundColor: c.card }, pressed && { opacity: 0.6 }]}>
+              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : o.tiltSound ? 'volume-mute' : 'eye-off-outline'} size={18} color={calmBtn ? c.text : c.onWarn} />
+              <Text style={[st.bannerBtnText, calmBtn && { color: c.text }]}>{banner.stop ? tr('Stop') : !banner.quiet ? tr('Pune la zero') : o.tiltSound ? tr('Oprește sunetul') : tr('Oprește ecranul roșu')}</Text>
             </Pressable>
           )}
         </View>
       )}
       {g && (
         <View style={st.guide}>
-          <Ionicons name={wayBackwards() ? 'return-up-back' : 'navigate'} size={26} color="#37d5ff" />
+          <CardDecor />
+          <Ionicons name={wayBackwards() ? 'return-up-back' : 'navigate'} size={26} color={c.way} />
           <View style={{ flex: 1 }}>
             <Text style={st.guideBig}>
               {fmtDist(wayLeft())} <Text style={st.muted}>{wayGoal()}</Text>
             </Text>
-            <Text style={[st.muted, g.guidance?.offRoute && { color: colors.orange }]}>
+            <Text style={[st.muted, g.guidance?.offRoute && { color: c.warn }]}>
               {fresh ? wayText(hdg) : tr('aștept semnalul GPS')}
             </Text>
           </View>
@@ -541,32 +547,35 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
 
   const actions = (
     <View style={st.row}>
-      <Btn icon="warning" text={tr('Obstacol')} color="#ffd23f" big={!low} onPress={() => setSheet('mark')} />
-      {low && <Btn icon="search" text={tr('Navigație')} color="#37d5ff" onPress={() => setSheet('nav')} />}
-      <Btn icon="return-up-back" text={g ? tr('Oprește') : tr('Întoarcere')} color="#37d5ff" big={!low} onPress={() => (g ? stopBacktrack() : goBack())} />
-      <Btn icon={trail ? 'stop' : 'play'} text={trail ? tr('Stop') : tr('Traseu')} color={trail ? colors.red : colors.green} big={!low} onPress={() => (trail ? askFinish() : startTrail())} />
+      <Btn icon="warning" text={tr('Obstacol')} color={c.hazard} big={!low} onPress={() => setSheet('mark')} />
+      {low && <Btn icon="search" text={tr('Navigație')} color={c.way} onPress={() => setSheet('nav')} />}
+      <Btn icon="return-up-back" text={g ? tr('Oprește') : tr('Întoarcere')} color={c.way} big={!low} onPress={() => (g ? stopBacktrack() : goBack())} />
+      <Btn icon={trail ? 'stop' : 'play'} text={trail ? tr('Stop') : tr('Traseu')} color={trail ? c.bad : c.ok} big={!low} onPress={() => (trail ? askFinish() : startTrail())} />
       <Btn icon="options" text={tr('Setări')} big={!low} onPress={() => setSheet('config')} />
     </View>
   )
 
   return (
     <View ref={root} collapsable={false} style={[st.fill, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }, lens && { backgroundColor: 'transparent' }]}>
-      {lens && !camFull && <Mask w={win.width} h={win.height} lens={lens} />}
+      {!camFull && <Backdrop theme={c.id} w={win.width} h={win.height} lens={hole} open={lensOn} />}
       {!camFull && (
         <>
+      {/* bara de sus acoperă și marginile de lângă decupaj */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, height: insets.top + 48, backgroundColor: c.header }} />
       <View style={st.head}>
         <Pressable hitSlop={14} onPress={onOpenSettings} style={st.exit} accessibilityRole="button" accessibilityLabel={tr('Meniu')}>
-          <Ionicons name="menu" size={24} color={colors.text} />
-          <Text style={st.btnText}>{tr('Meniu')}</Text>
+          <Ionicons name="menu" size={24} color={c.onHead} />
+          <Text style={[st.btnText, { color: c.onHead }]}>{tr('Meniu')}</Text>
         </Pressable>
         <Text style={st.title}>{APP_NAME}</Text>
         {trail && (
           <View style={st.rec}>
             <View style={st.recDot} />
-            <Text style={st.muted}>{tr('traseu')}</Text>
+            <Text style={[st.muted, { color: c.onHead }]}>{tr('traseu')}</Text>
           </View>
         )}
       </View>
+      {c.rule === 'hazard' ? <View style={{ marginLeft: -insets.left, marginRight: -insets.right }}><HazardRule width={win.width} /></View> : c.rule !== c.header && <View style={{ height: 2, backgroundColor: c.rule, marginLeft: -insets.left, marginRight: -insets.right }} />}
       {portrait ? (
         <>
           {/* busola nu se derulează: camera trebuie să rămână sub ea */}
@@ -591,7 +600,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           <View style={{ width: dial, justifyContent: 'center' }}>{compass}</View>
           {low && (
             <View style={{ justifyContent: 'center' }}>
-              <LensControls column />
+              <LensControls column tight={h < 376} />
             </View>
           )}
           <View style={{ flex: 1 }}>
@@ -666,22 +675,22 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
 
       {sheet === 'mark' && (
         <Sheet title={tr('Ce obstacol e aici?')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
-          <View style={st.kinds}>
+          <View style={sh.kinds}>
             {OBSTACLES.map((x) => (
               <Pressable
                 key={x.kind}
-                style={({ pressed }) => [st.kind, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [sh.kind, pressed && { opacity: 0.6 }]}
                 onPress={() => {
                   markObstacle(x.kind)
                   setSheet(null)
                 }}
               >
                 <Ionicons name={x.icon as Icon} size={34} color={x.color} />
-                <Text style={st.kindText}>{tr(x.label)}</Text>
+                <Text style={sh.kindText}>{tr(x.label)}</Text>
               </Pressable>
             ))}
           </View>
-          <Text style={st.muted}>{tr('Se salvează locul în care e mașina acum. Data viitoare ești anunțat când te apropii de el.')}</Text>
+          <Text style={sh.muted}>{tr('Se salvează locul în care e mașina acum. Data viitoare ești anunțat când te apropii de el.')}</Text>
         </Sheet>
       )}
 
@@ -713,18 +722,18 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
 
       {sheet === 'places' && (
         <Sheet title={tr('Cort și mașină')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
-          <Text style={st.muted}>{tr('Salvează locul în care e telefonul acum. Te duce înapoi pe drumurile tale; dacă niciunul nu ajunge acolo, caută pe hartă sau arată direcția.')}</Text>
-          <View style={st.row}>
+          <Text style={sh.muted}>{tr('Salvează locul în care e telefonul acum. Te duce înapoi pe drumurile tale; dacă niciunul nu ajunge acolo, caută pe hartă sau arată direcția.')}</Text>
+          <View style={sh.row}>
             {PLACES.map((x) => (
               <Btn key={x.kind} icon={x.icon as Icon} color={x.color} text={x.kind === 'tent' ? tr('Aici e cortul') : tr('Aici e mașina')} onPress={() => markPlace(x.kind)} />
             ))}
           </View>
           {places.map((x) => (
-            <View key={x.id} style={st.item}>
+            <View key={x.id} style={sh.item}>
               <Ionicons name={placeInfo(x.kind).icon as Icon} size={24} color={placeInfo(x.kind).color} />
               <View style={{ flex: 1 }}>
-                <Text style={st.itemTitle}>{tr(placeInfo(x.kind).label)}</Text>
-                <Text style={st.muted}>
+                <Text style={sh.itemTitle}>{tr(placeInfo(x.kind).label)}</Text>
+                <Text style={sh.muted}>
                   {pos ? `${fmtDist(distM(pos, x))} · ` : ''}
                   {when(x.t)}
                 </Text>
@@ -738,7 +747,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
 
       {sheet === 'sights' && (
         <Sheet title={tr('Vârfuri și repere')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
-          <Text style={st.muted}>{!navSupported() ? tr('Versiunea asta a aplicației nu poate arăta vârfurile.') : navFile ? tr('Fișierul e pe telefon. Numele apar în direcția lor, peste imaginea camerei și la orizontul hărții 3D.') : tr('Numele și înălțimile vârfurilor stau în fișierul de navigație, separat de harta României. După descărcare merg și fără semnal.')}</Text>
+          <Text style={sh.muted}>{!navSupported() ? tr('Versiunea asta a aplicației nu poate arăta vârfurile.') : navFile ? tr('Fișierul e pe telefon. Numele apar în direcția lor, peste imaginea camerei și la orizontul hărții 3D.') : tr('Numele și înălțimile vârfurilor stau în fișierul de navigație, separat de harta României. După descărcare merg și fără semnal.')}</Text>
           {navSupported() && <NavDownload />}
           {navFile && <ToggleRow label={tr('Vârfuri peste imaginea camerei și pe harta 3D')} value={s.nav.sights} onChange={(sights) => updateSettings((x) => ({ ...x, nav: { ...x.nav, sights } }))} />}
           {navFile && !camFull && !map && lensOn && (
@@ -768,16 +777,16 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
 
       {sheet === 'obstacles' && (
         <Sheet title={tr('Obstacole')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
-          {!obstacles.length && <Text style={st.muted}>{tr('Niciun obstacol marcat. Apasă Obstacol când ești lângă unul.')}</Text>}
+          {!obstacles.length && <Text style={sh.muted}>{tr('Niciun obstacol marcat. Apasă Obstacol când ești lângă unul.')}</Text>}
           {[...obstacles]
             .map((x) => ({ x, d: pos ? distM(pos, x) : null }))
             .sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
             .map(({ x, d }) => (
-              <View key={x.id} style={st.item}>
+              <View key={x.id} style={sh.item}>
                 <Ionicons name={obstacleInfo(x.kind).icon as Icon} size={24} color={obstacleInfo(x.kind).color} />
                 <View style={{ flex: 1 }}>
-                  <Text style={st.itemTitle}>{tr(obstacleInfo(x.kind).label)}</Text>
-                  <Text style={st.muted}>
+                  <Text style={sh.itemTitle}>{tr(obstacleInfo(x.kind).label)}</Text>
+                  <Text style={sh.muted}>
                     {d != null ? `${fmtDist(d)} · ` : ''}
                     {new Date(x.t).toLocaleDateString(locale())}
                   </Text>
@@ -791,10 +800,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
       {sheet === 'trails' && (
         <Sheet title={tr('Trasee')} onClose={() => setSheet(null)} portrait={portrait} bottom={insets.bottom}>
           {trail && (
-            <View style={st.item}>
+            <View style={sh.item}>
               <View style={{ flex: 1 }}>
-                <Text style={st.itemTitle}>{tr('Traseul de acum')}</Text>
-                <Text style={st.muted}>{fmtDist(trail.meter.meters)}</Text>
+                <Text style={sh.itemTitle}>{tr('Traseul de acum')}</Text>
+                <Text style={sh.muted}>{fmtDist(trail.meter.meters)}</Text>
               </View>
               <Small icon="share-outline" text="GPX" onPress={() => void shareTrail(trail.pts)} />
             </View>
@@ -843,7 +852,7 @@ function BackChoice({ pos, now, onNow, onPick, onAll }: { onAll: () => void; pos
   return (
     <View style={{ gap: 4 }}>
       {now != null && <BackRow title={tr('Traseul de acum')} text={fmtDist(now)} onPress={onNow} />}
-      {!list && <Text style={st.muted}>{tr('Caut traseele din apropiere…')}</Text>}
+      {!list && <Text style={sh.muted}>{tr('Caut traseele din apropiere…')}</Text>}
       {list?.slice(0, 15).map(({ info, d }) => (
         <BackRow
           key={info.start}
@@ -854,37 +863,26 @@ function BackChoice({ pos, now, onNow, onPick, onAll }: { onAll: () => void; pos
         />
       ))}
       {list && savedTrails().length > 15 && <BackRow title={tr('Toate traseele')} text={String(savedTrails().length)} onPress={onAll} />}
-      {!ready && <Text style={st.muted}>{tr('Fără semnal GPS încă: traseele sunt după dată, nu după distanță.')}</Text>}
+      {!ready && <Text style={sh.muted}>{tr('Fără semnal GPS încă: traseele sunt după dată, nu după distanță.')}</Text>}
     </View>
   )
 }
 
 function BackRow({ title, text, near, onPress }: { title: string; text: string; near?: boolean; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [st.item, { minHeight: 56 }, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [sh.item, { minHeight: 56 }, pressed && { opacity: 0.6 }]}>
       <Ionicons name="return-up-back" size={24} color={near ? '#37d5ff' : colors.muted} />
       <View style={{ flex: 1 }}>
-        <Text style={st.itemTitle}>{title}</Text>
-        <Text style={[st.muted, near && { color: '#37d5ff' }]}>{text}</Text>
+        <Text style={sh.itemTitle}>{title}</Text>
+        <Text style={[sh.muted, near && { color: '#37d5ff' }]}>{text}</Text>
       </View>
     </Pressable>
   )
 }
 
-/** fundalul ecranului, cu o gaură rotundă în locul imaginii */
-const Mask = memo(function Mask({ w, h, lens }: { w: number; h: number; lens: LensRect }) {
-  // cu un pixel mai mică decât cercul busolei, ca marginea să fie acoperită de inel
-  const r = lens.size / 2 - 1
-  const cy = lens.y + lens.size / 2
-  const x = lens.x + lens.size / 2 - r
-  return (
-    <Svg pointerEvents="none" width={w} height={h} style={StyleSheet.absoluteFill}>
-      <Path fillRule="evenodd" fill={colors.bg} d={`M0,0H${w}V${h}H0ZM${x},${cy}a${r},${r} 0 1 0 ${2 * r},0a${r},${r} 0 1 0 ${-2 * r},0Z`} />
-    </Svg>
-  )
-})
-
-function Btn({ icon, text, onPress, color = colors.text, big, on }: { icon: Icon; text: string; onPress: () => void; color?: string; big?: boolean; /** comutator: verde cât e activ */ on?: boolean }) {
+function Btn({ icon, text, onPress, color, big, on }: { icon: Icon; text: string; onPress: () => void; color?: string; big?: boolean; /** comutator: verde cât e activ */ on?: boolean }) {
+  const c = useOffroadTheme()
+  const st = useSt()
   return (
     <Pressable
       onPress={onPress}
@@ -892,9 +890,10 @@ function Btn({ icon, text, onPress, color = colors.text, big, on }: { icon: Icon
       accessibilityState={on == null ? undefined : { checked: on }}
       style={({ pressed }) => [st.btn, big && st.btnBig, on && st.btnOn, pressed && { opacity: 0.6 }]}
     >
-      <Ionicons name={icon} size={big ? 26 : 20} color={on ? '#10140f' : color} />
+      {!on && <CardDecor />}
+      <Ionicons name={icon} size={big ? 26 : 20} color={on ? c.onOk : (color ?? c.text)} />
       {/* un singur cuvânt nu se rupe pe două rânduri: se micșorează */}
-      <Text style={[st.btnText, big && { fontSize: 13 }, on && { color: '#10140f' }]} numberOfLines={text.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
+      <Text style={[st.btnText, big && { fontSize: 13 }, on && { color: c.onOk }]} numberOfLines={text.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}>
         {text}
       </Text>
     </Pressable>
@@ -903,9 +902,9 @@ function Btn({ icon, text, onPress, color = colors.text, big, on }: { icon: Icon
 
 function Small({ icon, text, onPress }: { icon: Icon; text: string; onPress: () => void }) {
   return (
-    <Pressable hitSlop={4} onPress={onPress} style={({ pressed }) => [st.small, pressed && { opacity: 0.6 }]}>
+    <Pressable hitSlop={4} onPress={onPress} style={({ pressed }) => [sh.small, pressed && { opacity: 0.6 }]}>
       <Ionicons name={icon} size={20} color={colors.text} />
-      <Text style={st.smallText}>{text}</Text>
+      <Text style={sh.smallText}>{text}</Text>
     </Pressable>
   )
 }
@@ -928,42 +927,10 @@ function Del({ title, onYes }: { title: string; onYes: () => void }) {
   )
 }
 
-const st = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.bg },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 48, backgroundColor: colors.header },
-  exit: { flexDirection: 'row', alignItems: 'center', minHeight: 40, paddingRight: 6 },
-  title: { color: colors.text, fontSize: 19, fontWeight: '700' },
-  rec: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#ff9f1c' },
-  scroll: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  body: { padding: 10, paddingBottom: 16, gap: 12 },
-  top: { flexDirection: 'row', gap: 16, padding: 10 },
-  wide: { flex: 1, flexDirection: 'row', gap: 12, paddingHorizontal: 6 },
-  middle: { position: 'absolute', overflow: 'hidden' },
-  cornerTL: { position: 'absolute', left: 0, top: 0 },
-  cornerTR: { position: 'absolute', right: 0, top: 0, gap: 10 },
-  cornerBL: { position: 'absolute', left: 0, bottom: 0, gap: 10 },
-  cornerBR: { position: 'absolute', right: 0, bottom: 0 },
-  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  scale: { height: 36, borderRadius: 18, paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  scaleText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  wind: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  hdg: { color: colors.text, fontSize: 27, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'] },
+/** foile de peste ecran, în culorile neutre ale meniurilor */
+const sh = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 12, fontWeight: '500' },
-  banner: { borderWidth: 1.5, borderRadius: 10, padding: 10 },
-  bannerText: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  bannerBtn: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: 8, backgroundColor: colors.orange, paddingHorizontal: 16, paddingVertical: 9 },
-  bannerBtnText: { color: '#202328', fontSize: 14, fontWeight: '800' },
-  guide: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 12, padding: 12 },
-  guideBig: { color: colors.text, fontSize: 24, fontWeight: '800' },
-  guideStop: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, backgroundColor: colors.chip },
-  gauges: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
   row: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, paddingVertical: 8, paddingHorizontal: 4 },
-  btnOn: { backgroundColor: colors.green, borderColor: colors.green },
-  btnBig: { minHeight: 64, paddingVertical: 8, backgroundColor: colors.chip },
-  btnText: { color: colors.text, fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  foot: { paddingHorizontal: 10, paddingTop: 10, backgroundColor: colors.header },
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kind: { flexGrow: 1, flexBasis: '30%', minHeight: 92, borderRadius: 12, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 6 },
   kindText: { color: colors.text, fontSize: 14, fontWeight: '700', textAlign: 'center' },
@@ -972,3 +939,44 @@ const st = StyleSheet.create({
   small: { alignItems: 'center', minWidth: 40 },
   smallText: { color: colors.muted, fontSize: 10, marginTop: 2 },
 })
+
+const useSt = themed((c) =>
+  StyleSheet.create({
+    fill: { flex: 1, backgroundColor: c.bg[1] },
+    head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, height: 48, backgroundColor: c.header },
+    exit: { flexDirection: 'row', alignItems: 'center', minHeight: 40, paddingRight: 6 },
+    title: { flexShrink: 1, color: c.onHead, fontSize: 19, fontWeight: '700', ...numFont(c), ...capsOf(c) },
+    rec: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    recDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: c.trail },
+    scroll: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border },
+    body: { padding: 10, paddingBottom: 16, gap: 12 },
+    top: { flexDirection: 'row', gap: 16, padding: 10 },
+    wide: { flex: 1, flexDirection: 'row', gap: 12, paddingHorizontal: 6 },
+    middle: { position: 'absolute', overflow: 'hidden' },
+    cornerTL: { position: 'absolute', left: 0, top: 0 },
+    cornerTR: { position: 'absolute', right: 0, top: 0, gap: 10 },
+    cornerBL: { position: 'absolute', left: 0, bottom: 0, gap: 10 },
+    cornerBR: { position: 'absolute', right: 0, bottom: 0 },
+    round: { width: 40, height: 40, borderRadius: roundOf(c, 40), alignItems: 'center', justifyContent: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+    scale: { height: 36, borderRadius: roundOf(c, 36), paddingHorizontal: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+    scaleText: { color: c.text, fontSize: 13, fontWeight: '700', ...numFont(c) },
+    wind: { color: c.onBgMuted, fontSize: 13, fontWeight: '700', ...bodyFont(c) },
+    hdg: { color: c.onBg, fontSize: 27, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    muted: { color: c.muted, fontSize: 12, fontWeight: '500', ...bodyFont(c) },
+    onBg: { color: c.onBgMuted, fontSize: 12, fontWeight: '500', ...bodyFont(c) },
+    banner: { ...(c.id !== 'graphite' && { backgroundColor: c.card }), borderWidth: 1.5, borderRadius: Math.min(14, c.radius), padding: 10 },
+    bannerText: { ...bodyFont(c), fontSize: 14, fontWeight: '700', textAlign: 'center' },
+    bannerBtn: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: Math.min(8, c.radius), backgroundColor: c.warn, paddingHorizontal: 16, paddingVertical: 9 },
+    bannerBtnText: { color: c.onWarn, fontSize: 14, fontWeight: '800' },
+    guide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...cardOf(c), padding: 12 },
+    guideBig: { color: c.text, fontSize: 24, fontWeight: '800', ...numFont(c) },
+    guideStop: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: Math.min(8, c.radius), backgroundColor: c.chip, ...(c.id !== 'graphite' && { borderWidth: 1, borderColor: c.border }) },
+    gauges: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
+    row: { flexDirection: 'row', gap: 8 },
+    btn: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 3, ...cardOf(c), borderRadius: Math.min(14, c.radius), borderWidth: 1, borderLeftWidth: 1, borderBottomWidth: c.edge?.side === 'bottom' ? 3 : 1, borderColor: c.border, paddingVertical: 8, paddingHorizontal: 4 },
+    btnOn: { backgroundColor: c.ok, borderColor: c.ok, borderBottomColor: c.ok },
+    btnBig: { minHeight: 64, paddingVertical: 8, backgroundColor: c.chip },
+    btnText: { color: c.text, fontSize: 12, fontWeight: '700', textAlign: 'center', ...bodyFont(c) },
+    foot: { paddingHorizontal: 10, paddingTop: 10, backgroundColor: c.header },
+  }),
+)

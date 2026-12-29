@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. No automatic screen rotation (build 3).
+**Last updated:** 2026-12-29. Seven themes for the main screen.
 
 ## Separation: DashCam / Overland
 
@@ -14,7 +14,7 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 | Moment of the split | [`ea17877`](https://github.com/therevelator/dashcam/commit/ea17877), the last version with both, 07:49 UTC | [`70fab52`](https://github.com/therevelator/offroad/commit/70fab52), the first commit, 12:38 UTC, made from `ea17877` |
 | After it | Offroad removed in [`fa39e68`](https://github.com/therevelator/dashcam/commit/fa39e68), first build without it: 159 | builds and versions counted from 1 |
 | What it has | camera, impact and saved clips, Parking, speed limits and signs, trips with reports, driver score, themes, 2D / 3D map in the theme, navigation, OBD-II, Telegram, Live | tracks with GPX, way back, large compass, inclinometer, obstacles, peaks, your car, contour map, navigation, camera that records the track, OBD-II, Telegram, Live |
-| What it does not have | tracks, way back, inclinometer, obstacles, peaks, your car | Parking, signs, speed limits, trips by road, driver score, themes |
+| What it does not have | tracks, way back, inclinometer, obstacles, peaks, your car | Parking, signs, speed limits, trips by road, driver score |
 
 - **Before the split the history is shared**, and it is kept only in `therevelator/dashcam`: Overland starts with a single commit. For why something in Overland is the way it is, look there, up to `ea17877`.
 - **Copy of everything at that moment:** [`backup/dashcam-2026-12-29-ea17877.zip`](https://github.com/therevelator/dashcam/tree/main/backup), committed at 12:19 UTC. Do not delete it.
@@ -60,6 +60,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Current state
 
+- Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `graphite` = the look before themes. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
 - Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
@@ -80,6 +81,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | themes | Graphite (the old look), Expedition, Canyon, Topo, Rally, Polar, Night watch; chosen in *Settings → Screen* and in the main screen's *Settings* |
 | 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |

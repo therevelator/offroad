@@ -1,4 +1,4 @@
-"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|tls> app.apk out"""
+"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|themes|tls> app.apk out"""
 import json, math, os, re, subprocess, sys, time
 from driver import App, FILES, PKG, adb, part, sh
 
@@ -339,6 +339,25 @@ def old_roots(a):
     first_run(a)
 
 
+THEMES = {'expedition': 'Expediție', 'canyon': 'Canion', 'topo': 'Topo', 'rally': 'Raliu', 'polar': 'Polar', 'nightwatch': 'Nocturn', 'graphite': 'Grafit'}
+
+
+def themes(a):
+    """fiecare temă aleasă de om din Setări: portret și landscape, cu traseu pornit, apoi ținută minte după repornire"""
+    track(a); a.gps.kmh = 12; time.sleep(15)
+    for id, name in THEMES.items():
+        a.tap('^Setări$'); time.sleep(1); a.scroll_to(rf'^{name}\. ')
+        if id == 'expedition': a.shot('alegerea-temei')
+        a.tap(rf'^{name}\. ', 2); a.check(a.settings()['offroad'].get('theme') == id, f'tema {name} e aleasă')
+        a.back(); time.sleep(2); a.check(bool(a.find('^Stop$')), f'{name}: ecranul principal, cu traseul pornit'); a.shot(f'{id}-portret')
+        a.land(True); time.sleep(3); a.shot(f'{id}-landscape')
+        w, h = a.d.window_size(); n = a.find('^Setări$'); a.check(bool(n) and n['b'][2] <= w and n['b'][3] <= h, f'{name}: butoanele încap în landscape')
+        a.land(False); time.sleep(2)
+        if id in ('topo', 'nightwatch'): a.tap('^Camera pe tot ecranul$'); time.sleep(3); a.shot(f'{id}-camera-mare'); a.back(); time.sleep(2)
+    a.tap('^Setări$'); time.sleep(1); a.scroll_to(r'^Topo\. '); a.tap(r'^Topo\. ', 2); a.stop(); a.start(); time.sleep(8)
+    a.check(a.settings()['offroad'].get('theme') == 'topo', 'tema se păstrează după repornire'); a.shot('topo-repornit')
+
+
 def old_tls(a):
     seen = sh(f'ls /proc/{a.pid()}/root/system/etc/security/cacerts | wc -l').strip(); a.say('rădăcini văzute de aplicație', seen)
     a.check(seen == str(len(os.listdir('/tmp/a7roots'))), 'aplicația vede doar rădăcinile din Android 7.0')
@@ -357,6 +376,7 @@ SUITES = {
     'nav': [first_run, navigate],
     'sights': [first_run, sights],
     'slope': [first_run, slope],
+    'themes': [first_run, themes],
     'tls': [old_roots, old_tls],
 }
 if __name__ == '__main__':

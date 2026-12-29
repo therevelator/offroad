@@ -4,9 +4,8 @@ import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Rect, Stop 
 import { inks, paints, rearView, sideView } from '../../lib/carArt'
 import { carById, carHex, shade } from '../../lib/offroadCar'
 import { CAUTION, tiltLevel } from '../../lib/offroadCore'
-import { colors } from '../ui'
+import { bodyFont, capsOf, CardDecor, cardOf, numFont, themed, useOffroadTheme } from './theme'
 
-const TONE = [colors.green, colors.orange, colors.red]
 /** cât arată arcul în fiecare parte */
 const SPAN = 50
 
@@ -86,9 +85,12 @@ export const Inclinometer = memo(function Inclinometer({
   car: string | null
   color: string
 }) {
+  const c = useOffroadTheme()
+  const st = useSt()
+  const TONE = [c.ok, c.warn, c.bad]
   const known = carById(car)
   const paint = known ? color : 'silver'
-  const tone = deg == null ? colors.muted : TONE[tiltLevel(deg, limit)]
+  const tone = deg == null ? c.muted : TONE[tiltLevel(deg, limit)]
   // din spate, dreapta în jos = în sensul acelor de ceas; din lateral, botul (dreapta) sus = invers
   const turn = deg == null ? 0 : kind === 'roll' ? deg : -deg
   const lim = Math.min(SPAN, limit)
@@ -97,9 +99,10 @@ export const Inclinometer = memo(function Inclinometer({
     [lim * CAUTION, lim, TONE[1]],
     [lim, SPAN, TONE[2]],
   ]
-  const half = [...zones.map(([a, b, c]) => [a, b, c] as const), ...zones.map(([a, b, c]) => [-b, -a, c] as const)].filter(([a, b]) => b > a)
+  const half = [...zones.map(([a, b, k]) => [a, b, k] as const), ...zones.map(([a, b, k]) => [-b, -a, k] as const)].filter(([a, b]) => b > a)
   return (
-    <View style={[st.box, { width, borderColor: deg != null && tiltLevel(deg, limit) ? tone : colors.border }]}>
+    <View style={[st.box, { width, ...(deg != null && tiltLevel(deg, limit) > 0 && { borderColor: tone }) }]}>
+      <CardDecor />
       <View style={st.top}>
         <View style={{ flex: 1 }}>
           <Text style={st.label}>{label}</Text>
@@ -115,46 +118,48 @@ export const Inclinometer = memo(function Inclinometer({
             <Circle cx={100} cy={78} r={80} />
           </ClipPath>
           <CarPaint hex={carHex(paint)} />
-          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#1b2129" />
-            <Stop offset="1" stopColor="#3a4653" />
+          <LinearGradient id={`sky-${c.id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c.dial.sky[0]} />
+            <Stop offset="1" stopColor={c.dial.sky[1]} />
           </LinearGradient>
-          <LinearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#8a6238" />
-            <Stop offset="0.35" stopColor="#4d3822" />
-            <Stop offset="1" stopColor="#241b12" />
+          <LinearGradient id={`soil-${c.id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={c.dial.soil[0]} />
+            <Stop offset="0.35" stopColor={c.dial.soil[1]} />
+            <Stop offset="1" stopColor={c.dial.soil[2]} />
           </LinearGradient>
         </Defs>
         <G clipPath={`url(#${kind}Dial)`}>
-          <Rect x={18} y={-4} width={164} height={164} fill="url(#sky)" />
+          <Rect x={18} y={-4} width={164} height={164} fill={`url(#sky-${c.id})`} />
           {/* orizontul real, nemișcat */}
-          <Line x1={20} y1={78} x2={180} y2={78} stroke="#fff" strokeWidth={1} strokeDasharray="4 5" opacity={0.35} />
+          <Line x1={20} y1={78} x2={180} y2={78} stroke={c.dial.horizon} strokeWidth={1} strokeDasharray="4 5" opacity={0.35} />
           <G transform={`rotate(${turn.toFixed(1)} 100 78)`} opacity={deg == null ? 0.4 : 1}>
-            <Rect x={-40} y={GROUND} width={280} height={160} fill="url(#soil)" />
-            <Line x1={-40} y1={GROUND} x2={240} y2={GROUND} stroke="#b98a55" strokeWidth={1.6} />
+            <Rect x={-40} y={GROUND} width={280} height={160} fill={`url(#soil-${c.id})`} />
+            <Line x1={-40} y1={GROUND} x2={240} y2={GROUND} stroke={c.dial.ground} strokeWidth={1.6} />
             <CarDrawing id={known?.id ?? GENERAL} color={paint} view={kind === 'roll' ? 'rear' : 'side'} />
           </G>
         </G>
         {[0, 180].map((side) => (
           <G key={side} transform={`rotate(${side} 100 78)`}>
-            {half.map(([a, b, c]) => (
-              <Path key={`${a}`} d={arc(a, b, 88)} stroke={c} strokeWidth={6} fill="none" opacity={0.85} />
+            {half.map(([a, b, k]) => (
+              <Path key={`${a}`} d={arc(a, b, 88)} stroke={k} strokeWidth={c.dial.arcW} strokeDasharray={c.dial.dash} fill="none" opacity={0.85} />
             ))}
           </G>
         ))}
         {/* acul de pe arc: cât e înclinată */}
         <G transform={`rotate(${turn.toFixed(1)} 100 78)`} opacity={deg == null ? 0 : 1}>
-          <Path d="M5,78L20,70V86ZM195,78L180,70V86Z" fill={tone} stroke="#14161a" strokeWidth={1.5} strokeLinejoin="round" />
+          <Path d="M5,78L20,70V86ZM195,78L180,70V86Z" fill={tone} stroke={c.card} strokeWidth={1.5} strokeLinejoin="round" />
         </G>
       </Svg>
     </View>
   )
 })
 
-const st = StyleSheet.create({
-  box: { backgroundColor: colors.card, borderRadius: 14, borderWidth: 1.5, padding: 6, alignItems: 'center' },
-  top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 6 },
-  label: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  deg: { fontSize: 34, fontWeight: '800', lineHeight: 38, fontVariant: ['tabular-nums'] },
-  note: { color: colors.muted, fontSize: 12 },
-})
+const useSt = themed((c) =>
+  StyleSheet.create({
+    box: { ...cardOf(c), borderWidth: 1.5, borderColor: c.border, padding: 6, alignItems: 'center' },
+    top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', paddingHorizontal: 6 },
+    label: { color: c.text, fontSize: 13, fontWeight: '700', ...bodyFont(c), ...capsOf(c) },
+    deg: { fontSize: 34, fontWeight: '800', lineHeight: 38, fontVariant: ['tabular-nums'], ...numFont(c) },
+    note: { color: c.muted, fontSize: 12, ...bodyFont(c) },
+  }),
+)

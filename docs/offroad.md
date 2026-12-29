@@ -130,6 +130,24 @@ Limit = (share · grip − rolling) / (1 ± 0.2 · grip), with 60% of the weight
 
 Checks: `check_offroad.mts` (simulated drives with noise) and the `slope` emulator suite (simulated barometer, a real piece of the map in `tools/e2e/drum.pmtiles`).
 
+## Themes 🧪
+
+Chosen in *Settings → Screen* or from *Settings* on the main screen; each tile is drawn by the same code as the screen. They change the compass, inclinometers, cards, background, and the panels over the full-screen map and camera. Sheets and menus keep the neutral colours.
+
+| Theme | What it is |
+|---|---|
+| Graphite | the default, the look before themes |
+| Expedition | brass bezel, old paper, serif digits |
+| Canyon | dusk over red rock |
+| Topo | light, on contour lines, for strong sun |
+| Rally | black and yellow, condensed slanted digits |
+| Polar | ice and northern lights |
+| Night watch | amber on black; with automatic map colours the map stays black at any hour |
+
+- Data in `src/lib/offroadTheme.ts`; `tools/offroad/check_theme.mts` checks the contrast of every pair in CI. A new theme = an entry there and a dial in `Rose.tsx`.
+- Only fonts already on the phone, so nothing loads at start.
+- Backgrounds never cross the camera hole in the compass.
+
 ## Your car 🧪
 
 *Settings → Offroad → Your car*, or the car button or a tap on the gauges: pick the make, then the model (183 models of 35 makes, plus 8 general shapes), or search both. A model that isn't listed can be typed by hand and gets the closest shape (`offroad.vehicle.name`). Then colour and drive (front, rear, 4x4). The chosen car is drawn on both gauges, from the rear and from the side. It is a drawing, not a photo, with no brand logos. The outline comes from the model's dimensions (`src/lib/offroadCar.ts`); 55 models, mostly the ones seen off-road and the Dacias, also have their own traits in `LOOKS` (`src/lib/carArt.ts`): windscreen angle, hood, window line, lamps, wheel arches, roof rails. The other 128 use the general shape of their body type at their own dimensions, so two hatchbacks look much alike. To make a model look like itself, add its row to `LOOKS`. The chooser is `src/components/offroad/CarChoice.tsx`; `tools/offroad/check_car.mts` checks that every drawing fits.

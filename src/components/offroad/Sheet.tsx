@@ -3,8 +3,9 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { t as tr } from '../../i18n'
 import { colors } from '../ui'
+import { ThemeScope } from './theme'
 
-/** Foaia de jos a ecranului Offroad. Nu e Modal, ca să se rotească odată cu ecranul. */
+/** Foaia de jos a ecranului Offroad, mereu în culorile neutre ale meniurilor. Nu e Modal, ca să se rotească odată cu ecranul. */
 export function Sheet({ title, onClose, portrait, bottom, children }: { title: string; onClose: () => void; portrait: boolean; bottom: number; children: ReactNode }) {
   // foaia stă lipită de marginea de jos: cu tastatura deschisă urcă deasupra ei
   const [keys, setKeys] = useState(0)
@@ -13,6 +14,7 @@ export function Sheet({ title, onClose, portrait, bottom, children }: { title: s
     return () => subs.forEach((x) => x.remove())
   }, [])
   return (
+    <ThemeScope.Provider value="graphite">
     <View style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end', alignItems: 'center' }]}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.55)' }]} onPress={onClose} accessibilityLabel={tr('Închide')} />
       <View style={[st.sheet, { maxHeight: portrait && !keys ? '75%' : '92%', paddingBottom: Math.max(bottom, keys) + 12 }]}>
@@ -27,6 +29,7 @@ export function Sheet({ title, onClose, portrait, bottom, children }: { title: s
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>{children}</ScrollView>
       </View>
     </View>
+    </ThemeScope.Provider>
   )
 }
 

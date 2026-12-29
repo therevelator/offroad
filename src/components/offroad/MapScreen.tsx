@@ -13,6 +13,7 @@ import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang, windName } from '../../i18n'
 import { MapSights, type MapView3D, PeakIcon } from '../nav/Sights'
 import { ChoiceRow, colors } from '../ui'
+import { bodyFont, numFont, roundOf, themed, useOffroadTheme } from './theme'
 import { MapDock, type Way } from './HeadingTape'
 import { MapDownloads } from './MapDownloads'
 import { type MapObstacle, OffroadMap, type OffroadMapRef } from './OffroadMap'
@@ -70,6 +71,8 @@ export function MapScreen({
   onClose: () => void
 }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const insets = useSafeAreaInsets()
   /** telefon culcat: butoanele stau pe rând, ca să rămână loc de hartă */
   const low = useWindowDimensions().height < 500
@@ -150,7 +153,7 @@ export function MapScreen({
 
         {alert && (
           <View accessibilityRole="alert" style={[st.alert, { borderColor: alert.color }, alert.strong && { backgroundColor: alert.color }]}>
-            <Text style={[st.alertText, { color: alert.strong ? '#fff' : alert.color }]}>{alert.text}</Text>
+            <Text style={[st.alertText, { color: alert.strong ? c.onBad : alert.color }]}>{alert.text}</Text>
           </View>
         )}
 
@@ -166,11 +169,11 @@ export function MapScreen({
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ flex: 1, gap: 8, alignItems: 'flex-start', justifyContent: 'flex-end' }}>
             <View pointerEvents="box-none" style={{ gap: 8, flexDirection: low ? 'row' : 'column' }}>
-              {onMark && <Round icon="warning" color="#ffd23f" label={tr('Marchează un obstacol')} onPress={onMark} />}
+              {onMark && <Round icon="warning" color={c.hazard} label={tr('Marchează un obstacol')} onPress={onMark} />}
               {onCamera && <Round icon="videocam" label={tr('Arată camera')} onPress={onCamera} />}
               {showPeaks && map3d && (
                 <Round
-                  art={<PeakIcon size={28} color={peaksOn ? '#37d5ff' : colors.muted} />}
+                  art={<PeakIcon size={28} color={peaksOn ? c.way : c.muted} />}
                   label={peaksOn ? tr('Ascunde vârfurile') : tr('Arată vârfurile')}
                   onPress={() => {
                     updateSettings((x) => ({ ...x, nav: { ...x.nav, sights: !peaksOn } }))
@@ -208,7 +211,7 @@ export function MapScreen({
             ) : !pos && start ? (
               <Round icon="scan" label={tr('Tot traseul')} onPress={() => map.current?.fit(start)} />
             ) : (
-              <Round icon="locate" color="#4aa8ff" label={tr('Înapoi la mașină')} onPress={() => setFollow(true)} />
+              <Round icon="locate" color={c.way} label={tr('Înapoi la mașină')} onPress={() => setFollow(true)} />
             )}
           </View>
         </View>
@@ -266,21 +269,22 @@ function Legend({ theme }: { theme: MapTheme }) {
   return (
     <View style={{ gap: 8 }}>
       {rows.map((r) => (
-        <View key={r.text} style={st.legend}>
+        <View key={r.text} style={sh.legend}>
           <Svg width={72} height={26} style={{ backgroundColor: p.land, borderRadius: 6 }}>
             {r.under && <Path d="M6,13H66" stroke={p.roadCase} strokeWidth={11} />}
             {r.under && <Path d="M6,13H66" stroke={r.under} strokeWidth={8} />}
             <Path d="M6,13H66" stroke={r.color} strokeWidth={r.w} strokeDasharray={r.dash} />
           </Svg>
-          <Text style={st.legendText}>{r.text}</Text>
+          <Text style={sh.legendText}>{r.text}</Text>
         </View>
       ))}
-      <Text style={st.muted}>{tr('Un forestier mai șters e închis sau privat pe hartă. Gradele vin de la voluntarii OpenStreetMap și lipsesc sau greșesc uneori: starea drumului de azi o vezi doar tu.')}</Text>
+      <Text style={sh.muted}>{tr('Un forestier mai șters e închis sau privat pe hartă. Gradele vin de la voluntarii OpenStreetMap și lipsesc sau greșesc uneori: starea drumului de azi o vezi doar tu.')}</Text>
     </View>
   )
 }
 
 export function Value({ v, unit }: { v: string; unit: string }) {
+  const st = useSt()
   return (
     <View style={{ alignItems: 'center', minWidth: 62 }}>
       <Text style={st.value}>{v}</Text>
@@ -289,7 +293,10 @@ export function Value({ v, unit }: { v: string; unit: string }) {
   )
 }
 
-export function Round({ icon, text, art, label, color = colors.text, onPress }: { icon?: Icon; /** în locul pictogramei */ text?: string; /** un desen al nostru, în locul pictogramei */ art?: ReactNode; label: string; color?: string; onPress: () => void }) {
+export function Round({ icon, text, art, label, color: own, onPress }: { icon?: Icon; /** în locul pictogramei */ text?: string; /** un desen al nostru, în locul pictogramei */ art?: ReactNode; label: string; color?: string; onPress: () => void }) {
+  const c = useOffroadTheme()
+  const st = useSt()
+  const color = own ?? c.text
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={onPress} style={({ pressed }) => [st.round, pressed && { opacity: 0.6 }]}>
       {art ?? (icon ? <Ionicons name={icon} size={26} color={color} /> : <Text maxFontSizeMultiplier={1} style={[st.roundText, { color }]}>{text}</Text>)}
@@ -298,6 +305,8 @@ export function Round({ icon, text, art, label, color = colors.text, onPress }: 
 }
 
 function Note({ text, action, onPress, onClose }: { text: string; action: string; onPress: () => void; onClose?: () => void }) {
+  const c = useOffroadTheme()
+  const st = useSt()
   return (
     <View style={st.note}>
       <Text style={st.noteText}>{text}</Text>
@@ -306,30 +315,36 @@ function Note({ text, action, onPress, onClose }: { text: string; action: string
       </Pressable>
       {onClose && (
         <Pressable hitSlop={10} accessibilityLabel={tr('Închide')} onPress={onClose}>
-          <Ionicons name="close" size={20} color={colors.muted} />
+          <Ionicons name="close" size={20} color={c.muted} />
         </Pressable>
       )}
     </View>
   )
 }
 
-const BG = 'rgba(24,26,30,0.92)'
-const st = StyleSheet.create({
-  over: { ...StyleSheet.absoluteFill, gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  info: { flexShrink: 1, flexDirection: 'row', gap: 10, backgroundColor: BG, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  value: { color: colors.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+/** legenda stă într-o foaie, în culorile meniurilor */
+const sh = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 12, fontWeight: '500' },
-  bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-  round: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: BG, borderWidth: 1, borderColor: colors.border },
-  roundText: { fontSize: 18, fontWeight: '800' },
-  credit: { fontSize: 10, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', opacity: 0.85 },
-  note: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', maxWidth: 620, gap: 12, backgroundColor: BG, borderRadius: 12, padding: 12 },
-  noteText: { flex: 1, color: colors.text, fontSize: 13, lineHeight: 18 },
-  noteBtn: { borderRadius: 8, backgroundColor: colors.chip, paddingHorizontal: 12, paddingVertical: 10 },
-  noteBtnText: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  alert: { alignSelf: 'center', maxWidth: 620, borderWidth: 1.5, borderRadius: 12, backgroundColor: BG, paddingHorizontal: 16, paddingVertical: 10 },
-  alertText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   legendText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
 })
+
+const useSt = themed((c) =>
+  StyleSheet.create({
+    over: { ...StyleSheet.absoluteFill, gap: 10 },
+    top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    info: { flexShrink: 1, flexDirection: 'row', gap: 10, backgroundColor: c.panel, borderRadius: Math.min(14, c.radius + 2), paddingHorizontal: 12, paddingVertical: 6 },
+    value: { color: c.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    muted: { color: c.muted, fontSize: 12, fontWeight: '500', ...bodyFont(c) },
+    bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+    round: { width: 54, height: 54, borderRadius: roundOf(c, 54), alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1, borderColor: c.border },
+    roundText: { fontSize: 18, fontWeight: '800' },
+    credit: { fontSize: 10, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', opacity: 0.85 },
+    note: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', maxWidth: 620, gap: 12, backgroundColor: c.panel, borderRadius: 12, padding: 12 },
+    noteText: { flex: 1, color: c.text, fontSize: 13, lineHeight: 18 },
+    noteBtn: { borderRadius: 8, backgroundColor: c.chip, paddingHorizontal: 12, paddingVertical: 10 },
+    noteBtnText: { color: c.text, fontSize: 14, fontWeight: '700' },
+    alert: { alignSelf: 'center', maxWidth: 620, borderWidth: 1.5, borderRadius: 12, backgroundColor: c.panel, paddingHorizontal: 16, paddingVertical: 10 },
+    alertText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  }),
+)

@@ -10,6 +10,7 @@ import { DataConfig } from './DataConfig'
 import { ScreenSideChoice } from '../ScreenSideChoice'
 import { MapDownloads, NavDownload } from './MapDownloads'
 import { ThemeChoice } from './MapScreen'
+import { ThemePicker } from './ThemePicker'
 
 const ANGLES = [15, 20, 25, 30, 35, 40, 45].map((value) => ({ value, label: `${value}°` }))
 
@@ -33,6 +34,9 @@ export function OffroadOptions({ onOpenObd, onDownloads }: { onOpenObd?: () => v
   const set = (patch: Partial<OffroadSettings>) => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, ...patch } }))
   return (
     <>
+      {/* în Setări e pe pagina Ecran */}
+      {!onDownloads && <Group title={tr('Tema')} />}
+      {!onDownloads && <ThemePicker />}
       <Group title={tr('Mașina ta')} />
       <CarChoice />
       <Group title={tr('Harta')} />

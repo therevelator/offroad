@@ -7,6 +7,7 @@ export function useMapTheme(gpsRef: { current: { latitude: number; longitude: nu
   const s = useSettings()
   const dark = useSunDark(gpsRef)
   if (s.offroad.mapTheme !== 'auto') return s.offroad.mapTheme
-  // tema cu fundal negru are și harta neagră noaptea
-  return !dark ? 'day' : s.uiTheme === 'neon' ? 'hud' : 'night'
+  // tema de noapte nu aprinde o hartă albă, orice oră ar fi
+  if (s.offroad.theme === 'nightwatch') return 'hud'
+  return dark ? 'night' : 'day'
 }

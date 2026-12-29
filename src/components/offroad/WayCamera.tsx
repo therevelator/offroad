@@ -11,7 +11,7 @@ import { updateSettings, useSettings } from '../../lib/settings'
 import { t as tr, useLang } from '../../i18n'
 import { useOfflineNav } from '../../lib/map/offline'
 import { PeakIcon, Sights } from '../nav/Sights'
-import { colors } from '../ui'
+import { numFont, roundOf, themed, useOffroadTheme } from './theme'
 import { MapDock, type Way } from './HeadingTape'
 import { LensZoom } from './LensControls'
 import { Round, Value } from './MapScreen'
@@ -24,6 +24,8 @@ const two = (n: number) => String(n).padStart(2, '0')
 
 /** cât s-a filmat din clipul de acum */
 function RecChip() {
+  const k = useOffroadTheme()
+  const st = useSt()
   const c = useCameraLive()
   const on = !!c?.recording
   const [now, setNow] = useState(Date.now)
@@ -42,7 +44,7 @@ function RecChip() {
       onPress={() => cameraActions.current?.record()}
       style={({ pressed }) => [st.rec, pressed && { opacity: 0.6 }]}
     >
-      <View style={[st.dot, !on && { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.red }]} />
+      <View style={[st.dot, !on && { backgroundColor: 'transparent', borderWidth: 2, borderColor: k.bad }]} />
       <Text style={st.recText}>{on ? `${two(Math.floor(secs / 60))}:${two(secs % 60)}` : 'REC'}</Text>
     </Pressable>
   )
@@ -90,6 +92,8 @@ export function WayCamera({
   onClose: () => void
 }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const insets = useSafeAreaInsets()
   const win = useWindowDimensions()
   const live = useCameraLive()
@@ -116,17 +120,17 @@ export function WayCamera({
         </View>
         {alert && (
           <AlertArea accessibilityRole="alert" style={[st.alert, { borderColor: alert.color }, alert.strong && { backgroundColor: alert.color }]}>
-            <Text style={[st.alertText, { color: alert.strong ? '#fff' : alert.color }]}>{alert.text}</Text>
+            <Text style={[st.alertText, { color: alert.strong ? c.onBad : alert.color }]}>{alert.text}</Text>
           </AlertArea>
         )}
         <View pointerEvents="none" style={{ flex: 1 }} />
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ gap: 8, alignItems: 'flex-start', flexDirection: low ? 'row' : 'column' }}>
-            <Round icon="warning" color="#ffd23f" label={tr('Marchează un obstacol')} onPress={onMark} />
+            <Round icon="warning" color={c.hazard} label={tr('Marchează un obstacol')} onPress={onMark} />
             <Round icon="camera" label={tr('Fă o poză')} onPress={() => cameraActions.current?.photo()} />
             <Round icon={live && live.savingUntil > Date.now() ? 'checkmark' : 'bookmark'} label={tr('Salvează clipul')} onPress={() => cameraActions.current?.save()} />
             <Round
-              art={<PeakIcon size={28} color={sightsOn ? '#37d5ff' : colors.muted} />}
+              art={<PeakIcon size={28} color={sightsOn ? c.way : c.muted} />}
               label={sightsOn ? tr('Ascunde vârfurile și reperele') : tr('Arată vârfurile și reperele')}
               onPress={() => {
                 updateSettings((x) => ({ ...x, nav: { ...x.nav, sights: !sightsOn } }))
@@ -148,15 +152,16 @@ export function WayCamera({
   )
 }
 
-const BG = 'rgba(24,26,30,0.86)'
-const st = StyleSheet.create({
-  over: { ...StyleSheet.absoluteFill, gap: 10 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  info: { flexShrink: 1, marginLeft: 'auto', flexDirection: 'row', gap: 10, backgroundColor: BG, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  rec: { height: 54, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: BG, borderRadius: 27, paddingHorizontal: 16 },
-  dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: colors.red },
-  recText: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-  alert: { alignSelf: 'center', maxWidth: 620, borderWidth: 1.5, borderRadius: 12, backgroundColor: BG, paddingHorizontal: 16, paddingVertical: 10 },
-  alertText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
-})
+const useSt = themed((c) =>
+  StyleSheet.create({
+    over: { ...StyleSheet.absoluteFill, gap: 10 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    info: { flexShrink: 1, marginLeft: 'auto', flexDirection: 'row', gap: 10, backgroundColor: c.panel, borderRadius: Math.min(14, c.radius + 2), paddingHorizontal: 12, paddingVertical: 6 },
+    rec: { height: 54, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.panel, borderRadius: roundOf(c, 54), paddingHorizontal: 16 },
+    dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: c.bad },
+    recText: { color: c.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'], ...numFont(c) },
+    bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
+    alert: { alignSelf: 'center', maxWidth: 620, borderWidth: 1.5, borderRadius: 12, backgroundColor: c.panel, paddingHorizontal: 16, paddingVertical: 10 },
+    alertText: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  }),
+)
