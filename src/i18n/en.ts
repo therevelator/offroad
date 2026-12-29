@@ -2589,5 +2589,8 @@ export const en: Record<string, string> = {
   'telefonul a rămas fără memorie și a închis aplicația': 'the phone ran out of memory and closed the app',
   'telefonul a închis aplicația, de obicei din economisirea bateriei': 'the phone closed the app, usually to save battery',
   'telefonul s-a oprit sau a repornit': 'the phone turned off or restarted',
+  'Tema aplicației': 'App theme',
+  'Întunecată': 'Dark',
+  'Luminoasă': 'Light',
 
 }
