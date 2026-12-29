@@ -81,6 +81,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
 | 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |
 | 2026-12-29 | tilt warning | Works again right after a restart, before driving off (`TiltGuard`); *Silence for now* no longer turns it off for good; the way back is above the other messages on narrow phones |
 | 2026-12-29 | gauges | Roll and pitch always in view: solid around the compass, see-through on the full map and camera, moved with touch and hold, places kept after a restart. Terrain and trip moved to the *Terrain & trip* panel. The app reopens on the view it was left on. Emulator suite `tilt` |
