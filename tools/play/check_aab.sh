@@ -12,7 +12,7 @@ fail() { echo "::error::$1"; bad=1; }
 # cele pentru care Play cere explicații pe care nu le avem, sau pe care nu le folosim
 for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_VISUAL_USER_SELECTED SYSTEM_ALERT_WINDOW WRITE_SETTINGS \
   REQUEST_IGNORE_BATTERY_OPTIMIZATIONS RECEIVE_BOOT_COMPLETED ACCESS_BACKGROUND_LOCATION QUERY_ALL_PACKAGES REQUEST_INSTALL_PACKAGES \
-  MANAGE_EXTERNAL_STORAGE USE_FULL_SCREEN_INTENT SCHEDULE_EXACT_ALARM USE_EXACT_ALARM AD_ID; do
+  MANAGE_EXTERNAL_STORAGE USE_FULL_SCREEN_INTENT SCHEDULE_EXACT_ALARM USE_EXACT_ALARM ACTIVITY_RECOGNITION READ_PHONE_STATE AD_ID; do
   if grep -qE "\.$p$" <<<"$perms"; then fail "permisiunea $p a revenit în manifest (vezi blockedPermissions din app.json)"; fi
 done
 target=$(sed -nE "s/^targetSdkVersion:'([0-9]+)'.*/\1/p" /tmp/badging.txt)

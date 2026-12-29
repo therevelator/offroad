@@ -63,6 +63,8 @@
         "android.permission.WRITE_SETTINGS",
         "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.READ_PHONE_STATE",
         "com.google.android.gms.permission.AD_ID"
       ]
     },

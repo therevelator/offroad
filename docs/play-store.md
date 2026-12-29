@@ -38,7 +38,7 @@ What the release needs, what is done, and the texts to paste in Play Console. Re
 | Bluetooth | the OBD-II adapter |
 | Storage | only up to Android 12 in the manifest, asked only up to Android 10 |
 
-Removed on purpose (`blockedPermissions` in `app.json`): `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` ([only for apps whose core is the gallery](https://support.google.com/googleplay/android-developer/answer/14115180); saving to the gallery needs none from Android 11 on), `SYSTEM_ALERT_WINDOW` and `RECEIVE_BOOT_COMPLETED` (opening by itself on the charger, a dashcam feature nothing here used), `WRITE_SETTINGS` (came with a library), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` ([restricted by Play](https://developer.android.com/training/monitoring-device-state/doze-standby); *System status* opens the phone's list instead).
+Removed on purpose (`blockedPermissions` in `app.json`): `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` ([only for apps whose core is the gallery](https://support.google.com/googleplay/android-developer/answer/14115180); saving to the gallery needs none from Android 11 on), `SYSTEM_ALERT_WINDOW` and `RECEIVE_BOOT_COMPLETED` (opening by itself on the charger, a dashcam feature nothing here used), `WRITE_SETTINGS`, `ACTIVITY_RECOGNITION` and `READ_PHONE_STATE` (came with libraries, used by nothing), `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` ([restricted by Play](https://developer.android.com/training/monitoring-device-state/doze-standby); *System status* opens the phone's list instead).
 
 ## Foreground service declarations
 
