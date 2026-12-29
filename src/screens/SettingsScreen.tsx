@@ -44,6 +44,7 @@ import { APP_NAME } from '../lib/variant'
 import { OffroadSection } from '../components/offroad/OffroadSettings'
 import { IntegritySection, LivePrivacyRows, OutgoingSection, RetentionSection } from '../components/PrivacySettings'
 import { MapDownloads } from '../components/offroad/MapDownloads'
+import { ScreenSideChoice } from '../components/ScreenSideChoice'
 import { Paths } from 'expo-file-system'
 import { askWhoSees } from '../lib/liveAsk'
 import { DASH_TILES, dashTileOn } from '../components/CameraOff'
@@ -488,17 +489,7 @@ function ScreenSection() {
   const s = useSettings()
   return (
     <Section title={tr('Ecran')}>
-      <ChoiceRow
-        label={tr('Orientare')}
-        hint={tr('Pe un traseu ecranul rămâne cum era la pornire. Clipurile se înregistrează în aceeași orientare ca ecranul.')}
-        value={s.orientation}
-        options={[
-          { value: 'auto' as const, label: tr('Automat') },
-          { value: 'landscape' as const, label: tr('Landscape') },
-          { value: 'portrait' as const, label: tr('Portret') },
-        ]}
-        onChange={(orientation) => updateSettings((x) => ({ ...x, orientation }))}
-      />
+      <ScreenSideChoice />
       <Row label={tr('Poziția hărții mici')} hint={s.miniMapPos ? tr('Mutată de tine, salvată separat pentru portret și landscape') : tr('Locul implicit. O muți ținând apăsat pe ea.')}>
         {s.miniMapPos ? <TextButton title={tr('Resetează')} onPress={() => updateSettings((x) => ({ ...x, miniMapPos: undefined }))} /> : null}
       </Row>

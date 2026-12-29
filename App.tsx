@@ -1,4 +1,3 @@
-import * as ScreenOrientation from 'expo-screen-orientation'
 import { NavigationBar } from 'expo-navigation-bar'
 import { StatusBar } from 'expo-status-bar'
 import * as Location from 'expo-location'
@@ -25,7 +24,7 @@ import { getSettings, updateSettings, useSettings } from './src/lib/settings'
 import { closeFinished, finishedTrail, resetAtLaunch, startBacktrack, startFollow } from './src/lib/offroad'
 import type { TrailPoint } from './src/lib/offroadCore'
 import { notify } from './src/lib/events'
-import { ALL_ORIENTATIONS, autoLock } from './src/lib/orientations'
+import { ALL_ORIENTATIONS, lockScreen } from './src/lib/orientations'
 import { useOffroadState } from './src/hooks/useOffroad'
 import { TrailReport } from './src/components/offroad/TrailReport'
 import { ensureDirs, finishProtected, healTracks } from './src/lib/storage'
@@ -113,25 +112,12 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [langChosen, setupDone])
 
-  // orientarea aleasă în setări; clipurile o urmează, pentru că output-urile camerei folosesc orientarea interfeței
+  // ecranul nu se rotește după telefon: stă cum a ales omul în setări; clipurile o urmează, pentru că output-urile camerei folosesc orientarea interfeței
   const orientation = useSettings().orientation
-  // pe un traseu ecranul stă cum era la pornire, orice ar face telefonul
-  const { phoneIn, held: heldScreen } = useSettings().offroad
-  const held = phoneIn === 'mount' ? heldScreen : null
   const language = useSettings().language
   // erorile din codul nativ (Kotlin/Swift) vin în limba aleasă
   useEffect(() => setNativeLanguage(lang()), [language])
-  useEffect(() => {
-    let stop = false
-    ;(async () => {
-      const { PORTRAIT_UP, LANDSCAPE } = ScreenOrientation.OrientationLock
-      const lock = held ? ScreenOrientation.OrientationLock[held] : orientation === 'portrait' ? PORTRAIT_UP : orientation === 'landscape' ? LANDSCAPE : await autoLock()
-      if (!stop) await ScreenOrientation.lockAsync(lock)
-    })().catch((e) => console.warn('Orientare:', e))
-    return () => {
-      stop = true
-    }
-  }, [orientation, held])
+  useEffect(() => void lockScreen(orientation).catch((e) => console.warn('Orientare:', e)), [orientation])
 
   /** Întoarcerea sau urmarea unui traseu salvat, de oriunde: pe ecranul Offroad, cu busola și harta lui. */
   const drive = (go: (pts: readonly TrailPoint[]) => boolean) => (pts: readonly TrailPoint[]) => {

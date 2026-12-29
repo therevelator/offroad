@@ -66,14 +66,14 @@ const stages = {
   seara() {
     launch()
     const set = (patch) => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, ...patch } }))
-    ok(getSettings().offroad.phoneIn === 'mount' && !getSettings().offroad.held && !off.currentTrail(), 'la pornire telefonul e în suport, fără traseu')
+    ok(getSettings().offroad.phoneIn === 'mount' && getSettings().orientation === 'portrait' && !off.currentTrail(), 'la pornire telefonul e în suport, ecranul în portret, fără traseu')
     enter()
-    set({ phoneIn: 'free', held: 'LANDSCAPE_RIGHT' })
+    set({ phoneIn: 'free' })
+    updateSettings((x) => ({ ...x, orientation: 'landscape' }))
     go([0, 0], [0, 3000])
-    ok(getSettings().offroad.held === 'LANDSCAPE_RIGHT', 'cât merge traseul ecranul rămâne blocat')
     off.finishTrail()
     ok(!off.currentTrail() && off.savedTrails().length === 1 && !!off.finishedTrail(), 'Stop salvează traseul și are rezumat')
-    ok(!getSettings().offroad.held && getSettings().offroad.phoneIn === 'mount', 'la Stop ecranul se deblochează, telefonul e iar în suport')
+    ok(getSettings().orientation === 'landscape' && getSettings().offroad.phoneIn === 'mount', 'la Stop ecranul rămâne cum l-a ales omul, telefonul e iar în suport')
   },
   dimineata() {
     now = T0 + 20 * H

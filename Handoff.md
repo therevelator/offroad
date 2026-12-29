@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Cars on the gauges redrawn (build 2).
+**Last updated:** 2026-12-29. No automatic screen rotation (build 3).
 
 ## Separation: DashCam / Overland
 
@@ -10,7 +10,6 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 
 | | IronGate Drive (DashCam) | IronGate Overland |
 |---|---|---|
-| 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | Repository | [therevelator/dashcam](https://github.com/therevelator/dashcam) | [therevelator/offroad](https://github.com/therevelator/offroad) |
 | Moment of the split | [`ea17877`](https://github.com/therevelator/dashcam/commit/ea17877), the last version with both, 07:49 UTC | [`70fab52`](https://github.com/therevelator/offroad/commit/70fab52), the first commit, 12:38 UTC, made from `ea17877` |
 | After it | Offroad removed in [`fa39e68`](https://github.com/therevelator/dashcam/commit/fa39e68), first build without it: 159 | builds and versions counted from 1 |
@@ -53,7 +52,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Owner's decisions that apply here
 
-- No pause for camp, only *Stop*. The screen does not rotate during a track. Every start sets the phone to *in the mount*.
+- No pause for camp, only *Stop*. The screen never rotates by itself: the user picks portrait or landscape. Every start sets the phone to *in the mount*.
 - One kind of blue arrow at a time.
 - No GoPro, no Google Drive, no plate reading (plates are only blurred).
 - Useful settings must not be hidden.
@@ -69,7 +68,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Not tested on a phone
 
-Everything in this app. Typecheck and the Node checks pass. First emulator run (2026-12-29, build 1 code): `ride`, `mount`, `camp`, `way`, `slope` and `sights` without problems; the failures in `nav` and `tls` came from the test steps, corrected on `claude/project-thread-qo00wq`, not merged yet. A green job does not mean the test passed: read `N probleme` at the end of its log.
+Everything in this app. Typecheck and the Node checks pass. First emulator run (2026-12-29, build 1 code): `ride`, `mount`, `camp`, `way`, `slope` and `sights` without problems; the failures in `nav` and `tls` came from the test steps, corrected in build 3. A green job does not mean the test passed: read `N probleme` at the end of its log.
 
 ## Open items
 
@@ -81,6 +80,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
 | 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
 | 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
 | 2026-12-29 | `70fab52` | The app, split from IronGate Drive, with new icons |

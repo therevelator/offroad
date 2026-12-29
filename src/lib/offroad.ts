@@ -397,7 +397,7 @@ function settle() {
   alarm.reset()
   guard.reset()
   four.reset()
-  updateSettings((x) => ({ ...x, offroad: { ...x.offroad, phoneIn: 'mount', held: null } }))
+  updateSettings((x) => ({ ...x, offroad: { ...x.offroad, phoneIn: 'mount' } }))
 }
 
 /** traseul abia încheiat, cu rezumatul de arătat */

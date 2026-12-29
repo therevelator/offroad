@@ -190,23 +190,16 @@ class App:
         sh('input keyevent 4'); time.sleep(0.9)
 
     def land(self, on=True):
-        # telefonul întors pe o parte: aplicația urmează senzorul, în afară de un traseu Offroad cu telefonul în suport
-        o = self.settings().get('offroad', {})
-        held = o.get('held') if o.get('enabled') and o.get('phoneIn') == 'mount' else None
-        adb('emu', 'sensor', 'set', 'acceleration', '9.81:0:0' if on else '0:9.81:0')
-        if held:
-            time.sleep(5)
-            w, h = self.d.window_size()
-            return self.check((w > h) == held.startswith('LANDSCAPE'), f'pe traseu ecranul rămâne {held}')
+        # telefonul întors pe o parte: ecranul nu are voie să se rotească singur, doar când omul alege
+        size = lambda: self.d.window_size()
+        was = size()
+        adb('emu', 'sensor', 'set', 'acceleration', '9.81:0:0' if on else '0:9.81:0'); time.sleep(4)
+        self.check(size() == was, 'telefonul întors: ecranul nu se rotește singur')
+        sh(f"am start -a android.intent.action.VIEW -d overland://screen/{'landscape' if on else 'portrait'} {PKG}")
         end = time.time() + 8
-        while time.time() < end:
-            w, h = self.d.window_size()
-            if (w > h) == on:
-                break
-            time.sleep(0.4)
+        while time.time() < end and (size()[0] > size()[1]) != on: time.sleep(0.4)
         time.sleep(1.2)
-        w, h = self.d.window_size()
-        self.check((w > h) == on, f'rotire în {"landscape" if on else "portret"}')
+        self.check((size()[0] > size()[1]) == on, f'ales {"landscape" if on else "portret"}')
 
     def stop_rec(self, must=True):
         """Oprește, apoi confirmarea (altfel mai filmează 5 s, cât se poate anula)"""

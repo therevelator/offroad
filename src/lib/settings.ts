@@ -122,8 +122,8 @@ export interface AppSettings {
   miniMapPos?: MiniMapPos
   /** ce ia locul imaginii cât camera e oprită din buton */
   cameraOff: CameraOffSettings
-  /** orientarea ecranului (și a clipurilor): automat după telefon, portret sau landscape blocat */
-  orientation: 'auto' | 'portrait' | 'landscape'
+  /** cum stă ecranul (și clipurile): blocat pe alegerea omului, fără rotire după senzor; flipped = landscape pe cealaltă parte */
+  orientation: ScreenSide
   /** tema interfeței de pe ecranul camerei */
   uiTheme: 'slate' | 'glass' | 'carbon' | 'neon' | 'retro' | 'military' | 'timemachine' | 'classic' | 'avionics'
   /** tema Avionics: overlay-ul verde de peste imagine, oprit sau cât de tare se vede */
@@ -182,8 +182,6 @@ export interface AppSettings {
   /** migrarea „ștampilă la salvare” -> „overlay la export” s-a făcut (o dată) */
   overlayMigrated?: boolean
   thermalMigrated?: boolean
-  /** o dată: orientarea implicită trece de la „landscape fix” la rotire după senzor */
-  orientationMigrated?: boolean
   /** iOS: copia în galerie devine opțiune (oprită), o singură dată la upgrade */
   galleryMigrated?: boolean
   /** o dată: trecerea pe temele cu panouri jos, cu forța g și coordonatele pornite */
@@ -349,16 +347,14 @@ export interface SensorSettings {
 }
 
 
-/** cum e ținut ecranul cât merge traseul; numele din ScreenOrientation.OrientationLock */
-export type HeldScreen = 'PORTRAIT_UP' | 'PORTRAIT_DOWN' | 'LANDSCAPE_LEFT' | 'LANDSCAPE_RIGHT'
+/** cum poate sta ecranul */
+export type ScreenSide = 'portrait' | 'landscape' | 'flipped'
 
 /** Modul Offroad: busolă mare, înclinare, traseu cu întoarcere, obstacole marcate */
 export interface OffroadSettings {
   enabled: boolean
   /** mount = în suport; free = în buzunar, pe scaun, în mână: înclinarea și busola telefonului nu spun nimic despre mașină */
   phoneIn: 'mount' | 'free'
-  /** ecranul blocat de la pornirea traseului până la Stop, ca ruliul și tangajul să nu sară; ținut minte și după o repornire */
-  held: HeldScreen | null
   /** mașina ta: desenul de pe înclinometre (src/lib/offroadCar.ts) și tracțiunea; null = nespus, nu ghicim din model */
   vehicle: { id: string | null; /** marca și modelul scrise de om, când nu sunt în listă; `id` e atunci o formă generală */ name?: string; color: CarColor; drive: 'fwd' | 'rwd' | '4x4' | null }
   /** ce se vede pe ecranul Offroad */
@@ -738,7 +734,7 @@ export const defaultSettings = (): AppSettings => ({
   storageLocation: 'internal',
   // pe iOS clipurile stau în aplicație (și în Fișiere → IronGate Overland); galeria e doar la cerere
   copyToGallery: Platform.OS !== 'ios',
-  orientation: 'auto',
+  orientation: 'portrait',
   uiTheme: 'slate',
   avionicsHud: 'normal',
   topBar: 'collapsed',
@@ -853,7 +849,7 @@ export const defaultSettings = (): AppSettings => ({
     horizon: 'auto',
   },
   nav: { voice: true, sights: true },
-  offroad: { enabled: true, phoneIn: 'mount', held: null, vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
+  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
   devOverlay: true,
   obd: {
     enabled: false,
@@ -880,7 +876,6 @@ export const defaultSettings = (): AppSettings => ({
   keepScreenOn: true,
   overlayMigrated: true,
   thermalMigrated: true,
-  orientationMigrated: true,
   galleryMigrated: true,
   deckMigrated: true,
   nightSynced: true,
@@ -1020,11 +1015,9 @@ function load(): AppSettings {
     merged.setupSound = parsed.setupSound ?? merged.setupDone
     merged.zoom = { ...(parsed.zoom ?? {}) }
     // overlay-ul se alege acum la export: clipurile salvate rămân curate (o singură dată, la upgrade)
-    // landscape-ul fix implicit bloca rotirea pe telefoanele noi (Note 8, Moto G04): trecem pe automat, o dată
-    if (!parsed.orientationMigrated) {
-      if (merged.orientation === 'landscape') merged.orientation = 'auto'
-      merged.orientationMigrated = true
-    }
+    // build-urile 1 și 2 aveau „Automat” și ecranul ținut cât merge traseul; acum e doar ce alege omul
+    if (!['portrait', 'landscape', 'flipped'].includes(merged.orientation)) merged.orientation = 'portrait'
+    delete (merged.offroad as { held?: unknown }).held
     // iOS: până acum fiecare clip salvat se copia și în Poze; de acum e opțiune, pornită doar manual
     if (!parsed.galleryMigrated) {
       if (Platform.OS === 'ios') merged.copyToGallery = false

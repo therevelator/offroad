@@ -65,7 +65,7 @@ import { journalClip, journalDuration, journalEnd, journalEvent, journalStart } 
 import '../lib/score'
 import { beepSequence, softBeep } from '../hooks/useSpeedAlert'
 import { setEngineCriticalHandler } from '../lib/obd/engineHealth'
-import { IS_OLD_ANDROID } from '../lib/device'
+import { DEV_TOOLS, IS_OLD_ANDROID } from '../lib/device'
 import { checkPlatesModel } from '../lib/platesModel'
 import { getThermal, onQuickAction, setWidgetRecording, takePendingAction } from '../../modules/dashcam-storage/src'
 import { Paths } from 'expo-file-system'
@@ -85,7 +85,7 @@ import { clearAlert, hudAlert } from '../lib/hudAlerts'
 import { HUD, num } from '../i18n/hud'
 import { armCameraBoot, clearCameraBoot, takeRecoveredCamera } from '../lib/cameraBoot'
 import { concurrentStreamLimit, dualUnsupportedReason, live } from '../../modules/dashcam-storage/src'
-import { activeMode, getSettings, NIGHT_EXPOSURE, updateMode, updateSettings, useSettings, videoBitRate } from '../lib/settings'
+import { activeMode, getSettings, NIGHT_EXPOSURE, type ScreenSide, updateMode, updateSettings, useSettings, videoBitRate } from '../lib/settings'
 import { hasBurnedOverlay, overlayAvailable, overlayCopy } from '../lib/stamp'
 import { savePhotoMeta } from '../lib/photoMeta'
 import { keepFile, noSpace, whenProcessed } from '../lib/storage'
@@ -1243,6 +1243,9 @@ export function CameraScreen() {
     const handle = (url: string | null | undefined) => {
       const m = url ? /^overland:\/\/action\/(\w+)/.exec(url) : null
       if (m) pendingAction.current = m[1]
+      // doar în APK-ul de probă: testele de pe emulator schimbă orientarea fără să piardă ecranul deschis
+      const side = DEV_TOOLS && url ? /^overland:\/\/screen\/(portrait|landscape|flipped)$/.exec(url) : null
+      if (side) updateSettings((x) => ({ ...x, orientation: side[1] as ScreenSide }))
     }
     Linking.getInitialURL().then(handle).catch(() => {})
     const sub = Linking.addEventListener('url', (e) => handle(e.url))

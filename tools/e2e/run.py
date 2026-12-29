@@ -128,7 +128,7 @@ def tilt_alert(a):
 
 
 def in_mount(a, on):
-    """butonul „Telefon în suport”, mai jos pe ecranul Offroad; cu telefonul liber ecranul se rotește din nou"""
+    """butonul „Telefon în suport”, mai jos pe ecranul Offroad"""
     a.tap('^Închide$', must=False, sec=2); a.scroll_to('^Telefon în suport$'); a.tap('^Telefon în suport$')
     w, h = a.d.window_size()
     for _ in range(3): sh(f'input swipe {w//2} {int(h*.62)} {w//2} {int(h*.85)} 250'); time.sleep(.5)
@@ -136,11 +136,10 @@ def in_mount(a, on):
 
 
 def mount(a):
-    """ecranul blocat pe traseu, rotirea cu telefonul liber, harta mare, întoarcerea, alerta de răsturnare"""
+    """portret și landscape alese de om, pe traseu și cu telefonul liber, harta mare, întoarcerea, alerta de răsturnare"""
     track(a)
     a.shot('offroad-1'); a.gps.kmh = 12; time.sleep(20); a.shot('offroad-mers'); a.say(a.texts())
-    a.check(a.settings()['offroad'].get('held') == 'PORTRAIT_UP', 'pe traseu ecranul e blocat în portret')
-    a.land(True); a.shot('offroad-blocat'); a.land(False); in_mount(a, False)
+    a.land(True); a.shot('offroad-traseu-landscape'); a.land(False); in_mount(a, False)
     a.land(True); time.sleep(2); a.shot('offroad-landscape'); a.say(a.texts()); a.land(False); time.sleep(3); a.shot('offroad-portret')
     # un colț de drum, ca întoarcerea să aibă ce urma; fără cartela de nivel, ascunsă din mers
     a.gps.kmh = 40; time.sleep(25); a.gps.hdg = 90; time.sleep(25)
@@ -156,7 +155,12 @@ def mount(a):
     a.check(bool(n) and n['b'][3] <= h and n['b'][1] > h * .6, 'busola-bandă încape jos în landscape')
     a.land(False); a.tap('^Oprește$'); a.back(); time.sleep(2); a.back(); time.sleep(2); a.shot('offroad-dupa-harta')
     a.check(bool(a.find('^Stop$')), 'Înapoi din harta mare duce la ecranul Offroad'); a.gps.kmh = 0
-    in_mount(a, True); time.sleep(3); a.check(bool(a.settings()['offroad'].get('held')), 'înapoi în suport: blocat din nou')
+    in_mount(a, True)
+    # alegerea din Setări, cum o face omul, și ținută minte după repornire
+    a.tap('^Setări$'); a.scroll_to('^Landscape întors$', 10); a.shot('orientarea'); a.tap('^Landscape întors$'); time.sleep(3); a.shot('landscape-intors')
+    w, h = a.d.window_size(); a.check(w > h and a.settings().get('orientation') == 'flipped', 'Landscape întors din Setări')
+    a.stop(); a.start(); time.sleep(8); w, h = a.d.window_size(); a.check(w > h, 'orientarea se păstrează după repornire'); a.shot('landscape-repornit')
+    sh(f'am start -a android.intent.action.VIEW -d overland://screen/portrait {PKG}'); time.sleep(4); home(a)
     tilt_alert(a)
 
 

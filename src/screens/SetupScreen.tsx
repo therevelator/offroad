@@ -6,6 +6,7 @@ import { ActivityIndicator, AppState, BackHandler, Linking, PermissionsAndroid, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCameraDevices, VisionCamera } from 'react-native-vision-camera'
 import { Ionicons, Text } from '../components/scaled'
+import { ScreenSideChoice } from '../components/ScreenSideChoice'
 import { ChoiceRow, colors, TextButton, ToggleRow } from '../components/ui'
 import { N_, t, useLang } from '../i18n'
 import { sendDebugLog } from '../lib/debugLogSend'
@@ -288,6 +289,7 @@ function OptionsStep({ next }: { next: () => void }) {
     <>
       <Head title={t('Cum vrei să filmeze')}>{t('Filmarea pornește odată cu traseul. Restul e deja pus și se schimbă din Setări.')}</Head>
       <View style={st.card}>
+        <ScreenSideChoice />
         <ToggleRow
           label={t('Sunet în clipuri')}
           hint={t('Se aude și ce se vorbește în mașină. Dacă ai pasageri, spune-le.')}

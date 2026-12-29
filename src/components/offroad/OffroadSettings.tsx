@@ -7,6 +7,7 @@ import { t as tr, useLang } from '../../i18n'
 import { ChoiceRow, colors, Section, TextButton, ToggleRow } from '../ui'
 import { CarChoice } from './CarChoice'
 import { DataConfig } from './DataConfig'
+import { ScreenSideChoice } from '../ScreenSideChoice'
 import { MapDownloads, NavDownload } from './MapDownloads'
 import { ThemeChoice } from './MapScreen'
 
@@ -38,15 +39,17 @@ export function OffroadOptions({ onOpenObd, onDownloads }: { onOpenObd?: () => v
       {onDownloads ? <TextButton title={tr('Descarcă harta României')} onPress={onDownloads} /> : <MapDownloads />}
       <ThemeChoice />
       <Group title={tr('Telefonul și avertizările')} />
+      {/* în Setări e pe pagina Ecran */}
+      {!onDownloads && <ScreenSideChoice />}
       <ChoiceRow
         label={tr('Unde stă telefonul')}
-        hint={tr('Ruliul, tangajul și busola telefonului sunt bune doar cu telefonul fix în suport. În buzunar, pe scaun sau în mână se opresc, cu tot cu avertizarea de răsturnare, iar direcția vine din GPS, cât te miști. La fiecare intrare în Offroad se pune singur pe În suport, iar ecranul nu se mai rotește cât merge traseul.')}
+        hint={tr('Ruliul, tangajul și busola telefonului sunt bune doar cu telefonul fix în suport. În buzunar, pe scaun sau în mână se opresc, cu tot cu avertizarea de răsturnare, iar direcția vine din GPS, cât te miști. La fiecare intrare în Offroad se pune singur pe În suport.')}
         value={o.phoneIn}
         options={[
           { value: 'mount' as const, label: tr('În suport') },
           { value: 'free' as const, label: tr('În buzunar sau altundeva') },
         ]}
-        onChange={(phoneIn) => set({ phoneIn, held: null })}
+        onChange={(phoneIn) => set({ phoneIn })}
       />
       <ToggleRow
         label={tr('Anunță obstacolele marcate')}

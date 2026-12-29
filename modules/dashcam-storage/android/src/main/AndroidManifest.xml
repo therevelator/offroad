@@ -22,6 +22,10 @@
   <!-- telefonul lăsat în mașină: aplicația se deschide la încărcător sau după repornire (AutoOpen.kt) -->
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <application>
+    <!-- Android 16 ignoră blocarea ecranului pe tablete; așa rămâne pe ce a ales omul -->
+    <property
+      android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY"
+      android:value="true" />
     <service
       android:name="expo.modules.dashcamstorage.AutoOpenJob"
       android:exported="false"
