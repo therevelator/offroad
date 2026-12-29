@@ -552,6 +552,9 @@ const OTHER_POSE_DEG = 45
 const ARM_SPEED = 2.5
 const ARM_HOLD_MS = 3000
 const ARM_ACCURACY_M = 30
+/** sau: telefonul stă în suport ca la punerea la zero, liniștit, atâta timp (după repornire, pe loc) */
+const ARM_STILL_MS = 3000
+const STILL_DEG = 4
 
 const angle = (a: Vec, b: Vec) => Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b))))) / RAD
 
@@ -561,12 +564,13 @@ export const withZero = (zeros: readonly CarZero[], z: CarZero): CarZero[] => [z
 /**
  * Când are voie să sune avertizarea de răsturnare. Un telefon ținut în mână sau rotit nu e o mașină
  * înclinată: unghiurile se măsoară doar față de zero-ul pus în aceeași poziție a telefonului, iar
- * sunetul pornește abia după ce pui la zero sau pleacă mașina.
+ * sunetul pornește după ce pui la zero, pleacă mașina sau telefonul stă câteva secunde ca la punerea la zero.
  */
 export class TiltGuard {
   zero: CarZero | null = null
   armed = false
   private fastSince = 0
+  private still: { up: Vec; at: number } | null = null
   private cruiseSince = 0
   private last: { up: Vec; at: number }[] = []
   /** poziția pierdută la o mișcare bruscă */
@@ -577,6 +581,7 @@ export class TiltGuard {
   reset() {
     this.zero = null
     this.armed = false
+    this.still = null
     this.fastSince = 0
     this.last = []
     this.lost = null
@@ -591,6 +596,7 @@ export class TiltGuard {
   /** poziția salvată nu mai e bună; `pick` caută alta */
   private drop() {
     this.zero = null
+    this.still = null
     this.armed = false
     this.fastSince = 0
     this.steady()
@@ -603,7 +609,15 @@ export class TiltGuard {
   watch(up: Vec, now: number) {
     this.last = this.last.filter((x) => now - x.at <= JERK_MS && now >= x.at)
     this.last.push({ up, at: now })
-    if (!this.zero) return
+    if (!this.zero) {
+      this.still = null
+      return
+    }
+    if (!this.armed) {
+      if (angle(up, this.zero.up) > SAME_POSE_DEG) this.still = null
+      else if (!this.still || angle(up, this.still.up) > STILL_DEG) this.still = { up, at: now }
+      else if (now - this.still.at >= ARM_STILL_MS) this.armed = true
+    }
     if (this.last.some((x) => angle(x.up, up) > JERK_DEG)) {
       this.lost = { zero: this.zero, armed: this.armed, at: now }
       this.drop()

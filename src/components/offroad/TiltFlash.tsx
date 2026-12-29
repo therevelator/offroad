@@ -13,7 +13,10 @@ export function TiltFlash() {
   const [danger, setDanger] = useState(false)
   useEffect(() => {
     if (!on) return
-    const id = setInterval(() => setDanger(currentCarTilt()?.level === 2), 150)
+    const id = setInterval(() => {
+      const t = currentCarTilt()
+      setDanger(t?.level === 2 && !t.hushed)
+    }, 150)
     return () => {
       clearInterval(id)
       setDanger(false)

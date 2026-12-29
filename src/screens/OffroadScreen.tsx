@@ -31,6 +31,7 @@ import type { GpsFix } from '../hooks/useLocation'
 import {
   askFinish,
   currentCarTilt,
+  hushTilt,
   currentFour,
   currentGuide,
   currentTrail,
@@ -104,7 +105,7 @@ function useCarTilt(on: boolean): TiltState | null {
     const half = (v: number) => Math.round(v * 2)
     const id = setInterval(() => {
       const n = currentCarTilt()
-      setT((p) => (p && n && half(p.roll) === half(n.roll) && half(p.pitch) === half(n.pitch) && p.level === n.level && p.moved === n.moved ? p : n))
+      setT((p) => (p && n && half(p.roll) === half(n.roll) && half(p.pitch) === half(n.pitch) && p.level === n.level && p.hushed === n.hushed && p.moved === n.moved ? p : n))
     }, 100)
     return () => {
       clearInterval(id)
@@ -330,11 +331,10 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
     }
 
   const tiltAlert = offroadTiltAlert(o)
-  /** de pe mesaj: întâi sunetul, apoi ecranul roșu */
+  /** de pe mesaj: ecranul roșu și sunetul tac până revine mașina sub limită */
   const calm = () => {
-    if (o.tiltSound) return quiet()
-    updateSettings((x) => ({ ...x, offroad: { ...x.offroad, tiltAlerts: false } }))
-    notify(tr('Ecranul roșu e oprit. Îl pornești din Setări, Offroad.'))
+    hushTilt()
+    notify(tr('Oprită doar acum: la următoarea înclinare peste limită pornește iar. De tot se oprește din Setări.'))
   }
   const quiet = () => {
     updateSettings((x) => ({ ...x, offroad: { ...x.offroad, tiltSound: !x.offroad.tiltSound } }))
@@ -346,17 +346,17 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const still = trail && !g ? restingSince() : null
   const banner: { text: string; color: string; onPress?: () => void; quiet?: boolean; stop?: boolean } | null =
     tiltAlert && tilt?.level === 2
-      ? { text: tr('PERICOL DE RĂSTURNARE'), color: c.bad, onPress: calm, quiet: true }
+      ? { text: tr('PERICOL DE RĂSTURNARE'), color: c.bad, onPress: tilt.hushed ? undefined : calm, quiet: true }
       : tilt?.moved
         ? { text: tr('Telefonul stă altfel decât când ai pus înclinometrul la zero. Pune-l la zero și așa, pe loc drept.'), color: c.warn, onPress: zero }
+        : tiltOn && !o.zero && tiltAlert && !free
+          ? { text: tr('Pune înclinometrul la zero pe loc drept, ca să pornească avertizarea de răsturnare.'), color: c.warn, onPress: zero }
         : tiltAlert && tilt?.level === 1
           ? { text: tr('Atenție la înclinare'), color: c.warn }
           : fresh && four
             ? { text: fourText(four), color: c.warn }
           : !fresh
             ? { text: tr('Fără semnal GPS: traseul și întoarcerea așteaptă'), color: c.warn }
-            : tiltOn && !o.zero && tiltAlert
-              ? { text: tr('Pune înclinometrul la zero pe loc drept, ca să pornească avertizarea de răsturnare.'), color: c.warn, onPress: zero }
               : still != null && now - still > CAMP_MS
                 ? { text: tr('Stai de {0} min. Dacă rămâi aici, apasă Stop: te poți întoarce pe traseu oricând, din orice loc.', { 0: Math.round((now - still) / 60_000) }), color: c.way, onPress: askFinish, stop: true }
                 : null
@@ -365,7 +365,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   const loud = tiltAlert && tilt?.level === 2
   /** portocaliul temelor nu se desparte de roșul mesajului: butonul ia culoarea cardurilor */
   const calmBtn = loud && c.id !== 'graphite'
-  const danger = banner && (banner.quiet || !banner.onPress) ? { text: banner.text, color: banner.color, strong: loud } : null
+  const danger = banner && (banner.quiet || banner.onPress === zero || !banner.onPress) ? { text: banner.text, color: banner.color, strong: loud } : null
   const way = { back: g ? { guidance: fresh ? g.guidance : null, total: g.guide.total } : null, onStart: () => goBack(), onStop: stopBacktrack, onNav: () => setSheet('nav') }
 
   const setCenter = (center: typeof o.center) => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, center } }))
@@ -497,28 +497,22 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
   // harta cerută, dar fără de unde să vină: spunem de ce și ce se poate face
   const noMap = lensOn || mapOn || (!pos && !!source) ? null : source && source.kind !== 'online' ? tr('Harta de pe telefon nu s-a putut deschide.') : source ? tr('Harta nu s-a încărcat de pe internet. Cu harta României descărcată în telefon merge și fără semnal.') : tr('Nu ai harta pe telefon și nici internet, deci se vede doar traseul. Descarcă harta României (cam 500 MB), ca să meargă și fără semnal.')
 
-  const notices = (
-    <>
-      {noMap && (
-        <Pressable onPress={() => (source ? setMapBroken(false) : setSheet('maps'))} style={[st.banner, { borderColor: c.warn }]}>
-          <Text style={[st.bannerText, { color: c.warn }]}>{noMap}</Text>
-          <View style={st.bannerBtn}>
-            <Ionicons name={source ? 'refresh' : 'download-outline'} size={18} color={c.onWarn} />
-            <Text style={st.bannerBtnText}>{source ? tr('Încearcă din nou') : tr('Descarcă harta')}</Text>
-          </View>
-        </Pressable>
-      )}
-      {banner && (
+  const bannerView = banner && (
         <View style={[st.banner, { borderColor: banner.color }, loud && { backgroundColor: c.bad }]}>
           <Text style={[st.bannerText, { color: loud ? c.onBad : banner.color }]}>{banner.text}</Text>
           {banner.onPress && (
             <Pressable hitSlop={8} accessibilityRole="button" onPress={banner.onPress} style={({ pressed }) => [st.bannerBtn, calmBtn && { backgroundColor: c.card }, pressed && { opacity: 0.6 }]}>
-              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : o.tiltSound ? 'volume-mute' : 'eye-off-outline'} size={18} color={calmBtn ? c.text : c.onWarn} />
-              <Text style={[st.bannerBtnText, calmBtn && { color: c.text }]}>{banner.stop ? tr('Stop') : !banner.quiet ? tr('Pune la zero') : o.tiltSound ? tr('Oprește sunetul') : tr('Oprește ecranul roșu')}</Text>
+              <Ionicons name={banner.stop ? 'stop' : !banner.quiet ? 'locate-outline' : 'eye-off-outline'} size={18} color={calmBtn ? c.text : c.onWarn} />
+              <Text style={[st.bannerBtnText, calmBtn && { color: c.text }]}>{banner.stop ? tr('Stop') : !banner.quiet ? tr('Pune la zero') : tr('Oprește avertizarea acum')}</Text>
             </Pressable>
           )}
         </View>
-      )}
+  )
+
+  const notices = (
+    <>
+      {/* drumul înapoi se vede primul; peste el, doar pericolul */}
+      {loud && bannerView}
       {g && (
         <View style={st.guide}>
           <CardDecor />
@@ -536,6 +530,16 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
           </Pressable>
         </View>
       )}
+      {noMap && (
+        <Pressable onPress={() => (source ? setMapBroken(false) : setSheet('maps'))} style={[st.banner, { borderColor: c.warn }]}>
+          <Text style={[st.bannerText, { color: c.warn }]}>{noMap}</Text>
+          <View style={st.bannerBtn}>
+            <Ionicons name={source ? 'refresh' : 'download-outline'} size={18} color={c.onWarn} />
+            <Text style={st.bannerBtnText}>{source ? tr('Încearcă din nou') : tr('Descarcă harta')}</Text>
+          </View>
+        </Pressable>
+      )}
+      {!loud && bannerView}
     </>
   )
 
@@ -1038,7 +1042,7 @@ const useSt = themed((c) =>
     banner: { ...(c.id !== 'graphite' && { backgroundColor: c.card }), borderWidth: 1.5, borderRadius: Math.min(14, c.radius), padding: 10 },
     bannerText: { ...bodyFont(c), fontSize: 14, fontWeight: '700', textAlign: 'center' },
     bannerBtn: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 6, marginTop: 8, borderRadius: Math.min(8, c.radius), backgroundColor: c.warn, paddingHorizontal: 16, paddingVertical: 9 },
-    bannerBtnText: { color: c.onWarn, fontSize: 14, fontWeight: '800' },
+    bannerBtnText: { flexShrink: 1, color: c.onWarn, fontSize: 14, fontWeight: '800' },
     guide: { flexDirection: 'row', alignItems: 'center', gap: 12, ...cardOf(c), padding: 12 },
     guideBig: { color: c.text, fontSize: 24, fontWeight: '800', ...numFont(c) },
     guideStop: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: Math.min(8, c.radius), backgroundColor: c.chip, ...(c.id !== 'graphite' && { borderWidth: 1, borderColor: c.border }) },

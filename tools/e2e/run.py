@@ -120,9 +120,20 @@ def tilt_alert(a):
     time.sleep(25)
     a.check(bool(a.wait('^PERICOL DE RĂSTURNARE$', 25)), 'peste unghiul ales apare alerta')
     for i in range(4): a.shot(f'ecran-rosu-{i}'); time.sleep(.3)
-    a.say(a.texts()); a.tap('^Oprește ecranul roșu$', must=False); time.sleep(2); a.shot('ecran-rosu-oprit')
-    a.check(a.settings()['offroad'].get('tiltAlerts') is False, 'ecranul roșu se oprește de pe mesaj')
+    a.say(a.texts()); a.tap('^Oprește avertizarea acum$'); time.sleep(2); a.shot('ecran-rosu-oprit')
+    a.check(not a.find('^Oprește avertizarea acum$') and a.settings()['offroad'].get('tiltAlerts') is not False, 'se oprește doar acum, setarea rămâne pornită')
     for d in range(32, -1, -4): lean(d); time.sleep(.6)
+    time.sleep(20)
+    # repornită pe loc, fără zero nou: avertizarea trebuie să meargă, și peste harta mare
+    a.stop(); a.start(); time.sleep(30); a.tap('^Închide$', must=False, sec=2)
+    a.tap('^Camera pe tot ecranul$'); time.sleep(4)
+    for d in range(4, 37, 4): lean(d); time.sleep(1.5)
+    a.check(bool(a.wait('^PERICOL DE RĂSTURNARE$', 45)), 'după repornire, pe loc: alerta apare și peste camera mare'); a.shot('pericol-camera')
+    a.tap('^Harta pe tot ecranul$'); time.sleep(5); a.check(bool(a.find('^PERICOL DE RĂSTURNARE$')), 'alerta apare și peste harta mare'); a.shot('pericol-harta')
+    a.back(); time.sleep(2)
+    if a.find('^Fă o poză$') and not a.find('^Setări$'): a.back()
+    for d in range(32, -1, -4): lean(d); time.sleep(.6)
+    a.scroll_to('^Alarmă oprită$')
     time.sleep(3); n = a.wait('^Alarmă oprită$', 5)
     if n: a.tap('^Alarmă oprită$', must=False); time.sleep(1); a.check(a.settings()['offroad'].get('tiltSound') is True, 'butonul pornește sunetul'); a.shot('alarma-pornita')
 
@@ -380,17 +391,23 @@ def tilt(a):
         now = {l: box(l) for l in G}
         a.check(all(was[l] and now[l] and max(abs(p - q) for p, q in zip(was[l], now[l])) < 6 for l in G), f'{name}: după repornire sunt în același loc ({was} / {now})'); a.shot(f'{name}-repornit')
     seen('busola'); a.check(not a.find('^Altitudine$'), 'terenul și drumul nu mai sunt pe ecranul principal')
-    a.scroll_to('^Teren și drum$'); a.tap('^Teren și drum$'); time.sleep(1.5); a.shot('teren-si-drum'); a.check(bool(a.find('^Altitudine$')), 'panoul Teren și drum arată altitudinea'); a.back(); time.sleep(1)
+    # locul care se derulează e scund: pași mici
+    w, h = a.d.window_size()
+    for _ in range(12):
+        n = a.find('^Teren și drum$')
+        if n and n['b'][3] < h * .86 and n['b'][3] - n['b'][1] > 60: break
+        sh(f'input swipe {w//2} {int(h*.85)} {w//2} {int(h*.79)} 500'); time.sleep(.5)
+    a.tap('^Teren și drum$'); time.sleep(1.5); a.shot('teren-si-drum'); a.check(bool(a.find('^Altitudine$')), 'panoul Teren și drum arată altitudinea'); a.back(); time.sleep(1)
     drag('Tangaj', .5, .3, 'compass'); a.shot('busola-mutat'); again('busola')
     a.land(True); time.sleep(2); seen('busola landscape'); a.shot('busola-landscape'); a.land(False); time.sleep(2)
     a.tap('^Camera pe tot ecranul$'); time.sleep(3); seen('camera'); a.shot('camera-portret'); drag('Ruliu', .5, .45, 'camera'); a.shot('camera-mutat'); again('camera')
     a.check(bool(a.find('^Fă o poză$')), 'camera mare e deschisă și după repornire')
     a.land(True); time.sleep(3); seen('camera landscape'); a.shot('camera-landscape'); a.land(False); time.sleep(2)
     a.tap('^Harta pe tot ecranul$'); time.sleep(8); seen('harta'); a.shot('harta-portret'); drag('Tangaj', .4, .4, 'map'); a.shot('harta-mutat'); again('harta')
-    a.land(True); time.sleep(4); seen('harta landscape'); a.shot('harta-landscape'); drag('Ruliu', .5, .4, 'map', 'landscape'); a.shot('harta-landscape-mutat'); a.land(False); time.sleep(2)
+    a.land(True); time.sleep(4); seen('harta landscape'); a.shot('harta-landscape'); w, h = a.d.window_size(); n = a.find('^Busolă: '); a.check(bool(n) and n['b'][3] <= h, 'rândul de jos încape în landscape'); drag('Ruliu', .5, .4, 'map', 'landscape'); a.shot('harta-landscape-mutat'); a.land(False); time.sleep(2)
     a.back(); time.sleep(2)
     if not a.find('^Stop$'): a.back(); time.sleep(2)
-    a.tap('^Setări$'); a.scroll_to('^Resetează$', 14); a.shot('locul-cadranelor'); a.tap('^Resetează$'); time.sleep(1); a.check(not pos(), 'Resetează le pune la loc')
+    a.tap('^Setări$'); a.scroll_to('^Resetează$', 30); a.shot('locul-cadranelor'); a.tap('^Resetează$'); time.sleep(1); a.check(not pos(), 'Resetează le pune la loc')
     a.gps.kmh = 0
 
 

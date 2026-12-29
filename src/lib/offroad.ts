@@ -760,6 +760,8 @@ export interface TiltState extends CarTilt {
   level: TiltLevel
   /** telefonul stă altfel decât la orice punere la zero: scos sau rotit din suport, unghiurile nu spun nimic */
   moved: boolean
+  /** omul a oprit avertizarea de acum; revine singură la următoarea înclinare peste limită */
+  hushed?: boolean
 }
 let tiltState: TiltState | null = null
 const alarm = new TiltAlarm()
@@ -768,6 +770,12 @@ const savedZeros = (s: OffroadSettings) => (s.zeros.length || !s.zero ? s.zeros 
 let tiltUsers = 0
 let stopTilt: (() => void) | null = null
 export const currentCarTilt = () => tiltState
+let hushed = false
+/** Oprește ecranul roșu și sunetul doar pentru înclinarea de acum. De tot se opresc din Setări. */
+export function hushTilt() {
+  hushed = alarm.level === 2
+  if (tiltState) tiltState = { ...tiltState, hushed }
+}
 
 /** de când se măsoară față de zero-ul de acum: 0 = dinainte de deschiderea aplicației */
 let zeroAt = 0
@@ -816,9 +824,10 @@ function tiltTick() {
   if (!guard.armed) alarm.reset()
   const before = alarm.level
   const say = guard.armed ? alarm.feed(t, s.rollLimit, s.pitchLimit, at) : 0
-  tiltState = { ...t, moved: false, level: alarm.level }
+  if (alarm.level < 2) hushed = false
+  tiltState = { ...t, moved: false, level: alarm.level, hushed }
   // de la 70% doar culorile; mesajul, ecranul roșu și sunetul vin la unghiul ales. Fără sunet, mesajul nu se repetă
-  if (say !== 2 || !s.enabled || !offroadTiltAlert(s) || (!s.tiltSound && before === 2)) return
+  if (say !== 2 || hushed || !s.enabled || !offroadTiltAlert(s) || (!s.tiltSound && before === 2)) return
   const side = Math.abs(t.roll) / s.rollLimit >= Math.abs(t.pitch) / s.pitchLimit
   const deg = Math.round(Math.abs(side ? t.roll : t.pitch))
   const what = side

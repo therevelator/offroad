@@ -108,7 +108,8 @@ export function WayCamera({
   const hasFile = !!useOfflineNav().file
   const sightsOn = nav.sights && hasFile
   const mph = speedUnit === 'mph'
-  const low = win.height < 500
+  // culcat, sub 640 butoanele stau pe rând, nu în coloană
+  const low = win.height < (win.width > win.height ? 640 : 500)
   const gauge = glassWidth(win.width, win.height)
   const tiltMoved = useTiltMoved('camera', portrait)
   const [tiltTop, setTiltTop] = useState<number | null>(null)
@@ -141,8 +142,10 @@ export function WayCamera({
             <Text style={[st.alertText, { color: alert.strong ? c.onBad : alert.color }]}>{alert.text}</Text>
           </AlertArea>
         )}
-        <View pointerEvents="none" style={{ flex: 1 }} />
-        {tilt !== undefined && <TiltRow screen="camera" width={gauge} portrait={portrait} onTop={setTiltTop} />}
+        {/* când nu e loc, cadranele urcă pe lângă mesaj; rândul de jos nu iese din ecran */}
+        <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end' }}>
+          {tilt !== undefined && <TiltRow screen="camera" width={gauge} portrait={portrait} onTop={setTiltTop} />}
+        </View>
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ gap: 8, alignItems: 'flex-start', flexDirection: low ? 'row' : 'column' }}>
             <Round icon="warning" color={c.hazard} label={tr('Marchează un obstacol')} onPress={onMark} />

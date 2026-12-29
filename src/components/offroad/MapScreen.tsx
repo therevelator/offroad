@@ -81,7 +81,8 @@ export function MapScreen({
   const insets = useSafeAreaInsets()
   /** telefon culcat: butoanele stau pe rând, ca să rămână loc de hartă */
   const win = useWindowDimensions()
-  const low = win.height < 500
+  // culcat, sub 640 butoanele stau pe rând, nu în coloană
+  const low = win.height < (win.width > win.height ? 640 : 500)
   const gauge = glassWidth(win.width, win.height)
   const moved = useTiltMoved('map', portrait)
   /** culcat, cadranele stau la înălțimea etichetelor: vârfurile rămân între ele */
@@ -178,8 +179,10 @@ export function MapScreen({
           offer && <Note text={tr('Harta vine acum prin internet, fără curbe de nivel și grade. Descarcă România, ca să meargă și fără semnal.')} action={tr('Descarcă')} onPress={() => setSheet('maps')} onClose={() => setHideOffer(true)} />
         )}
 
-        <View pointerEvents="none" style={{ flex: 1 }} />
-        {tilt !== undefined && <TiltRow screen="map" width={gauge} portrait={portrait} />}
+        {/* când nu e loc, cadranele urcă pe lângă mesaj; rândul de jos nu iese din ecran */}
+        <View pointerEvents="box-none" style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end' }}>
+          {tilt !== undefined && <TiltRow screen="map" width={gauge} portrait={portrait} />}
+        </View>
         <View pointerEvents="box-none" style={st.bottom}>
           <View pointerEvents="box-none" style={{ flex: 1, gap: 8, alignItems: 'flex-start', justifyContent: 'flex-end' }}>
             <View pointerEvents="box-none" style={{ gap: 8, flexDirection: low ? 'row' : 'column' }}>
@@ -354,7 +357,7 @@ const useSt = themed((c) =>
     round: { width: 54, height: 54, borderRadius: roundOf(c, 54), alignItems: 'center', justifyContent: 'center', backgroundColor: c.panel, borderWidth: 1, borderColor: c.border },
     roundText: { fontSize: 18, fontWeight: '800' },
     credit: { fontSize: 10, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, overflow: 'hidden', opacity: 0.85 },
-    note: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', maxWidth: 620, gap: 12, backgroundColor: c.panel, borderRadius: 12, padding: 12 },
+    note: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', maxWidth: 540, gap: 12, backgroundColor: c.panel, borderRadius: 12, padding: 12 },
     noteText: { flex: 1, color: c.text, fontSize: 13, lineHeight: 18 },
     noteBtn: { borderRadius: 8, backgroundColor: c.chip, paddingHorizontal: 12, paddingVertical: 10 },
     noteBtnText: { color: c.text, fontSize: 14, fontWeight: '700' },
