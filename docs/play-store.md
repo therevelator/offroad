@@ -16,7 +16,13 @@ What the release needs, what is done, and the texts to paste in Play Console. Re
 
 ## What only the owner can do
 
-1. **Play Console account.** An organization account needs a [D-U-N-S number](https://support.google.com/googleplay/android-developer/answer/13628312) (free, up to 30 days). A personal account made after 2023-11-13 needs a [closed test with at least 12 people for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465) before production.
+1. **Play Console account, as an organization.** The [closed test with 12 people for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) is asked only of personal accounts made after 2023-11-13. What an organization needs ([list](https://support.google.com/googleplay/android-developer/answer/13628312), [verification](https://support.google.com/googleplay/android-developer/answer/10841920)):
+   - a **D-U-N-S number**, free from Dun & Bradstreet, up to 30 days. Check first whether the company already has one;
+   - legal name and address in the Google payments profile written **exactly** as in the D-U-N-S record;
+   - an official document of the organization, an identity document of the person who opens the account, and verification of the website;
+   - a phone and an e-mail for contact, both confirmed by code.
+
+   No app can be sent for review until Google has verified the account. Google Play shows publicly the legal name, the legal address, the D-U-N-S number, and the developer e-mail and phone: choose ones that may be public.
 2. **Upload key**, once, on your computer. Keep the file and the password somewhere safe outside GitHub:
    ```bash
    keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
