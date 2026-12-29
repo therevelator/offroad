@@ -620,7 +620,7 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
         <Pressable hitSlop={8} onPress={turnScreen} style={({ pressed }) => [st.turn, pressed && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel={turnTo}>
           <Ionicons name="sync" size={15} color={c.onHead} />
           <Text style={st.turnText} maxFontSizeMultiplier={1}>
-            <Text style={{ color: s.orientation === 'portrait' ? c.onBgMuted : c.accent }}>L</Text> ⇄ <Text style={{ color: s.orientation === 'portrait' ? c.accent : c.onBgMuted }}>P</Text>
+            <Text style={{ color: s.orientation === 'portrait' ? `${c.onBgMuted}80` : c.accent }}>L</Text> ⇄ <Text style={{ color: s.orientation === 'portrait' ? c.accent : `${c.onBgMuted}80` }}>P</Text>
           </Text>
         </Pressable>
         <HeadStatus fresh={fresh} wide={w >= 560} narrow={w < 380} />
