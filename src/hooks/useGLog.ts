@@ -1,7 +1,7 @@
 import { Accelerometer } from 'expo-sensors'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
-import { watchAttitude } from '../lib/attitude'
+import { attitudeUp, watchAttitude } from '../lib/attitude'
 import { teleTilt } from '../lib/offroad'
 import { emitLive, pushTele, vehicleFrame } from '../lib/telemetry'
 import { pushG } from '../lib/track'
@@ -34,7 +34,7 @@ export function useGLog(recording: boolean, telemetry = true, live = false) {
       windowMax = Math.max(windowMax, Math.abs(Math.sqrt(x * x + y * y + z * z) - 1))
       has = true
       if (!telemetry) return
-      const g = vehicleFrame.feed([x * sign, y * sign, z * sign], Date.now())
+      const g = vehicleFrame.feed([x * sign, y * sign, z * sign], Date.now(), attitudeUp())
       // media pe fereastră (netezește vibrațiile), cu vârful vertical păstrat pentru gropi
       pk = {
         lon: pk.lon + g.lon,
@@ -53,6 +53,8 @@ export function useGLog(recording: boolean, telemetry = true, live = false) {
       ? setInterval(() => {
           if (!pkN) return
           const v = { lon: pk.lon / pkN, lat: pk.lat / pkN, vert: pk.vert, horiz: pk.horiz / pkN }
+          // cu axele știute: forța mediei, nu media vibrațiilor
+          if (vehicleFrame.forward) v.horiz = Math.hypot(v.lon, v.lat)
           pk = { lon: 0, lat: 0, vert: 0, horiz: 0 }
           pkN = 0
           const now = Date.now()
