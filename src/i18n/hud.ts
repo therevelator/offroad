@@ -14,7 +14,8 @@ export const HUD = {
   impact: N_('Impact · {sev} · {g} g'),
   impactSaved: N_('Impact · {sev} · {g} g · clip salvat'),
   sev: { low: N_('Ușor'), medium: N_('Mediu'), high: N_('Sever') },
-  thermalWarn: N_('Telefon cald · {t} °C · 1080p în ~{min} min'),
+  thermalHot: N_('Telefon încins{tc}'),
+  thermalHot1080: N_('Telefon încins{tc} · filmare la 1080p'),
   thermalCritical: N_('Supraîncălzire · filmare oprită'),
   gpsLost: N_('Semnal GPS pierdut'),
 } as const
