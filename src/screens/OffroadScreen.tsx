@@ -360,12 +360,13 @@ export function OffroadScreen({ backRef, openNav, onNavOpened, onOpenSettings, o
       ? { text: tr('PERICOL DE RĂSTURNARE'), color: c.bad, onPress: tilt.hushed ? undefined : calm, quiet: true }
       : tilt?.moved
         ? { text: tr('Telefonul stă altfel decât când ai pus înclinometrul la zero. Pune-l la zero și așa, pe loc drept.'), color: c.warn, onPress: zero }
+        // ține doar cât panta; îndemnul de mai jos stă până pui la zero și l-ar ascunde de tot
+        : fresh && four
+          ? { text: fourText(four), color: c.warn }
         : tiltOn && !o.zero && tiltAlert && !free
           ? { text: tr('Pune înclinometrul la zero pe loc drept, ca să pornească avertizarea de răsturnare.'), color: c.warn, onPress: zero }
         : tiltAlert && tilt?.level === 1
           ? { text: tr('Atenție la înclinare'), color: c.warn }
-          : fresh && four
-            ? { text: fourText(four), color: c.warn }
           : !fresh
             ? { text: tr('Fără semnal GPS: traseul și întoarcerea așteaptă'), color: c.warn }
               : still != null && now - still > CAMP_MS
