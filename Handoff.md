@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-31. Recording in HEVC, with the space it takes shown in Settings.
+**Last updated:** 2026-12-31. Smaller 4K recording, the same as in the dashcam.
 
 ## Separation: DashCam / Overland
 
@@ -63,6 +63,8 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - Topo map: own data (`tools/topo-map`, workflow *Harta topo*, release `topo-ro-v1`, published only from `main`); until that release exists the app downloads the older map from the DashCam's release. Style in `src/lib/map/style.ts`. See [docs/offroad-map.md](docs/offroad-map.md).
 - Saved places: `src/lib/places.ts`, `placesCore.ts`, `PlaceSheets.tsx`, `PlacesLayer.tsx`, native `photoThumb`. A photo taken in the app becomes a place by default (`offroad.photoPlaces`). See [docs/offroad.md](docs/offroad.md#saved-places-).
 - Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `slate` (*Overland*); an unknown id falls back to it. Sizes: `src/components/offroad/plan.ts`. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
+- **The codec reaches the recorder through a field we added to a generated bridge** (`videoMimeType` in `VideoOutputOptions`, five files under `nitrogen/generated` in the VisionCamera patch). When upgrading VisionCamera, add it again in all of them. From CameraX 1.8 a codec without a hardware encoder stops the camera from binding.
+- **The bitrate changes during recording by reflection** (`applyBitRate` in `LoopRecording.kt`, fields `mVideoEncoder` and `mMediaCodec` of CameraX), and through `targetBitRate`, a field added to the generated bridge of `RecorderSettings`. When upgrading CameraX check the field names; turning on code shrinking needs keep rules for them.
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
 - The other big files (relief, navigation, blur model, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
@@ -83,7 +85,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-31 | video codec | HEVC where the phone has a hardware encoder, AV1 by hand, fallback to the old way if it does not start (`src/lib/codec.ts`, patch in `HybridVideoOutput.kt`). *Auto* bit rate becomes *Standard* once, except on Android 9 and older. On iPhone the chosen bit rate now has an effect: it was ignored before. *Storage limit* up to 512 GB and how much 30 days take. Not tested on a phone; the dashcam repo has its own version |
+| 2026-12-31 | smaller 4K recording | Ported from the dashcam repo (`c50b513`), asked for by the owner: quality Low / Medium / High at any resolution; under *Advanced* H.265 (default) / H.264 / AV1, 30 / 60 fps, bitrate by hand and *Clearer at night* (50% more). 4K H.265 is 8 / 10 / 12 Mbps at 30 fps, 14 / 17 / 20 at 60. Automatic fallback to H.264, then 30 fps, then a smaller size. Sound is AAC mono 64 kbps. Storage limit up to 1 TB. The old `videoBitrate` becomes `videoQuality`. Not tested on a phone. See [docs/app.md](docs/app.md#quality-codec-and-bitrate) |
 | 2026-12-30 | roll, pitch, g-meter | False roll on a straight road (owner's report: 35°): Android 12+ gave about 5 sensor readings per second instead of 20, single gyro readings of a vibrating holder added up, and the accelerometer could be ignored without limit. Now 100 readings per second, averaged for the gyro (`patches/expo-sensors`), and at most 12 s without the accelerometer. The g-force tile shows the horizontal force (0.5 g braking used to read 0.12). Not tested on a phone. The dashcam repo has the same sensor code and is **not** changed. See [docs/telemetry.md](docs/telemetry.md) |
 | 2026-12-30 | delete a place | Deleting a saved place also deletes its photo from *Clips* and from the phone gallery, not only the place's own copy. `deletePhotoEverywhere` in `src/lib/storage.ts` |
 | 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |

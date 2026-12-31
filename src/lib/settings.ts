@@ -4,7 +4,6 @@ import type { Role, RoleValues } from './role'
 import type { MiniMapPos, TiltPos } from './miniPlace'
 import type { TileId, TileMode } from './offroadTiles'
 import type { ObdKey } from './obd/pids'
-import type { VideoBitrate, VideoCodecChoice } from './codec'
 import { File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
@@ -12,6 +11,7 @@ import { deleteSecureValue, getSecureValue, setSecureValue } from '../../modules
 import { logSettingsChange } from './debugLog'
 import { IS_OLD_ANDROID } from './device'
 import { createVault, hasSecrets } from './secrets'
+import type { VideoCodecChoice, VideoFps, VideoQuality } from './videoCodec'
 
 /** Expunerea la condus (cer luminos, drum întunecat) */
 export interface ExposureSettings {
@@ -81,13 +81,18 @@ export interface AppSettings {
   photoMaxResolution: boolean
   /** Android: permite codecuri care urcă peste profilele camcorder (8K etc.) */
   highResCodecs: boolean
-  /** calitatea (bitrate-ul) video: „auto” = cât alege telefonul; restul = biți/pixel, vezi videoBitRate() */
-  videoBitrate: VideoBitrate
-  /** codecul de filmare: „auto” = HEVC unde telefonul are encoder hardware, vezi pickCodec() */
+  /** treapta de calitate a filmării, aceeași la orice rezoluție (vezi videoBitRate din videoCodec.ts) */
+  videoQuality: VideoQuality
+  /** codecul filmării; dacă cipul nu îl face, se coboară singur (vezi planVideo) */
   videoCodec: VideoCodecChoice
-  /** codecul care nu a pornit pe telefonul ăsta (vezi codecKey în CameraScreen); se uită când omul alege din nou */
-  codecBad?: string
-  codecMigrated?: boolean
+  /** cadre pe secundă; Spate + Față și telefonul fierbinte rămân la 30 */
+  videoFps: VideoFps
+  /** bitrate pus de mână, în Mbps; 0 = după treapta de calitate */
+  videoMbps: number
+  /** noaptea clipurile primesc cu 50% mai mulți biți, ca numerele să rămână citibile */
+  videoNightBoost: boolean
+  /** codecuri cu care camera nu a pornit pe telefonul ăsta; se încearcă din nou când omul alege iar codecul */
+  codecsBroken?: string[]
   /** am cerut deja permisiunile la prima pornire; după asta nu mai cerem nimic */
   permissionsAsked: boolean
   /** unde se scriu clipurile: memoria internă sau cardul SD (Android) */
@@ -724,9 +729,11 @@ export const defaultSettings = (): AppSettings => ({
   speedUnit: 'kmh',
   photoMaxResolution: true,
   highResCodecs: false,
-  // telefoanele vechi rămân pe profilul camerei, cu plafonul de 35 Mbps
-  videoBitrate: IS_OLD_ANDROID ? 'auto' : 'medium',
-  videoCodec: 'auto',
+  videoQuality: 'medium',
+  videoCodec: 'hevc',
+  videoFps: 30,
+  videoMbps: 0,
+  videoNightBoost: true,
   permissionsAsked: false,
   // scris de la început: altfel o configurare întreruptă ar părea o instalare veche
   setupDone: false,
@@ -881,7 +888,6 @@ export const defaultSettings = (): AppSettings => ({
   autoExposureMigrated: true,
   liveWhenMigrated: true,
   loopOneMigrated: true,
-  codecMigrated: true,
 })
 
 export const activeMode = (s: AppSettings): Mode =>
@@ -958,6 +964,12 @@ function unifyOld(merged: AppSettings, parsed: Partial<AppSettings>) {
     merged.loopGb4k = merged.loopGb1080 = gb
     merged.loopOneMigrated = true
   }
+  // cele cinci trepte de bitrate au devenit trei
+  if (!parsed.videoQuality && old.videoBitrate !== undefined) {
+    const b = String(old.videoBitrate)
+    merged.videoQuality = b === 'low' ? 'low' : b === 'high' || b === 'max' ? 'high' : 'medium'
+  }
+  drop(merged, 'videoBitrate')
   // citirea numerelor de înmatriculare a fost scoasă; din plates rămâne doar blurul
   drop(merged.plates, 'save', 'autoOnSave')
   drop(merged.journal, 'plates')
@@ -1050,11 +1062,6 @@ function load(): AppSettings {
     for (const k of ['hudCompact', 'quickCollapsed', 'driveMigrated']) delete (merged as unknown as Record<string, unknown>)[k]
     delete (merged.obd as { widgetPos?: unknown }).widgetPos
     delete (merged.sensors as { liveTelemetry?: unknown }).liveTelemetry
-    // „Auto” lăsa bitrate-ul profilului, făcut pentru filmări scurte: o dată, Standard, ca bucla 4K să țină
-    if (!parsed.codecMigrated) {
-      if (merged.videoBitrate === 'auto') merged.videoBitrate = d.videoBitrate
-      merged.codecMigrated = true
-    }
     if (!parsed.overlayMigrated) {
       merged.stampVideo = false
       merged.overlayMigrated = true

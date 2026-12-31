@@ -1,37 +1,56 @@
 // @ts-nocheck (rulat doar cu Node, nu face parte din aplicație)
 // node --experimental-strip-types tools/storage/check_codec.mts
 import assert from 'node:assert/strict'
-import { gbPerHour, loopHours, loopSizes, pickCodec, videoBitRate } from '../../src/lib/codec.ts'
+import { AUDIO_BPS, gbPerHour, loopChoices, planVideo, videoBitRate, nightBitRate } from '../../src/lib/videoCodec.ts'
 
 const UHD = { width: 2160, height: 3840 }
-const HEVC = 'video/hevc', AVC = 'video/avc', AV1 = 'video/av01'
-const env = (x = {}) => ({ encoders: [AVC, HEVC], oldAndroid: false, hdr: false, bad: false, ...x })
-
-assert.equal(pickCodec('auto', env()), 'hevc')
-assert.equal(pickCodec('auto', env({ encoders: [AVC, HEVC, AV1] })), 'hevc', 'AV1 doar cerut de om')
-assert.equal(pickCodec('av1', env({ encoders: [AVC, HEVC, AV1] })), 'av1')
-assert.equal(pickCodec('av1', env()), 'hevc', 'fără encoder AV1 cade pe HEVC')
-assert.equal(pickCodec('auto', env({ encoders: [AVC] })), null, 'fără HEVC hardware: ca înainte')
-assert.equal(pickCodec('auto', env({ encoders: [] })), null)
-assert.equal(pickCodec('auto', env({ oldAndroid: true })), null)
-assert.equal(pickCodec('hevc', env({ oldAndroid: true })), 'hevc')
-assert.equal(pickCodec('hevc', env({ bad: true })), null, 'codecul care a picat nu se mai cere')
-assert.equal(pickCodec('h264', env({ hdr: true })), null)
-assert.equal(pickCodec('auto', env({ hdr: true })), 'hevc')
-assert.equal(pickCodec('av1', env({ encoders: null })), 'hevc', 'iPhone')
-
-const mb = (l, c) => Math.round(videoBitRate(l, UHD, c) / 1e6)
-assert.deepEqual(['low', 'medium', 'high', 'max'].map((l) => mb(l, 'h264')), [12, 22, 35, 55], 'H.264 rămâne cum era')
-assert.deepEqual(['low', 'medium', 'high', 'max'].map((l) => mb(l, 'hevc')), [8, 15, 23, 36])
-assert.equal(videoBitRate('medium', UHD, null), videoBitRate('medium', UHD, 'h264'))
-assert.equal(videoBitRate('auto', UHD, 'hevc'), undefined)
-
-assert.ok(Math.abs(gbPerHour(8_000_000) - 3.41) < 0.01)
-assert.ok(Math.abs(loopHours(256, videoBitRate('low', UHD, 'hevc')) - 74.5) < 1.5)
-assert.deepEqual(loopSizes(100, 16), [8, 16, 32, 64, 128])
-assert.deepEqual(loopSizes(300, 48), [8, 16, 32, 48, 64, 128, 256])
-console.log('codecul: OK')
-for (const l of ['low', 'medium', 'high']) {
-  const b = videoBitRate(l, UHD, 'hevc')
-  console.log(l, (b / 1e6).toFixed(1), 'Mbps', gbPerHour(b).toFixed(1), 'GiB/h; 30 zile:', [1, 2, 24].map((h) => `${h} h/zi ${Math.round(gbPerHour(b) * 30 * h)} GiB`).join(', '))
+const QHD = { width: 1440, height: 2560 }
+const FHD = { width: 1080, height: 1920 }
+const HD = { width: 720, height: 1280 }
+const SMALL = [HD, FHD, QHD, UHD]
+const enc = (mime, a, b = a) => ({ mime, maxShortSide: a, maxShortSide60: b })
+const env = (encoders, more = {}) => ({ ios: false, encoders, ...more })
+const plan = (choice, size, fps, e) => {
+  const p = planVideo(choice, size, fps, e, SMALL)
+  return [p.mime?.slice(6), p.fps, Math.min(p.size.width, p.size.height)]
 }
+const modern = env([enc('video/hevc', 2160), enc('video/avc', 2160)])
+assert.deepEqual(plan('hevc', UHD, 60, modern), ['hevc', 60, 2160])
+assert.deepEqual(plan('hevc', { width: 3840, height: 2160 }, 30, modern), ['hevc', 30, 2160], 'orientarea nu contează')
+assert.deepEqual(plan('h264', UHD, 30, modern), ['avc', 30, 2160])
+assert.deepEqual(plan('av1', UHD, 30, modern), ['hevc', 30, 2160], 'fără AV1 în cip')
+// Android 7 fără H.265, H.264 până la 1080p
+const old = env([enc('video/avc', 1080, 720)])
+assert.deepEqual(plan('hevc', FHD, 30, old), ['avc', 30, 1080])
+assert.deepEqual(plan('hevc', FHD, 60, old), ['avc', 30, 1080], '60 de cadre nu merg la 1080p: rămâne rezoluția')
+assert.deepEqual(plan('hevc', HD, 60, old), ['avc', 60, 720])
+assert.deepEqual(plan('hevc', UHD, 60, old), ['avc', 30, 1080], '4K nu merge: cea mai mare rezoluție din cip')
+assert.deepEqual(plan('hevc', UHD, 60, env([enc('video/hevc', 2160, 1080), enc('video/avc', 2160)])), ['avc', 60, 2160], 'H.265 fără 4K60: H.264 la ce s-a cerut')
+assert.deepEqual(plan('hevc', UHD, 30, env([])), [undefined, 30, 2160], 'nu știm nimic: alege telefonul')
+assert.deepEqual(plan('hevc', UHD, 30, { ...modern, broken: ['video/hevc'] }), ['avc', 30, 2160])
+assert.deepEqual(plan('hevc', UHD, 30, { ...modern, broken: ['video/hevc', 'video/avc'] }), [undefined, 30, 2160])
+assert.deepEqual(plan('h264', UHD, 30, { ...modern, hdr: true }), [undefined, 30, 2160], 'H.264 nu duce HDR')
+assert.deepEqual(plan('av1', UHD, 60, { ios: true, encoders: [] }), ['hevc', 60, 2160])
+
+const mbps = (q, size, fps, mime = 'video/hevc', manual) => Math.round(videoBitRate(q, { mime, fps, size }, manual) / 1e5) / 10
+assert.deepEqual(['low', 'medium', 'high'].map((q) => mbps(q, UHD, 30)), [8, 10, 12])
+assert.deepEqual(['low', 'medium', 'high'].map((q) => mbps(q, UHD, 60)), [14, 17, 20])
+assert.deepEqual(['low', 'medium', 'high'].map((q) => mbps(q, FHD, 30)), [2.8, 3.5, 4.2])
+assert.equal(mbps('high', FHD, 60, 'video/avc', 40), 40, 'bitrate-ul pus de mână e luat exact')
+
+assert.equal(nightBitRate(10e6), 15e6)
+assert.equal(nightBitRate(12e6, 12), 12e6, 'noaptea, bitrate-ul pus de mână rămâne exact')
+
+assert.deepEqual(loopChoices([4, 128], 256e9, 128), [4, 128], 'telefon de 256 GB: bucla de 256 nu încape')
+assert.deepEqual(loopChoices([4, 128], 1000e9, 100), [4, 100, 128, 256, 512])
+
+console.log('4K | fps | codec | treaptă | Mbps | MB / 3 min | GB / oră | GB / 30 zile × 1 h (GB zecimali, cu sunet)')
+for (const fps of [30, 60])
+  for (const mime of ['video/hevc', 'video/avc'])
+    for (const q of ['low', 'medium', 'high']) {
+      const b = videoBitRate(q, { mime, fps, size: UHD }) + AUDIO_BPS
+      console.log(`4K | ${fps} | ${mime} | ${q} | ${mbps(q, UHD, fps, mime)} | ${Math.round((b * 180) / 8e6)} | ${((b * 3600) / 8e9).toFixed(1)} | ${Math.round((b * 3600 * 30) / 8e9)}`)
+    }
+for (const size of [FHD, QHD, { width: 4320, height: 7680 }]) console.log(size.width, [30, 60].map((f) => ['low', 'medium', 'high'].map((q) => mbps(q, size, f)).join(' / ')).join(' · '))
+assert.ok(gbPerHour(10e6) > 4.1 && gbPerHour(10e6) < 4.3)
+console.log('codecul filmării: OK')
