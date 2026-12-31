@@ -30,7 +30,7 @@ The search field finds rows from every page.
 - Runs only on a track, with the phone in the mount. It stops after 10 minutes of standing and starts again when the car drives off.
 - A real hit from the front, back or side saves the clip to Impact. Potholes and bumps do not.
 - A recorder that writes nothing is restarted, with growing pauses, and never given up. Gaps are named in the track's timeline.
-- Heat protection: 1080p when warm, a clean stop at the emergency step, restart after cooling down.
+- Heat protection, by battery temperature: nothing below 45 °C (the first step can only be raised, to 47 or 50). At the first step an error message and a switch to 1080p, back to the chosen resolution after cooling; a clean stop at the emergency step, restart after cooling down.
 - Android goes on with the screen off or another app in front (foreground service). On iPhone video needs the app on screen; the track goes on.
 - With the camera off (map or sensor dashboard in its place) the track is recorded without video.
 

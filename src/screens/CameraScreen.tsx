@@ -1170,6 +1170,26 @@ export function CameraScreen() {
   const wantHot = thermalOn && thermal.level >= 1
   // plafonul schimbă ceva doar peste 1080p sau cu stabilizarea pornită; altfel nu oprim filmarea degeaba
   const hotMatters = Math.min(coldTarget.width, coldTarget.height) > 1080 || (settings.sensors.stabilization && !isDual)
+  // un singur mesaj de eroare, când telefonul chiar s-a încins (peste 45 °C); 1080p doar dacă rezoluția coboară cu adevărat.
+  // La „urgență” vorbește oprirea de mai jos, dacă e pornită.
+  const heatShown = useRef(0)
+  useEffect(() => {
+    const prev = heatShown.current
+    heatShown.current = thermal.level
+    if (thermal.level < 1) clearAlert('thermal_warn')
+    if (thermal.level <= prev || (thermal.level >= 4 && settings.thermal.stopAtCritical && loop.isRecording)) return
+    const drops = thermalOn && Math.min(coldTarget.width, coldTarget.height) > 1080
+    const tc = thermal.tempC != null ? ` (${num(thermal.tempC)} °C)` : ''
+    const short = tr(drops ? HUD.thermalHot1080 : HUD.thermalHot, { tc })
+    hudAlert('thermal_warn', short, {
+      tone: 'error',
+      detail: drops
+        ? tr('Telefonul s-a încins{tc}. Filmarea trece singură pe 1080p și revine la rezoluția aleasă după ce se răcește. Mută-l din soare sau îndreaptă ventilația spre el.', { tc })
+        : tr('Telefonul s-a încins{tc}. Mută-l din soare sau îndreaptă ventilația spre el.', { tc }),
+      fallback: () => notify(short, 'error'),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thermal.level])
   const hotSwitch = useRef<{ target: boolean; phase: 'stopping' | 'restart' } | null>(null)
   useEffect(() => {
     if (hotSwitch.current || wantHot === thermalHot) return

@@ -310,8 +310,6 @@ export interface ThermalSettings {
    * +7 (critic), +10 (urgență), vezi thermalSteps()
    */
   warmC: number
-  /** avertizare din timp: estimează când ajunge la „sever” și spune înainte */
-  earlyWarning: boolean
 }
 
 /** Funcțiile din senzorii telefonului; fiecare se oprește singură dacă senzorul lipsește. */
@@ -821,7 +819,6 @@ export const defaultSettings = (): AppSettings => ({
     stopAtCritical: true,
     resumeWhenCool: true,
     warmC: 45,
-    earlyWarning: true,
   },
   journal: { enabled: true, route: true, temps: true, keepDays: 90 },
   privacy: { rawTelemetryDays: 30, integrity: true, muteExports: false, liveObd: true, liveTelemetry: true },
@@ -1005,6 +1002,9 @@ function load(): AppSettings {
     merged.overlay = { ...d.overlay, ...(parsed.overlay ?? {}) }
     merged.plates = { ...d.plates, ...(parsed.plates ?? {}) }
     merged.thermal = { ...d.thermal, ...(parsed.thermal ?? {}) }
+    // nimic sub 45 °C: treapta de 43 și avertizarea din timp (mesaj la 29 °C, din prognoză) au fost scoase
+    merged.thermal.warmC = Math.max(d.thermal.warmC, Number(merged.thermal.warmC) || 0)
+    delete (merged.thermal as unknown as Record<string, unknown>).earlyWarning
     merged.journal = { ...d.journal, ...(parsed.journal ?? {}) }
     merged.privacy = { ...d.privacy, ...(parsed.privacy ?? {}) }
     delete (merged.privacy as { driveDays?: unknown }).driveDays

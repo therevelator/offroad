@@ -12,7 +12,6 @@ export const en: Record<string, string> = {
   "Jurnalul traseului": "Track journal",
   "Forța g pe axe și valorile OBD pe secundă, salvate lângă fiecare clip. După termen rămân traseul GPS, forța g maximă și clipul (harta, overlay-ul și pachetul de probă merg mai departe).": "G-force per axis and OBD values per second, saved next to each clip. After this period the GPS track, the peak g-force and the clip remain (map, overlay and evidence pack keep working).",
   "Live: forța g, înclinarea și traseul": "Live: g-force, tilt and the track",
-  "Telefonul se încălzește ({0} °C): în acest ritm, în ~{min} min ajunge la {t1} °C, unde trece pe 1080p. Mută-l din soare sau îndreaptă ventilația spre el.": "The phone is heating up ({0} °C): at this rate it reaches {t1} °C in about {min} min and drops to 1080p. Move it out of the sun or point a vent at it.",
   "Fără evenimente pe traseu": "No events on the track",
   "🔥 Telefonul e {0}{1}\nÎnregistrarea continuă la 1080p. La nivelul „urgență” se oprește controlat și repornește după răcire.": "🔥 The phone is {0}{1}\nRecording continues at 1080p. At the “emergency” level it stops cleanly and restarts after cooling down.",
   "max 1080p (segment nou), Live 1 cadru/s": "max 1080p (new segment), Live 1 frame/s",
@@ -1146,8 +1145,6 @@ export const en: Record<string, string> = {
   'Se ia după temperatura reală a telefonului, nu după stările raportate de sistem (pe Samsung acestea apar deja de la ~39 °C). Trepte: {t1} °C cald, {t2} °C fierbinte, {t3} °C critic, {t4} °C urgență. Coboară o treaptă după ce scade cu 2 °C sub prag.': 'Goes by the phone\'s real temperature, not by the states reported by the system (on Samsung these show up already at ~39 °C). Levels: {t1} °C warm, {t2} °C hot, {t3} °C critical, {t4} °C emergency. Drops one level after it falls 2 °C below the threshold.',
   'Se ia după starea termică raportată de iOS (iOS nu oferă temperatura).': 'Goes by the thermal state reported by iOS (iOS doesn\'t provide the temperature).',
   'Prima treaptă (cald)': 'First level (warm)',
-  'Avertizare din timp': 'Early warning',
-  'Urmărește cât de repede se încălzește telefonul. Dacă în acest ritm ajunge la {t1} °C în mai puțin de 10 minute, primești o avertizare.': 'Tracks how fast the phone heats up. If at this rate it reaches {t1} °C in under 10 minutes, you get a warning.',
 
   'Reduce sarcina': 'Reduce load',
 
@@ -1807,7 +1804,10 @@ export const en: Record<string, string> = {
   "Ușor": "Low",
   "Mediu": "Medium",
   "Sever": "High",
-  "Telefon cald · {t} °C · 1080p în ~{min} min": "Phone hot · {t} °C · 1080p in ~{min} min",
+  "Telefon încins{tc}": "Phone overheated{tc}",
+  "Telefon încins{tc} · filmare la 1080p": "Phone overheated{tc} · recording at 1080p",
+  "Telefonul s-a încins{tc}. Filmarea trece singură pe 1080p și revine la rezoluția aleasă după ce se răcește. Mută-l din soare sau îndreaptă ventilația spre el.": "The phone has overheated{tc}. Recording drops to 1080p by itself and returns to your resolution once it cools down. Move it out of the sun or point a vent at it.",
+  "Telefonul s-a încins{tc}. Mută-l din soare sau îndreaptă ventilația spre el.": "The phone has overheated{tc}. Move it out of the sun or point a vent at it.",
   "Supraîncălzire · filmare oprită": "Overheating · recording stopped",
   "Semnal GPS pierdut": "GPS signal lost",
   "Securitate: Fiecare clip are o amprentă SHA-256 locală pentru integritatea Pachetului de probă.": "Security: Each clip has a local SHA-256 fingerprint for Evidence Pack integrity.",

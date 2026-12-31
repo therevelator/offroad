@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-31. Smaller 4K recording, the same as in the dashcam.
+**Last updated:** 2026-12-31. Smaller 4K recording, the same as in the dashcam, and no heat message below 45 °C.
 
 ## Separation: DashCam / Overland
 
@@ -85,6 +85,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-31 | heat alert | Owner's report: "phone is heating up" at 29 °C. It came from the early warning, which guessed from the pace of warming when the phone would reach 45 °C. Early warning and its setting removed. Nothing below 45 °C battery temperature (the 43 °C choice is gone, a saved 43 becomes 45). At 45 °C recording drops to 1080p, as before, now with an error message; the chosen resolution returns after cooling. On Android without a readable temperature only the system's *emergency* counts. iOS gives no temperature, so there the system state decides. Not tested on a phone |
 | 2026-12-31 | smaller 4K recording | Ported from the dashcam repo (`c50b513`), asked for by the owner: quality Low / Medium / High at any resolution; under *Advanced* H.265 (default) / H.264 / AV1, 30 / 60 fps, bitrate by hand and *Clearer at night* (50% more). 4K H.265 is 8 / 10 / 12 Mbps at 30 fps, 14 / 17 / 20 at 60. Automatic fallback to H.264, then 30 fps, then a smaller size. Sound is AAC mono 64 kbps. Storage limit up to 1 TB. The old `videoBitrate` becomes `videoQuality`. Not tested on a phone. See [docs/app.md](docs/app.md#quality-codec-and-bitrate) |
 | 2026-12-30 | roll, pitch, g-meter | False roll on a straight road (owner's report: 35°): Android 12+ gave about 5 sensor readings per second instead of 20, single gyro readings of a vibrating holder added up, and the accelerometer could be ignored without limit. Now 100 readings per second, averaged for the gyro (`patches/expo-sensors`), and at most 12 s without the accelerometer. The g-force tile shows the horizontal force (0.5 g braking used to read 0.12). Not tested on a phone. The dashcam repo has the same sensor code and is **not** changed. See [docs/telemetry.md](docs/telemetry.md) |
 | 2026-12-30 | delete a place | Deleting a saved place also deletes its photo from *Clips* and from the phone gallery, not only the place's own copy. `deletePhotoEverywhere` in `src/lib/storage.ts` |
