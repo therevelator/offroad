@@ -85,8 +85,9 @@ import { useBackground } from '../hooks/useBackground'
 import { clearAlert, hudAlert } from '../lib/hudAlerts'
 import { HUD, num } from '../i18n/hud'
 import { armCameraBoot, clearCameraBoot, takeRecoveredCamera } from '../lib/cameraBoot'
-import { concurrentStreamLimit, dualUnsupportedReason, live } from '../../modules/dashcam-storage/src'
-import { activeMode, getSettings, NIGHT_EXPOSURE, type ScreenSide, updateMode, updateSettings, useSettings, videoBitRate } from '../lib/settings'
+import { concurrentStreamLimit, dualUnsupportedReason, live, setVideoMime, videoEncoders } from '../../modules/dashcam-storage/src'
+import { activeMode, getSettings, NIGHT_EXPOSURE, type ScreenSide, updateMode, updateSettings, useSettings } from '../lib/settings'
+import { CODEC_MIME, pickCodec, type RecordCodec, videoBitRate } from '../lib/codec'
 import { hasBurnedOverlay, overlayAvailable, overlayCopy } from '../lib/stamp'
 import { savePhotoMeta } from '../lib/photoMeta'
 import { keepFile, noSpace, whenProcessed } from '../lib/storage'
@@ -117,6 +118,17 @@ function frontBitRate(t: { width: number; height: number }): number {
  */
 function oldAndroidBitRate(t: { width: number; height: number }): number {
   return Math.round(Math.min(35_000_000, Math.max(8_000_000, t.width * t.height * 30 * 0.14)))
+}
+
+/** Output video cu codecul cerut (null = alege telefonul, ca înainte). */
+function createVideo(codec: RecordCodec, options: Parameters<typeof VisionCamera.createVideoOutput>[0]) {
+  // Android: patch-ul din HybridVideoOutput îl citește chiar la creare
+  setVideoMime(codec && CODEC_MIME[codec])
+  const out = VisionCamera.createVideoOutput(options)
+  if (Platform.OS === 'ios' && codec) {
+    out.setOutputSettings({ codec: codec === 'h264' ? 'h264' : 'h265' }).catch((e: Error) => debugLog('W', 'codec', e.message))
+  }
+  return out
 }
 
 // clipul trimis pe Telegram: scurt și ușor (15 s, 720p), la orice incident; pentru „live” merge linkul
@@ -231,10 +243,38 @@ export function CameraScreen() {
   const audio = mode.recordAudio && mic.hasPermission
   // recorderul nativ s-a blocat (nu pornește / nu se închide): refacem output-urile video de la zero
   const [outputGen, setOutputGen] = useState(0)
+  // ---- codecul (lib/codec) ----
+  // HDR video: doar o cameră, la condus, pe camerele care îl au
+  const hdrVideo =
+    settings.exposureCtl.hdrVideo && !isDual && !!device?.supportedVideoDynamicRanges?.some((r) => r.bitDepth === 'hdr-10-bit')
+  const wantedCodec = pickCodec(settings.videoCodec, {
+    encoders: videoEncoders(videoTarget.width, videoTarget.height),
+    oldAndroid: IS_OLD_ANDROID,
+    hdr: hdrVideo,
+    bad: false,
+  })
+  // ce a picat, cu tot cu împrejurări: la altă rezoluție sau cu o singură cameră codecul poate merge
+  const codecKey = `${isDual ? 'dual' : 'single'}|${wantedCodec}|${videoTarget.width}x${videoTarget.height}`
+  const [codecFailed, setCodecFailed] = useState<string | null>(null)
+  // omul a ales din nou: se încearcă iar
+  useEffect(() => setCodecFailed(null), [settings.videoCodec, settings.codecBad])
+  const codec = codecFailed === codecKey || settings.codecBad === codecKey ? null : wantedCodec
+  /** codecul cu care s-a scris deja un clip: dacă recorderul se blochează după aceea, nu codecul e de vină */
+  const codecWorked = useRef('')
+  const codecNow = useRef({ codec, codecKey })
+  codecNow.current = { codec, codecKey }
+  /** înapoi la codecul ales de telefon. false = nu codecul e problema */
+  const dropCodec = useCallback((why: string): boolean => {
+    const now = codecNow.current
+    if (!now.codec || codecWorked.current === now.codecKey) return false
+    debugLog('W', 'codec', `${now.codecKey} nu merge: ${why}`)
+    setCodecFailed(now.codecKey)
+    return true
+  }, [])
   // creăm output-ul direct ca să putem trimite și enableHigherResolutionCodecs (hook-ul nu-l expune)
   const videoOutput = useMemo(
     () =>
-      VisionCamera.createVideoOutput({
+      createVideo(codec, {
         targetResolution: videoTarget,
         enableAudio: audio,
         // 4K+: capabilitățile encoderului, nu profilul de cameră (care la unele camere se oprește la 1440p)
@@ -243,31 +283,31 @@ export function CameraScreen() {
         enableHigherResolutionCodecs: settings.highResCodecs || (videoTarget.width >= 2160 && !IS_OLD_ANDROID),
         // bitrate ales în Setări; pe Android vechi peste 1080p rămâne plafonul de 35 Mbps (altfel sacadează)
         targetBitRate: heavyOld
-          ? Math.min(oldAndroidBitRate(videoTarget), videoBitRate(settings.videoBitrate, videoTarget) ?? Infinity)
-          : videoBitRate(settings.videoBitrate, videoTarget),
+          ? Math.min(oldAndroidBitRate(videoTarget), videoBitRate(settings.videoBitrate, videoTarget, codec) ?? Infinity)
+          : videoBitRate(settings.videoBitrate, videoTarget, codec),
         fileType: 'mp4',
         // iOS: pipeline AVAssetWriter, care acceptă două recordere deodată -> segmente suprapuse 1 s
         enablePersistentRecorder: Platform.OS === 'ios',
       }),
     // outputGen: recorder nou dacă cel vechi s-a blocat
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [videoTarget, audio, settings.highResCodecs, settings.videoBitrate, heavyOld, outputGen],
+    [videoTarget, audio, settings.highResCodecs, settings.videoBitrate, heavyOld, outputGen, codec],
   )
   const frontVideoOutput = useMemo(
     () =>
       isDual && frontTarget
-        ? VisionCamera.createVideoOutput({
+        ? createVideo(codec, {
             targetResolution: frontTarget,
             enableHigherResolutionCodecs: frontTarget.width >= 2160,
             // camera față filmează habitaclul: profilul implicit dădea ~20 Mbps (30 MB la 12 s)
-            targetBitRate: videoBitRate(settings.videoBitrate, frontTarget) ?? frontBitRate(frontTarget),
+            targetBitRate: videoBitRate(settings.videoBitrate, frontTarget, codec) ?? frontBitRate(frontTarget),
             enableAudio: false,
             fileType: 'mp4',
             enablePersistentRecorder: Platform.OS === 'ios',
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isDual, frontTarget?.width, frontTarget?.height, settings.videoBitrate, outputGen],
+    [isDual, frontTarget?.width, frontTarget?.height, settings.videoBitrate, outputGen, codec],
   )
   const backPreview = useMemo(() => VisionCamera.createPreviewOutput(), [])
   const backPreviewView = useRef<PreviewView | null>(null)
@@ -330,10 +370,7 @@ export function CameraScreen() {
     }
   })()
   const expo = settings.exposureCtl
-  // HDR video: doar o cameră, la condus, pe camerele care îl au
-  const hdrVideo =
-    expo.hdrVideo && !isDual && !!device?.supportedVideoDynamicRanges?.some((r) => r.bitDepth === 'hdr-10-bit')
-  const configKey = `${isDual ? 'dual' : 'single'}|${device?.id}|${videoTarget.width}x${videoTarget.height}|${heavyOld ? 'old' : ''}|${audio}|${settings.highResCodecs}|${settings.photoMaxResolution}|${frontTarget?.width ?? 0}|${stabilize ? 1 : 0}|${outputGen}|${hdrVideo ? 'hdr' : ''}`
+  const configKey = `${isDual ? 'dual' : 'single'}|${device?.id}|${videoTarget.width}x${videoTarget.height}|${heavyOld ? 'old' : ''}|${audio}|${settings.highResCodecs}|${settings.photoMaxResolution}|${frontTarget?.width ?? 0}|${stabilize ? 1 : 0}|${outputGen}|${hdrVideo ? 'hdr' : ''}|${codec ?? ''}|${settings.videoBitrate}`
 
   // Față + spate la condus: camera din spate primește doar preview + video. Cu un al treilea output,
   // CameraX nu le mai poate da separat în multi-cam și le servește dintr-un flux partajat (stream
@@ -430,6 +467,8 @@ export function CameraScreen() {
       setLlbBroken(true)
     },
     onError: (e, wasReady) => {
+      // întâi codecul: rezoluția și a doua cameră se taie doar dacă nici fără el nu pornește
+      if (!wasReady && dropCodec(e.message)) return
       if (isDual && !wasReady && stepDownDual()) return
       if (isDual && !wasReady) {
         // modul dual n-a pornit deloc: trecem pe camera din spate în loc să rămânem cu ecran negru
@@ -587,7 +626,10 @@ export function CameraScreen() {
       alertAsync(tr('⚠️ Recorderul s-a blocat\n{why}. Se reface automat camera.', { why }), undefined, { event: 'recStopped' })
     }
     // prima dată ajunge un output video nou; de la a doua, camera se reia de la zero (sesiune nouă)
-    if (round >= 2) engineRef.current.reset(why)
+    if (round >= 2) {
+      if (!noSpace()) dropCodec(why)
+      engineRef.current.reset(why)
+    }
     setOutputGen((g) => g + 1)
   }, [])
   const onStillStuck = useCallback((why: string) => {
@@ -639,6 +681,18 @@ export function CameraScreen() {
     onClipKept: onClipKept('Habitaclu'),
     onStuck,
   })
+  // 10 s de scris fără probleme: codecul merge; sau, dacă a picat și fără el merge, se ține minte pentru data viitoare
+  useEffect(() => {
+    if (!loop.isRecording) return
+    const t = setTimeout(() => {
+      if (codec) codecWorked.current = codecKey
+      else if (codecFailed === codecKey && getSettings().codecBad !== codecKey) {
+        updateSettings((s) => ({ ...s, codecBad: codecKey }))
+        journalEvent('stop', tr('Codecul {codec} nu merge pe acest telefon la rezoluția aleasă; se filmează cu cel obișnuit', { codec: (wantedCodec ?? '').toUpperCase() }), 1)
+      }
+    }, 10_000)
+    return () => clearTimeout(t)
+  }, [loop.isRecording, codec, codecKey, codecFailed, wantedCodec])
   // „Traseu” pornește filmarea, Stop o oprește
   const wasOuting = useRef(outing)
   const offroadStop = useRef(false)

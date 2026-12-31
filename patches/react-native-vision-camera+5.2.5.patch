@@ -197,7 +197,7 @@ index 7960056..643b9c8 100644
            // stabilizationMode={...}
            when (config.previewStabilizationMode) {
 diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
-index c65d44f..dbff148 100644
+index c65d44f..21565bb 100644
 --- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
 +++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/hybrids/outputs/HybridVideoOutput.kt
 @@ -26,12 +26,14 @@ import com.margelo.nitro.camera.extensions.converters.toSize
@@ -215,25 +215,43 @@ index c65d44f..dbff148 100644
  class HybridVideoOutput(
    private val options: VideoOutputOptions,
  ) : HybridCameraVideoOutputSpec(),
-@@ -49,6 +51,9 @@ class HybridVideoOutput(
+@@ -49,10 +51,18 @@ class HybridVideoOutput(
      get() = NitroModules.applicationContext ?: throw Error("No ApplicationContext!")
  
    private val videoOutput: Recorder
++
++  // [dashcam patch] the codec picked by the app (dashcam-storage: setVideoMime), "" = CameraX decides.
++  // A system property, because the two modules do not know each other and VideoCodec has no AV1.
++  private val videoMime: String? = System.getProperty("irongate.videoMime")?.takeIf { it.isNotEmpty() }
 +
 +  // [dashcam patch] one camera recording, several files (LoopRecording.kt)
 +  private val session = LoopSession()
    private var videoCapture: VideoCapture<*>? = null
    private val videoCapabilitiesSource: Int
      get() {
-@@ -80,6 +85,7 @@ class HybridVideoOutput(
+-      if (options.enableHigherResolutionCodecs == true) {
++      // [dashcam patch] the camera profiles know one codec per quality, so a picked one needs CODEC too
++      if (options.enableHigherResolutionCodecs == true || videoMime != null) {
+         // Use SOURCE_CODEC instead of CAMCORDER for resolutions/codecs - this allows using
+         // formats with higher video resolution.
+         // If this is not enabled, a high-resolution video format may auto-fallback to a lower
+@@ -80,6 +90,15 @@ class HybridVideoOutput(
            }
            // Set the capabilities source - this can unlock higher resolutions.
            setVideoCapabilitiesSource(videoCapabilitiesSource)
 +          setMuxerFactory(session.muxerFactory)
++          // a codec the camera cannot bind makes configure() fail: the app then goes back to ""
++          videoMime?.let {
++            try {
++              setVideoMimeType(it)
++            } catch (e: IllegalArgumentException) {
++              Log.w("HybridVideoOutput", "Recorder does not know $it, CameraX decides", e)
++            }
++          }
  
            // TODO: Maybe CameraX can implement an API that allows us to just pass
            //       a `Size` (or a `ResolutionSelector`), as this is what we already have.
-@@ -165,15 +171,8 @@ class HybridVideoOutput(
+@@ -165,15 +184,8 @@ class HybridVideoOutput(
                val location = settings.location as? NativeLocation ?: throw Error("Location is not of type `NativeLocation`!")
                setLocation(location.location)
              }
@@ -251,7 +269,7 @@ index c65d44f..dbff148 100644
            }.build()
        var pendingRecording = videoOutput.prepareRecording(context, fileOutputOptions)
        if (options.enableAudio == true) {
-@@ -184,7 +183,14 @@ class HybridVideoOutput(
+@@ -184,7 +196,14 @@ class HybridVideoOutput(
        }
  
        // Create Prepared Recorder
@@ -1026,6 +1044,106 @@ index 0000000..bf7e84f
 +  /** null = nothing is recording */
 +  fun camera(): Recording? = recording
 +}
+diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
+index dcbc15d..324dbb9 100644
+--- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
++++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
+@@ -1,13 +1,20 @@
+ package com.margelo.nitro.camera.views
+ 
+ import android.graphics.Matrix
++import android.graphics.SurfaceTexture
+ import android.util.Log
+ import android.view.MotionEvent
++import android.view.Surface
+ import android.view.View
+ import androidx.annotation.UiThread
+ import androidx.camera.core.MeteringPointFactory
++import androidx.camera.core.Preview
++import androidx.camera.core.SurfaceRequest
+ import androidx.camera.view.PreviewView
++import androidx.core.content.ContextCompat
+ import androidx.lifecycle.Observer
++import com.facebook.react.bridge.LifecycleEventListener
++import com.facebook.react.common.LifecycleState
+ import com.facebook.react.uimanager.ThemedReactContext
+ import com.margelo.nitro.camera.HybridCameraPreviewOutputSpec
+ import com.margelo.nitro.camera.HybridGestureControllerSpec
+@@ -89,7 +96,48 @@ class HybridPreviewView(
+   private var cameraSpaceToViewPixelsMatrix: Matrix? = null
+   private val pixelRatio: Float
+ 
++  // [dashcam patch] The app can record with its window hidden (foreground service). When the session is
++  // reconfigured then (e.g. Parking -> driving), PreviewView creates a new TextureView, which only gets a
++  // surface once it is drawn, i.e. never: CameraX times out waiting for it and the camera does not open.
++  // Hand out an off-screen surface until the app is back, then ask for the real one.
++  private var usesHiddenSurface = false
++  private val surfaceProvider =
++    Preview.SurfaceProvider { request ->
++      val isHidden =
++        context.reactApplicationContext.lifecycleState != LifecycleState.RESUMED && previewView.windowVisibility != View.VISIBLE
++      usesHiddenSurface = isHidden
++      if (isHidden) provideHiddenSurface(request) else previewView.surfaceProvider.onSurfaceRequested(request)
++    }
++  private val hostListener =
++    object : LifecycleEventListener {
++      override fun onHostResume() {
++        if (!usesHiddenSurface) return
++        usesHiddenSurface = false
++        uiScope.launch {
++          previewOutput?.let { previewOutput -> connectPreviewOutput(previewOutput) }
++        }
++      }
++
++      override fun onHostPause() = Unit
++
++      override fun onHostDestroy() = Unit
++    }
++
++  @UiThread
++  private fun provideHiddenSurface(request: SurfaceRequest) {
++    Log.i(TAG, "PreviewView is not on screen, using a hidden surface.")
++    // never read from: like a TextureView that is not drawn, it drops old frames instead of blocking the camera
++    val texture = SurfaceTexture(0)
++    texture.setDefaultBufferSize(request.resolution.width, request.resolution.height)
++    val surface = Surface(texture)
++    request.provideSurface(surface, ContextCompat.getMainExecutor(context)) {
++      surface.release()
++      texture.release()
++    }
++  }
++
+   init {
++    context.addLifecycleEventListener(hostListener)
+     previewView.installHierarchyFitter()
+     previewView.previewStreamState.observeForever(this)
+     previewView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+@@ -102,6 +150,7 @@ class HybridPreviewView(
+ 
+   override fun dispose() {
+     super.dispose()
++    context.removeLifecycleEventListener(hostListener)
+     previewView.previewStreamState.removeObserver(this)
+   }
+ 
+@@ -169,7 +218,7 @@ class HybridPreviewView(
+     // 1. Downcast
+     val previewOutput = previewOutput as? NativePreviewOutput ?: throw Error("PreviewOutput is not of type `NativePreviewOutput`!")
+     // 2. Set surfaceProvider on UI Thread
+-    previewOutput.setSurfaceProvider(previewView.surfaceProvider)
++    previewOutput.setSurfaceProvider(surfaceProvider)
+   }
+ 
+   @UiThread
+@@ -177,7 +226,7 @@ class HybridPreviewView(
+     // 1. Downcast
+     val previewOutput = previewOutput as? NativePreviewOutput ?: throw Error("PreviewOutput is not of type `NativePreviewOutput`!")
+     // 2. Remove surfaceProvider on UI Thread
+-    previewOutput.removeSurfaceProvider(previewView.surfaceProvider)
++    previewOutput.removeSurfaceProvider(surfaceProvider)
+   }
+ 
+   override fun onChanged(value: PreviewView.StreamState) {
 diff --git a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraPreviewOutput.swift b/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraPreviewOutput.swift
 index 9f63db3..2af276e 100644
 --- a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraPreviewOutput.swift	
@@ -1072,10 +1190,22 @@ index 9f63db3..2af276e 100644
      }
    }
 diff --git a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraVideoFrameOutput.swift b/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraVideoFrameOutput.swift
-index ddf5895..593f722 100644
+index ddf5895..eaabe3a 100644
 --- a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraVideoFrameOutput.swift	
 +++ b/node_modules/react-native-vision-camera/ios/Hybrid Objects/Outputs/HybridCameraVideoFrameOutput.swift	
-@@ -74,6 +74,9 @@ final class HybridCameraVideoFrameOutput: HybridCameraVideoOutputSpec, NativeCam
+@@ -38,7 +38,10 @@ final class HybridCameraVideoFrameOutput: HybridCameraVideoOutputSpec, NativeCam
+     return connection.inputStreamResolution
+   }
+ 
+-  // TODO: Support setting custom `targetBitRate`
++  /// [dashcam patch] codec asked for with `setOutputSettings`; checked when a recorder is created,
++  /// because the output has no codec list before it is connected
++  private var wantedCodec: AVVideoCodecType? = nil
++
+   init(options: VideoOutputOptions) {
+     self.output = AVCaptureVideoDataOutput()
+     self.delegate = FrameDelegate()
+@@ -74,6 +77,9 @@ final class HybridCameraVideoFrameOutput: HybridCameraVideoOutputSpec, NativeCam
      // set the delegate to append to the Recorder
      delegate.onFrame = { [weak self] buffer, timestamp, orientation, isMirrored in
        guard let self else { return }
@@ -1085,8 +1215,99 @@ index ddf5895..593f722 100644
        self.onFrame(buffer, type: .video)
      }
    }
+@@ -102,22 +108,33 @@ final class HybridCameraVideoFrameOutput: HybridCameraVideoOutputSpec, NativeCam
+ 
+   func setOutputSettings(settings: VideoOutputSettings) -> Promise<Void> {
+     return Promise.parallel(queue) {
+-      var currentSettings = self.output.videoSettings ?? [:]
+-
+-      // codec={..}
+-      if let codec = settings.codec {
+-        let avCodec = try codec.toAVVideoCodecType()
+-        let availableCodecs = self.output.availableVideoCodecTypesForAssetWriter(
+-          writingTo: self.fileType.toAVFileType())
+-        guard availableCodecs.contains(avCodec) else {
+-          throw RuntimeError.error(
+-            withMessage: "VideoOutput does not support the codec \"\(codec.stringValue)\"!")
+-        }
+-        currentSettings[AVVideoCodecKey] = avCodec
+-      }
++      // [dashcam patch] only remembered: the frames stay uncompressed, AVAssetWriter does the encoding
++      self.wantedCodec = try settings.codec?.toAVVideoCodecType()
++    }
++  }
+ 
+-      self.output.videoSettings = currentSettings
++  /// [dashcam patch] The recommended settings for the wanted codec, with our bit rate.
++  /// nil = nothing to change, use the default ones.
++  private func tunedVideoSettings() -> [String: Any]? {
++    let type = fileType.toAVFileType()
++    var base: [String: Any]? = nil
++    if let wantedCodec,
++      output.availableVideoCodecTypesForAssetWriter(writingTo: type).contains(wantedCodec)
++    {
++      let forCodec: [AnyHashable: Any]? = output.recommendedVideoSettings(
++        forVideoCodecType: wantedCodec, assetWriterOutputFileType: type)
++      base = forCodec as? [String: Any]
+     }
++    guard base != nil || options.targetBitRate != nil else { return nil }
++    guard var settings = base ?? output.recommendedVideoSettingsForAssetWriter(writingTo: type) else {
++      return nil
++    }
++    if let bitRate = options.targetBitRate {
++      var compression = settings[AVVideoCompressionPropertiesKey] as? [String: Any] ?? [:]
++      compression[AVVideoAverageBitRateKey] = Int(bitRate)
++      settings[AVVideoCompressionPropertiesKey] = compression
++    }
++    return settings
+   }
+ 
+   func createRecorder(settings: RecorderSettings) -> Promise<any HybridRecorderSpec> {
+@@ -131,20 +148,34 @@ final class HybridCameraVideoFrameOutput: HybridCameraVideoOutputSpec, NativeCam
+         settings: settings,
+         delegate: self)
+       // 2. Initialize its video track immediately
+-      guard
+-        let videoSettings = self.output.recommendedVideoSettingsForAssetWriter(
+-          writingTo: self.fileType.toAVFileType())
+-      else {
+-        throw RuntimeError.error(
+-          withMessage: "Cannot initialize Recorder - no available video settings were found!")
++      // [dashcam patch] our codec and bit rate first; refused ones fall back to the default settings
++      var usedCodec: AVVideoCodecType? = nil
++      if let tuned = self.tunedVideoSettings() {
++        do {
++          try recorder.initializeVideoTrack(withSettings: tuned)
++          usedCodec =
++            tuned[AVVideoCodecKey] as? AVVideoCodecType
++            ?? (tuned[AVVideoCodecKey] as? String).map { AVVideoCodecType(rawValue: $0) }
++        } catch {
++          logger.error("Custom video settings refused, using the default ones: \(error)")
++        }
++      }
++      if !recorder.hasVideoTrack {
++        guard
++          let videoSettings = self.output.recommendedVideoSettingsForAssetWriter(
++            writingTo: self.fileType.toAVFileType())
++        else {
++          throw RuntimeError.error(
++            withMessage: "Cannot initialize Recorder - no available video settings were found!")
++        }
++        try recorder.initializeVideoTrack(withSettings: videoSettings)
+       }
+-      try recorder.initializeVideoTrack(withSettings: videoSettings)
+ 
+       // 3. Set video metadata
+       if #available(iOS 26.0, *) {
+         // 2.1.a. Set video timescale if available. This avoids audio/video sync-drift in super long videos.
+         recorder.setTimescale(self.output.recommendedMediaTimeScaleForAssetWriter)
+-        let codec = self.getCurrentVideoCodec()
++        let codec = usedCodec ?? self.getCurrentVideoCodec()
+         if let metadata = self.output.recommendedMovieMetadata(
+           forVideoCodecType: codec, assetWriterOutputFileType: self.fileType.toAVFileType())
+         {
 diff --git a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Recording/HybridFrameRecorder.swift b/node_modules/react-native-vision-camera/ios/Hybrid Objects/Recording/HybridFrameRecorder.swift
-index 14eca90..801c135 100644
+index 14eca90..72a8d59 100644
 --- a/node_modules/react-native-vision-camera/ios/Hybrid Objects/Recording/HybridFrameRecorder.swift	
 +++ b/node_modules/react-native-vision-camera/ios/Hybrid Objects/Recording/HybridFrameRecorder.swift	
 @@ -46,7 +46,19 @@ final class HybridFrameRecorder: HybridRecorderSpec {
@@ -1110,9 +1331,21 @@ index 14eca90..801c135 100644
      self.assetWriter = try AVAssetWriter(outputURL: fileURL, fileType: fileType.toAVFileType())
      self.assetWriter.shouldOptimizeForNetworkUse = false
      self.queue = DispatchQueue(
+@@ -70,6 +82,11 @@ final class HybridFrameRecorder: HybridRecorderSpec {
+     return assetWriter.status == .writing
+   }
+ 
++  /// [dashcam patch]
++  var hasVideoTrack: Bool {
++    return videoTrack != nil
++  }
++
+   var isPaused: Bool {
+     return videoTrack?.isPaused == true
+   }
 diff --git a/node_modules/react-native-vision-camera/ios/Utils/LumaSampler.swift b/node_modules/react-native-vision-camera/ios/Utils/LumaSampler.swift
 new file mode 100644
-index 0000000..9bc2091
+index 0000000..bbf5557
 --- /dev/null
 +++ b/node_modules/react-native-vision-camera/ios/Utils/LumaSampler.swift
 @@ -0,0 +1,138 @@
@@ -1254,103 +1487,3 @@ index 0000000..9bc2091
 +    return converted
 +  }
 +}
-diff --git a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
-index dcbc15d..324dbb9 100644
---- a/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
-+++ b/node_modules/react-native-vision-camera/android/src/main/java/com/margelo/nitro/camera/views/HybridPreviewView.kt
-@@ -1,13 +1,20 @@
- package com.margelo.nitro.camera.views
- 
- import android.graphics.Matrix
-+import android.graphics.SurfaceTexture
- import android.util.Log
- import android.view.MotionEvent
-+import android.view.Surface
- import android.view.View
- import androidx.annotation.UiThread
- import androidx.camera.core.MeteringPointFactory
-+import androidx.camera.core.Preview
-+import androidx.camera.core.SurfaceRequest
- import androidx.camera.view.PreviewView
-+import androidx.core.content.ContextCompat
- import androidx.lifecycle.Observer
-+import com.facebook.react.bridge.LifecycleEventListener
-+import com.facebook.react.common.LifecycleState
- import com.facebook.react.uimanager.ThemedReactContext
- import com.margelo.nitro.camera.HybridCameraPreviewOutputSpec
- import com.margelo.nitro.camera.HybridGestureControllerSpec
-@@ -89,7 +96,48 @@ class HybridPreviewView(
-   private var cameraSpaceToViewPixelsMatrix: Matrix? = null
-   private val pixelRatio: Float
- 
-+  // [dashcam patch] The app can record with its window hidden (foreground service). When the session is
-+  // reconfigured then (e.g. Parking -> driving), PreviewView creates a new TextureView, which only gets a
-+  // surface once it is drawn, i.e. never: CameraX times out waiting for it and the camera does not open.
-+  // Hand out an off-screen surface until the app is back, then ask for the real one.
-+  private var usesHiddenSurface = false
-+  private val surfaceProvider =
-+    Preview.SurfaceProvider { request ->
-+      val isHidden =
-+        context.reactApplicationContext.lifecycleState != LifecycleState.RESUMED && previewView.windowVisibility != View.VISIBLE
-+      usesHiddenSurface = isHidden
-+      if (isHidden) provideHiddenSurface(request) else previewView.surfaceProvider.onSurfaceRequested(request)
-+    }
-+  private val hostListener =
-+    object : LifecycleEventListener {
-+      override fun onHostResume() {
-+        if (!usesHiddenSurface) return
-+        usesHiddenSurface = false
-+        uiScope.launch {
-+          previewOutput?.let { previewOutput -> connectPreviewOutput(previewOutput) }
-+        }
-+      }
-+
-+      override fun onHostPause() = Unit
-+
-+      override fun onHostDestroy() = Unit
-+    }
-+
-+  @UiThread
-+  private fun provideHiddenSurface(request: SurfaceRequest) {
-+    Log.i(TAG, "PreviewView is not on screen, using a hidden surface.")
-+    // never read from: like a TextureView that is not drawn, it drops old frames instead of blocking the camera
-+    val texture = SurfaceTexture(0)
-+    texture.setDefaultBufferSize(request.resolution.width, request.resolution.height)
-+    val surface = Surface(texture)
-+    request.provideSurface(surface, ContextCompat.getMainExecutor(context)) {
-+      surface.release()
-+      texture.release()
-+    }
-+  }
-+
-   init {
-+    context.addLifecycleEventListener(hostListener)
-     previewView.installHierarchyFitter()
-     previewView.previewStreamState.observeForever(this)
-     previewView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-@@ -102,6 +150,7 @@ class HybridPreviewView(
- 
-   override fun dispose() {
-     super.dispose()
-+    context.removeLifecycleEventListener(hostListener)
-     previewView.previewStreamState.removeObserver(this)
-   }
- 
-@@ -169,7 +218,7 @@ class HybridPreviewView(
-     // 1. Downcast
-     val previewOutput = previewOutput as? NativePreviewOutput ?: throw Error("PreviewOutput is not of type `NativePreviewOutput`!")
-     // 2. Set surfaceProvider on UI Thread
--    previewOutput.setSurfaceProvider(previewView.surfaceProvider)
-+    previewOutput.setSurfaceProvider(surfaceProvider)
-   }
- 
-   @UiThread
-@@ -177,7 +226,7 @@ class HybridPreviewView(
-     // 1. Downcast
-     val previewOutput = previewOutput as? NativePreviewOutput ?: throw Error("PreviewOutput is not of type `NativePreviewOutput`!")
-     // 2. Remove surfaceProvider on UI Thread
--    previewOutput.removeSurfaceProvider(previewView.surfaceProvider)
-+    previewOutput.removeSurfaceProvider(surfaceProvider)
-   }
- 
-   override fun onChanged(value: PreviewView.StreamState) {

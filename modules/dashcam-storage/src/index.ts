@@ -90,6 +90,8 @@ interface NativeModule {
   lastBlurStats?(): string
   shareFile?(path: string, mimeType: string | null, title: string | null): Promise<boolean>
   probeVideo?(input: string): VideoProbe | null
+  videoEncoders?(width: number, height: number): string[]
+  setVideoMime?(mime: string): void
   frameStats?(input: string): Promise<FrameStats>
   debugNativeLog?(maxLines: number, level: string): Promise<string>
   exitReasons?(): string[]
@@ -259,6 +261,28 @@ export interface FrameStats {
 export function frameStats(input: string): Promise<FrameStats | null> {
   if (!native?.frameStats) return Promise.resolve(null)
   return native.frameStats(input).catch(() => null)
+}
+
+const encoders = new Map<string, string[]>()
+/** MIME-urile video cu encoder hardware la mărimea asta; null = nu se poate întreba (iPhone). */
+export function videoEncoders(width: number, height: number): string[] | null {
+  if (!native?.videoEncoders) return null
+  const key = `${width}x${height}`
+  let list = encoders.get(key)
+  if (!list) {
+    try {
+      list = native.videoEncoders(width, height)
+    } catch {
+      list = []
+    }
+    encoders.set(key, list)
+  }
+  return list
+}
+
+/** Android: codecul următorului output video al camerei; null = alege telefonul. */
+export function setVideoMime(mime: string | null): void {
+  native?.setVideoMime?.(mime ?? '')
 }
 
 /** Codecul / HDR-ul real al clipului (doar Android; altundeva null = nu știm). */

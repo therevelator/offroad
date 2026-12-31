@@ -30,6 +30,8 @@ The search field finds rows from every page.
 - Runs only on a track, with the phone in the mount. It stops after 10 minutes of standing and starts again when the car drives off.
 - A real hit from the front, back or side saves the clip to Impact. Potholes and bumps do not.
 - A recorder that writes nothing is restarted, with growing pauses, and never given up. Gaps are named in the track's timeline.
+- Codec 🧪: HEVC (H.265) wherever the phone has a hardware encoder for the chosen size, AV1 only if picked by hand and only with a hardware encoder (Android 14+), otherwise whatever the phone picks, as before. A codec that does not start is dropped by itself and remembered (`codecBad`) until the user picks again. Rules and bit rates: `src/lib/codec.ts`, check: `tools/storage/check_codec.mts`.
+- Space for 4K at 30 fps, HEVC with sound: *Economic* 8 Mbps ≈ 3.4 GB an hour, *Standard* 15 Mbps ≈ 6.2 GB, *High* 23 Mbps ≈ 9.5 GB. 30 days of one hour a day is about 103, 185 or 286 GB. *Storage limit* goes up to 512 GB when the phone has the room, and says how many minutes a day fit in 30 days.
 - Heat protection: 1080p when warm, a clean stop at the emergency step, restart after cooling down.
 - Android goes on with the screen off or another app in front (foreground service). On iPhone video needs the app on screen; the track goes on.
 - With the camera off (map or sensor dashboard in its place) the track is recorded without video.

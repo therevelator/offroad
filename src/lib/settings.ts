@@ -4,6 +4,7 @@ import type { Role, RoleValues } from './role'
 import type { MiniMapPos, TiltPos } from './miniPlace'
 import type { TileId, TileMode } from './offroadTiles'
 import type { ObdKey } from './obd/pids'
+import type { VideoBitrate, VideoCodecChoice } from './codec'
 import { File, Paths } from 'expo-file-system'
 import { useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
@@ -11,28 +12,6 @@ import { deleteSecureValue, getSecureValue, setSecureValue } from '../../modules
 import { logSettingsChange } from './debugLog'
 import { IS_OLD_ANDROID } from './device'
 import { createVault, hasSecrets } from './secrets'
-
-export type VideoBitrate = 'auto' | 'low' | 'medium' | 'high' | 'max'
-
-/**
- * Bitrate-ul video ales, pentru o rezoluție (la 30 fps). undefined = „auto” (profilul telefonului).
- * Biți/pixel + un minim, ca la 1080p să nu iasă prea puțin: 4K ≈ 12 / 22 / 35 / 55 Mbps,
- * 1080p ≈ 3 / 6 / 10 / 16 Mbps. Plafon 100 Mbps (encoderele de telefon nu duc mai mult).
- */
-// etichetele (label) se traduc la afișare cu t() — settings.ts nu importă i18n (dependență circulară)
-export const BITRATE_LEVELS: Record<Exclude<VideoBitrate, 'auto'>, { bpp: number; minMbps: number; label: string }> = {
-  low: { bpp: 0.05, minMbps: 2, label: 'Economic' }, // i18n-ignore: tradus la afișare
-  medium: { bpp: 0.09, minMbps: 6, label: 'Standard' }, // i18n-ignore: tradus la afișare
-  high: { bpp: 0.14, minMbps: 10, label: 'Ridicat' }, // i18n-ignore: tradus la afișare
-  max: { bpp: 0.22, minMbps: 16, label: 'Maxim' }, // i18n-ignore: tradus la afișare
-}
-
-export function videoBitRate(level: VideoBitrate, t: { width: number; height: number }): number | undefined {
-  if (level === 'auto') return undefined
-  const l = BITRATE_LEVELS[level]
-  if (!l) return undefined
-  return Math.round(Math.min(100_000_000, Math.max(l.minMbps * 1_000_000, t.width * t.height * 30 * l.bpp)))
-}
 
 /** Expunerea la condus (cer luminos, drum întunecat) */
 export interface ExposureSettings {
@@ -104,6 +83,11 @@ export interface AppSettings {
   highResCodecs: boolean
   /** calitatea (bitrate-ul) video: „auto” = cât alege telefonul; restul = biți/pixel, vezi videoBitRate() */
   videoBitrate: VideoBitrate
+  /** codecul de filmare: „auto” = HEVC unde telefonul are encoder hardware, vezi pickCodec() */
+  videoCodec: VideoCodecChoice
+  /** codecul care nu a pornit pe telefonul ăsta (vezi codecKey în CameraScreen); se uită când omul alege din nou */
+  codecBad?: string
+  codecMigrated?: boolean
   /** am cerut deja permisiunile la prima pornire; după asta nu mai cerem nimic */
   permissionsAsked: boolean
   /** unde se scriu clipurile: memoria internă sau cardul SD (Android) */
@@ -740,7 +724,9 @@ export const defaultSettings = (): AppSettings => ({
   speedUnit: 'kmh',
   photoMaxResolution: true,
   highResCodecs: false,
-  videoBitrate: 'auto',
+  // telefoanele vechi rămân pe profilul camerei, cu plafonul de 35 Mbps
+  videoBitrate: IS_OLD_ANDROID ? 'auto' : 'medium',
+  videoCodec: 'auto',
   permissionsAsked: false,
   // scris de la început: altfel o configurare întreruptă ar părea o instalare veche
   setupDone: false,
@@ -895,6 +881,7 @@ export const defaultSettings = (): AppSettings => ({
   autoExposureMigrated: true,
   liveWhenMigrated: true,
   loopOneMigrated: true,
+  codecMigrated: true,
 })
 
 export const activeMode = (s: AppSettings): Mode =>
@@ -1063,6 +1050,11 @@ function load(): AppSettings {
     for (const k of ['hudCompact', 'quickCollapsed', 'driveMigrated']) delete (merged as unknown as Record<string, unknown>)[k]
     delete (merged.obd as { widgetPos?: unknown }).widgetPos
     delete (merged.sensors as { liveTelemetry?: unknown }).liveTelemetry
+    // „Auto” lăsa bitrate-ul profilului, făcut pentru filmări scurte: o dată, Standard, ca bucla 4K să țină
+    if (!parsed.codecMigrated) {
+      if (merged.videoBitrate === 'auto') merged.videoBitrate = d.videoBitrate
+      merged.codecMigrated = true
+    }
     if (!parsed.overlayMigrated) {
       merged.stampVideo = false
       merged.overlayMigrated = true

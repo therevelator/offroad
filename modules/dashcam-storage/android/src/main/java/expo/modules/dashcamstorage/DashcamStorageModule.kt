@@ -394,6 +394,15 @@ class DashcamStorageModule : Module() {
      * și starea termică a sistemului (PowerManager, Android 10+: 0 = normal … 6 = oprire).
      */
     /** Codecul / HDR-ul real al clipului: decide dacă la partajare trebuie convertit la H.264 SDR. */
+    /** MIME-urile video cu encoder hardware la mărimea asta, 30 cadre/s (vezi lib/codec.ts) */
+    Function("videoEncoders") { width: Int, height: Int -> hardwareEncoders(width, height) }
+
+    /** codecul următorului output video al camerei; "" = alege CameraX. Îl citește patch-ul din HybridVideoOutput */
+    Function("setVideoMime") { mime: String ->
+      System.setProperty("irongate.videoMime", mime)
+      Unit
+    }
+
     Function("probeVideo") { input: String ->
       try {
         val p = probeVideo(input)

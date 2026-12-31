@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-30. Deleting a saved place deletes its photo everywhere.
+**Last updated:** 2026-12-31. Recording in HEVC, with the space it takes shown in Settings.
 
 ## Separation: DashCam / Overland
 
@@ -83,6 +83,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2026-12-31 | video codec | HEVC where the phone has a hardware encoder, AV1 by hand, fallback to the old way if it does not start (`src/lib/codec.ts`, patch in `HybridVideoOutput.kt`). *Auto* bit rate becomes *Standard* once, except on Android 9 and older. On iPhone the chosen bit rate now has an effect: it was ignored before. *Storage limit* up to 512 GB and how much 30 days take. Not tested on a phone; the dashcam repo has its own version |
 | 2026-12-30 | roll, pitch, g-meter | False roll on a straight road (owner's report: 35°): Android 12+ gave about 5 sensor readings per second instead of 20, single gyro readings of a vibrating holder added up, and the accelerometer could be ignored without limit. Now 100 readings per second, averaged for the gyro (`patches/expo-sensors`), and at most 12 s without the accelerometer. The g-force tile shows the horizontal force (0.5 g braking used to read 0.12). Not tested on a phone. The dashcam repo has the same sensor code and is **not** changed. See [docs/telemetry.md](docs/telemetry.md) |
 | 2026-12-30 | delete a place | Deleting a saved place also deletes its photo from *Clips* and from the phone gallery, not only the place's own copy. `deletePhotoEverywhere` in `src/lib/storage.ts` |
 | 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |

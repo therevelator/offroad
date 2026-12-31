@@ -14,6 +14,7 @@ import { PROBE_SEC, runProbe } from '../lib/probe'
 import { applyRole, roleValues } from '../lib/role'
 import { getSettings, updateSettings, useSettings } from '../lib/settings'
 import { storageStatus } from '../lib/storage'
+import { loopSizes } from '../lib/codec'
 import { checkSystem, type SystemCheck } from '../lib/systemStatus'
 
 /**
@@ -284,7 +285,7 @@ function OptionsStep({ next }: { next: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const setSound = (recordAudio: boolean) => updateSettings((x) => ({ ...x, setupSound: true, modes: x.modes.map((m) => ({ ...m, recordAudio })) }))
-  const loops = Array.from(new Set([8, 16, 32, 64, 128, s.loopGb4k])).sort((a, b) => a - b)
+  const loops = loopSizes(storageStatus().freeBytes / 1024 ** 3, s.loopGb4k)
   return (
     <>
       <Head title={t('Cum vrei să filmeze')}>{t('Filmarea pornește odată cu traseul. Restul e deja pus și se schimbă din Setări.')}</Head>
