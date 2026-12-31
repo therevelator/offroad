@@ -6,11 +6,13 @@ import { readFileSync } from 'node:fs'
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec'
 import { boxOf, inRomania, tileCount, zoomFor } from '../../src/lib/map/geo.ts'
 import { Glide, horizonAt, pitchFor } from '../../src/lib/map/glide.ts'
-import { mapStyle } from '../../src/lib/map/style.ts'
+import { GRADES, mapStyle, type MapTheme, PALETTES } from '../../src/lib/map/style.ts'
 
+const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0)
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
 const sprite = JSON.parse(readFileSync(new URL('../../src/lib/map/sprite.json', import.meta.url), 'utf8'))
 for (const schema of ['own', 'omt'] as const)
-  for (const theme of ['day', 'night', 'hud'] as const) {
+  for (const theme of Object.keys(PALETTES) as MapTheme[]) {
     const style = mapStyle({ schema, theme, url: 'pmtiles://file:///x.pmtiles', assets: 'file:///x' })
     assert.deepEqual(validateStyleMin(style).map((e) => e.message), [], `${schema} ${theme}`)
     const shaded = mapStyle({ schema, theme, url: 'pmtiles://file:///x.pmtiles', assets: 'file:///x', relief: { tiles: ['https://x/{z}/{x}/{y}.png'], size: 256, maxzoom: 13 }, raised: true })
@@ -21,8 +23,26 @@ for (const schema of ['own', 'omt'] as const)
     assert.equal(new Set(ids).size, ids.length, 'straturi cu același nume')
     // forestierele trec peste celelalte drumuri
     assert.ok(ids.indexOf('track') > ids.indexOf('road-motorway'))
+    // locurile salvate au semn și ramă pe fiecare temă
+    assert.ok(sprite[`place-${theme}`] && sprite[`photo-${theme}`], theme)
+    if (schema !== 'own') continue
+    // relief < curbe < ape < drumuri
+    const all = shaded.layers.map((l) => l.id)
+    const order = ['landcover', 'relief', 'contour', 'contour-50', 'contour-main', 'water', 'path', 'road-minor', 'track-1', 'contour-label'].map((x) => all.indexOf(x))
+    assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), `ordinea straturilor: ${order}`)
+    // umbra: cel mult 35%
+    const shade = shaded.layers.find((l) => l.id === 'relief')!.paint as Record<string, string>
+    for (const k of ['shadow', 'highlight', 'accent']) assert.ok(+/([\d.]+)\)$/.exec(shade[`hillshade-${k}-color`])![1] <= 0.35)
+    // fiecare grad arată altfel, iar cu cât e mai slab, cu atât linia e mai subțire sau mai ruptă
+    assert.equal(new Set(GRADES.map((g) => JSON.stringify([g.color, g.w, g.dash]))).size, 5)
+    for (let i = 1; i < 5; i++) assert.ok(GRADES[i].w <= GRADES[i - 1].w && GRADES[i].opacity <= GRADES[i - 1].opacity)
+    for (const g of GRADES) assert.ok((style.layers.find((l) => l.id === `track-${g.grade}`)?.minzoom ?? 99) <= 11)
+    assert.ok((style.layers.find((l) => l.id === 'path')?.minzoom ?? 99) <= 12)
+    // liniile se văd pe câmp și pe pădure
+    const p = PALETTES[theme]
+    for (const line of [p.trackGood, p.trackHard, p.track, p.path]) for (const back of [p.land, p.wood]) assert.ok(contrast(line, back) > 2, `${theme}: ${line} pe ${back} are ${contrast(line, back).toFixed(2)}`)
   }
-for (const icon of ['water', 'hut', 'camp', 'view', 'fuel', 'hospital', 'ford', 'gate', 'cave', 'peak', 'pass', 'me', 'dot', 'way']) assert.ok(sprite[icon], icon)
+for (const icon of ['water', 'hut', 'camp', 'view', 'fuel', 'hospital', 'ford', 'gate', 'block', 'cave', 'peak', 'pass', 'me', 'dot', 'way']) assert.ok(sprite[icon], icon)
 
 const at = (lat: number, lon: number) => inRomania({ lat, lon })
 for (const [n, lat, lon] of [['București', 44.43, 26.1], ['Timișoara', 45.75, 21.23], ['Oradea', 47.05, 21.92], ['Satu Mare', 47.79, 22.88], ['Suceava', 47.65, 26.25], ['Iași', 47.16, 27.58], ['Constanța', 44.17, 28.63], ['Sulina', 45.15, 29.65], ['Mangalia', 43.82, 28.58], ['Orșova', 44.72, 22.4], ['Giurgiu', 43.9, 25.97], ['Calafat', 43.99, 22.93], ['Jimbolia', 45.79, 20.72], ['Galați', 45.44, 28.05], ['Sighetu Marmației', 47.93, 23.89], ['Moldoveanu', 45.6, 24.74]] as const)

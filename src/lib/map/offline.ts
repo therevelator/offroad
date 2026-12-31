@@ -9,12 +9,16 @@ import { t as tr } from '../../i18n'
  * vine toată cea nouă, iar descărcarea întreruptă continuă de unde a rămas.
  */
 const RELEASES = 'https://github.com/therevelator/dashcam/releases/download'
+/** harta topo e a acestei aplicații și stă în release-ul ei (tools/topo-map, workflow-ul „Harta topo”) */
+const OWN_RELEASES = 'https://github.com/therevelator/offroad/releases/download'
 /** cât loc trebuie să rămână pentru filmări, după descărcare */
 const KEEP_FREE = 500e6
 const RETRIES = 5
 
 export interface MapVersion {
   version: string
+  /** harta topo; lipsește la harta veche, din release-ul DashCam */
+  set?: 'topo'
   bytes: number
   /** la fișierul de rute: unde încep textele și cât țin, octeți */
   places?: [number, number]
@@ -39,17 +43,19 @@ export interface OfflineMap {
   error: string | null
 }
 
+export const sameMap = (a: MapVersion, b: MapVersion) => a.version === b.version && a.set === b.set
+
 const dir = new Directory(Paths.document, 'offroad-map')
 
 /** Un fișier al hărții: descărcat, ținut pe telefon, actualizat și șters la fel, oricare ar fi. */
-function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-map-ro-v1', ext = 'pmtiles', magic = 'PMTiles', onDrop }: { tag?: string; ext?: string; /** primii octeți ai unui fișier bun */ magic?: string; /** înainte ca un fișier bun să fie șters: cine îl ține deschis îl lasă */ onDrop?: () => void; /** numele din release, fără extensie */ remote: string; /** numele de pe telefon */ local: string; state: string; /** ce spunem dacă nu e publicat */ missing: () => string }) {
-  const BASE = `${RELEASES}/${tag}`
-  const DATA = `${remote}.${ext}`
-  const META = `${remote}.json`
+function offlineFile({ topo, remote, local, state: stateName, missing, tag = 'offroad-map-ro-v1', ext = 'pmtiles', magic = 'PMTiles', onDrop }: { /** întâi harta mai bună, dacă e publicată; altfel cea din `tag` */ topo?: { tag: string; remote: string }; tag?: string; ext?: string; /** primii octeți ai unui fișier bun */ magic?: string; /** înainte ca un fișier bun să fie șters: cine îl ține deschis îl lasă */ onDrop?: () => void; /** numele din release, fără extensie */ remote: string; /** numele de pe telefon */ local: string; state: string; /** ce spunem dacă nu e publicat */ missing: () => string }) {
+  /** adresa fișierului, fără extensie */
+  const from = (set: MapVersion['set']) => (set && topo ? `${OWN_RELEASES}/${topo.tag}/${topo.remote}` : `${RELEASES}/${tag}/${remote}`)
   const stateFile = new File(dir, stateName)
   const partFile = () => new File(dir, `${local}.part`)
   /** versiunea e în nume: motorul ține minte cuprinsul unui fișier după adresă */
-  const dataFile = (v: MapVersion) => new File(dir, `${local}-${v.version}.${ext}`)
+  const nameOf = (v: MapVersion) => `${local}-${v.set ? `${v.set}-` : ''}${v.version}`
+  const dataFile = (v: MapVersion) => new File(dir, `${nameOf(v)}.${ext}`)
 
   let saved: Saved | null = null
   let state: OfflineMap = { file: null, job: null, latest: null, error: null }
@@ -73,7 +79,7 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
   const dropData = (v: MapVersion) => {
     drop(dataFile(v))
     try {
-      const d = new Directory(dir, `${local}-${v.version}`)
+      const d = new Directory(dir, nameOf(v))
       if (d.exists) d.delete()
     } catch {}
   }
@@ -127,13 +133,18 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
 
   async function fetchLatest(): Promise<MapVersion> {
     // în cache ar rămâne versiunea de luna trecută
-    const r = await fetch(`${BASE}/${META}?t=${Date.now()}`)
+    const ask = (which: MapVersion['set']) => fetch(`${from(which)}.json?t=${Date.now()}`)
+    let which: MapVersion['set'] = topo && 'topo'
+    let r = await ask(which)
+    // cine are deja harta topo nu e trimis înapoi la cea veche
+    if (r.status === 404 && which && load().file?.set !== 'topo') r = await ask((which = undefined))
     if (r.status === 404) throw new Error(missing())
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    const v = (await r.json()) as MapVersion
-    if (!/^[\w-]+$/.test(v.version) || !(v.bytes > 0)) throw new Error(META)
-    set({ latest: v })
-    return v
+    const { set: _, ...v } = (await r.json()) as MapVersion
+    if (!/^[\w-]+$/.test(v.version) || !(v.bytes > 0)) throw new Error(`${from(which)}.json`)
+    const latest: MapVersion = which ? { ...v, set: which } : v
+    set({ latest })
+    return latest
   }
 
   /** Întreabă ce versiune e publicată; fără internet nu spune nimic. */
@@ -177,13 +188,13 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
     try {
       const v = await fetchLatest()
       if (stopping === 'delete') return
-      if (s.next?.version !== v.version || s.next.bytes !== v.bytes) {
+      if (!s.next || !sameMap(s.next, v) || s.next.bytes !== v.bytes) {
         drop(partFile())
         save({ file: s.file, next: v })
       }
       const total = v.bytes
       if (Paths.availableDiskSpace < total - gotSoFar(saved!) + KEEP_FREE) throw new Error(tr('Nu e destul loc pe telefon: harta are {0} MB, iar {1} MB trebuie să rămână liberi pentru filmări. Acum sunt liberi {2} MB.', { 0: Math.round(total / 1e6), 1: Math.round(KEEP_FREE / 1e6), 2: Math.round(Paths.availableDiskSpace / 1e6) }))
-      const url = `${BASE}/${DATA}`
+      const url = `${from(v.set)}.${ext}`
       let got = gotSoFar(saved!)
       set({ job: { running: true, got, total } })
       const onProgress = (p: { bytesWritten: number }) => {
@@ -194,12 +205,12 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
         // aplicația închisă între sfârșitul descărcării și verificare
         if (stopping || got === total) break
         const before = got
-        const from = resumeState(saved!, url)
+        const begun = resumeState(saved!, url)
         try {
           // un fișier rămas fără urmă de continuare ar opri descărcarea nouă
-          if (!from) drop(partFile())
-          task = from ? DownloadTask.fromSavable(from, { onProgress }) : File.createDownloadTask(url, partFile(), { onProgress })
-          const done = await Promise.race([from ? task.resumeAsync() : task.downloadAsync(), new Promise<null>((r) => (letGo = () => r(null)))])
+          if (!begun) drop(partFile())
+          task = begun ? DownloadTask.fromSavable(begun, { onProgress }) : File.createDownloadTask(url, partFile(), { onProgress })
+          const done = await Promise.race([begun ? task.resumeAsync() : task.downloadAsync(), new Promise<null>((r) => (letGo = () => r(null)))])
           if (done || stopping === 'delete') break
           if (task.state === 'paused') save({ ...saved!, resume: task.savable() })
           break
@@ -234,7 +245,7 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
       await part.move(dataFile(v))
       save({ file: v })
       set({ file: v, job: null })
-      if (old && old.version !== v.version) {
+      if (old && !sameMap(old, v)) {
         onDrop?.()
         dropData(old)
       }
@@ -279,7 +290,7 @@ function offlineFile({ remote, local, state: stateName, missing, tag = 'offroad-
   return { use, url, savedUrl, savedFile, check, download, pause, remove }
 }
 
-const map = offlineFile({ remote: 'romania', local: 'romania', state: 'state.json', missing: () => tr('Harta României nu e publicată încă.') })
+const map = offlineFile({ topo: { tag: 'topo-ro-v1', remote: 'romania-topo' }, remote: 'romania', local: 'romania', state: 'state.json', missing: () => tr('Harta României nu e publicată încă.') })
 export const useOfflineMap = map.use
 export const offlineMapUrl = map.url
 export const savedMapUrl = map.savedUrl

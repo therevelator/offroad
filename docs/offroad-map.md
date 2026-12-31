@@ -6,7 +6,7 @@ Topographic map for [Offroad mode](offroad.md), drawn by MapLibre Native from on
 
 ## Where the map comes from
 
-1. **Romania file** (`romania.pmtiles`), once downloaded. Tracks with their grade, paths, springs, shelters, fords, gates, peaks and contour lines every 20 m.
+1. **Romania file**, once downloaded. The app asks for the **topo map** (`romania-topo.pmtiles`, release `topo-ro-v1` of this repository) first; while that release does not exist it takes the older `romania.pmtiles` from the DashCam's `offroad-map-ro-v1`, as before. A phone that has the old map is offered the topo one as an update, and never the other way round (`MapVersion.set` in `offline.ts`). The topo map adds contour lines every 10 m (the old one: 20 m), surface, smoothness, difficulty of mountain paths, walls, fences, ditches, cliffs, barriers across the road, and paths from zoom 11 (old: 12).
 2. **OpenFreeMap** over the internet, when there is no file for that place. No track grades, no contour lines.
 3. **Areas** of other countries saved from OpenFreeMap (`OfflineManager`), when there is no internet.
 
@@ -14,7 +14,7 @@ Topographic map for [Offroad mode](offroad.md), drawn by MapLibre Native from on
 
 ## Code
 
-- `src/lib/map/style.ts`: the style, in three colour sets (day, night, black) and for the two kinds of data. No runtime imports, checked in Node.
+- `src/lib/map/style.ts`: the style, in eight colour sets (`PALETTES`: day, night, black and one per theme) and for the two kinds of data. The step of a contour line is read from its altitude, so the same style works on both Romania files. No runtime imports, checked in Node.
 - `src/lib/map/offline.ts`: Romania file: progress, pause, resume, update, delete. The old map stays until the new one is complete. The version is in the file name, because MapLibre remembers a file's directory by its address.
 - `src/lib/map/zones.ts`: areas. OpenFreeMap allows at most 3,000 tiles and 50 MB per download, started by the user, so the limit is about 70 by 70 km.
 - `src/lib/map/assets.ts`: copies the fonts and icons from the app to files (on Android an image from the APK must go through `new Asset` without its size, otherwise expo-asset returns only a resource name and no map loads, online or offline); MapLibre reads letters only from an address. Letters outside Latin and Cyrillic are not drawn.
@@ -39,7 +39,7 @@ The *3D / 2D* button on the full map (`settings.offroad.map3d`, on by default); 
 - By default, 3D = seen from behind the car, close to the ground (zoom 17), tilted 66–77° so that the **horizon** sits at about a quarter of the screen, with a sky and haze above it. The angle depends on where the car stands on the screen (`pitchFor` in `src/lib/map/glide.ts`).
 - MapLibre accepts more than 60° only through our patch (`patches/@maplibre+…`): `SteepCamera.java` on Android, `maximumPitch` on iOS. It draws no sky, so `OffroadMap.tsx` does, at the height given by the real tilt read back from the map. If the patch stops working after an upgrade, the map stays at 60° and the sky is not drawn.
 - Above 60° only the tiles near the car are loaded in full detail (tile LOD radius 1, scale 1.5, in the same patch), otherwise the view to the horizon is too heavy.
-- Hill shading, and buildings raised from zoom 15, at most 8 m so that they do not hide the road. MapLibre Native has **no terrain mesh**, so mountains are shaded and have contour lines, but do not rise from the ground.
+- Hill shading (at most 35 % dark, under contour lines and roads), and buildings raised from zoom 15, at most 8 m so that they do not hide the road. MapLibre Native has **no terrain mesh**, so mountains are shaded and have contour lines, but do not rise from the ground.
 - Heights: `romania-relief.pmtiles` from the phone, otherwise public Mapzen tiles over the internet (AWS Open Data). With neither, only the shading is missing. The compass and the small map in the corner are flat and unshaded, to stay light.
 - `romania-relief.pmtiles` is a second download (*3D terrain, Romania*), handled by the same code as the map. Made by `tools/offroad-relief/relief.py` + `.github/workflows/offroad-relief.yml` from Copernicus GLO-30: terrarium PNG, 512 px, zoom 6–10, steps of 0.5 m (150 MB). Terrain does not change, so it is not rebuilt monthly.
 - The way back is a wide see-through blue line, without arrows on it.
@@ -58,6 +58,17 @@ A phone's GPS is a few metres off, and the map draws the middle of the road, not
 - **Drawing only.** The saved track, distances, GPX, trip reports and signed evidence keep the measured positions, and so does the map of a trip outside Offroad (`RouteMap.tsx`).
 - Roads come from the downloaded Romania file or, without it, from the online map (zoom 14 tiles, up to 48 kept in memory). Downloaded zones abroad can't be read by the app, so there the line stays as measured.
 
+## Saved places on the map 🧪
+
+`PlacesLayer.tsx`, drawn by the map engine as symbol layers, not as React views, so they move with the map. The places themselves: [offroad.md](offroad.md#saved-places-).
+
+- Without a photo: a pin in the colours of the map. With one: its real thumbnail in a frame with a foot that stands on the spot, from zoom 12; further out, only the pin.
+- Closer than 54 points to each other they become a circle with a number. A tap zooms in until they separate; places on the same spot open together, one after another.
+- At most 40 thumbnails are loaded, those nearest to the middle of the map; the others with a photo show the pin.
+- In 3D they stay upright on the screen, with the foot on the ground. MapLibre Native has no terrain mesh, so they do not stand higher on a mountain, and buildings raised in 3D do not hide them.
+- The compass and the small map show only the signs and are not touchable.
+- Signs and frames for each map colour set are in the sprite (`tools/offroad/sprite.mjs`, colours in `placeInk.json`). Thumbnails are added from outside the style, so they are added again after every change of style (`loads`).
+
 ## Movement
 
 GPS gives one position per second. `src/lib/map/glide.ts` continues with the speed between the last two positions, so the camera moves without stops between them; the car is drawn at most 2.5 s ahead of the last position, then the map waits for the signal. The orange track still ends at the last real position. Checked by simulation in `tools/offroad/check_map.mts`.
@@ -66,18 +77,26 @@ GPS gives one position per second. `src/lib/map/glide.ts` continues with the spe
 
 | Line | Meaning |
 |---|---|
-| Orange-brown, continuous | track grade 1–2 |
-| Red, dashed | track grade 3–5 |
+| Orange, continuous | track grade 1 |
+| Orange, long dashes | track grade 2 |
+| Red, dashed, thinner, shorter and fainter from one grade to the next | track grade 3, 4, 5 |
+| Dots along the middle of a track or unpaved road | mud, sand or barely passable (`surface`, `smoothness`) |
 | Brown, long dashes | track without a grade in OpenStreetMap |
 | White road with a brown dashed middle | ordinary road, unpaved |
-| Purple, dotted | path |
+| Purple, short dashes | path |
+| Purple, sparse dots | mountain path of T3 or above (`sac_scale`) |
+| Thin / medium / thick contour | 10 m from zoom 14 (on the old map 20 m, from zoom 12) / 50 m from zoom 11 / 100 m from zoom 9, with altitudes |
 | Fainter track | closed or private in OpenStreetMap |
 
 *Settings → Offroad → Map colours*: automatic follows the sun; at night the themes with a black background get the black map.
 
 ## The Romania file
 
-`tools/offroad-map` + `.github/workflows/offroad-map.yml`: OpenStreetMap extract, contour lines from Copernicus GLO-30, Planetiler with `schema.yml`. Published monthly in the release `offroad-map-ro-v1` (495 MB on 2026-12-22), with `romania.json` (version and size). `check_map.py` must pass before publishing. If a source is down, last month's file stays.
+`tools/topo-map` + `.github/workflows/topo-map.yml`: OpenStreetMap extract, contour lines from Copernicus GLO-30 (`contours.sh`, GDAL), Planetiler with `schema.yml` (its examples are in `schema.test.yml`). Built monthly and when these files change. On `main` it publishes the release `topo-ro-v1`; on a branch only a **draft** release, `topo-ro-proba`, which the app cannot see. First build, 2026-12-29: 541 MB. `check_map.py` must pass before publishing. If a source is down, last month's file stays.
+
+To run it on a computer (Java 25, GDAL, Python): `tools/topo-map/build.sh`. `tools/topo-map/cut.py` cuts a small piece out of the result for the emulator tests (`tools/e2e/balea.pmtiles`).
+
+The older map comes from `tools/offroad-map` in `therevelator/dashcam`, which still publishes it for the DashCam: 495 MB on 2026-12-22.
 
 - GLO-30 measures the surface, so forest canopy shifts contour lines by some metres. It is smoothed to about 60 m.
 - Track grades depend on OpenStreetMap volunteers and are often missing.

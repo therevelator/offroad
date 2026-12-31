@@ -12,6 +12,7 @@ import { type AppSettings, updateSettings, useSettings } from '../../lib/setting
 import { t as tr, useLang } from '../../i18n'
 import { ObdStatusDot } from '../obd/ObdWidgets'
 import { colors } from '../ui'
+import { CardDecor, cardOf, themed, useOffroadTheme } from './theme'
 
 /** Valorile ecranului Offroad: mașina, terenul și drumul, cu grafice din ultimele minute. */
 
@@ -20,9 +21,8 @@ type Cols = (number | null)[]
 /** coloane pe grafic: destule pentru formă, puține pentru telefoanele vechi */
 const COLS = 60
 const WINDOWS = [1, 5, 20]
-const TONE = [colors.text, colors.orange, colors.red]
 const LINE = '#8fb8de'
-/** verificate între ele și pe fundalul cardului, și pentru cine nu distinge culorile */
+/** pentru rezumatele traseelor, care au culorile meniurilor */
 export const ROLL_COLOR = '#3b8eea'
 export const PITCH_COLOR = '#d9772b'
 
@@ -68,7 +68,9 @@ function paths(cols: Cols, w: number, h: number, [lo, hi]: [number, number]) {
   return { line, area, end: last >= 0 ? ([x(last), y(cols[last] as number)] as const) : null, y }
 }
 
-const Spark = memo(function Spark({ id, cols, width, height, span, color = LINE }: { id: string; cols: Cols; width: number; height: number; span: number; color?: string }) {
+const Spark = memo(function Spark({ id, cols, width, height, span, color: own }: { id: string; cols: Cols; width: number; height: number; span: number; color?: string }) {
+  const c = useOffroadTheme()
+  const color = own ?? c.line
   const p = paths(cols, width - 5, height, domain(cols, span))
   return (
     <Svg width={width} height={height}>
@@ -78,10 +80,10 @@ const Spark = memo(function Spark({ id, cols, width, height, span, color = LINE 
           <Stop offset="1" stopColor={color} stopOpacity={0} />
         </LinearGradient>
       </Defs>
-      <Line x1={0} y1={height - 0.5} x2={width} y2={height - 0.5} stroke={colors.border} strokeWidth={1} />
+      <Line x1={0} y1={height - 0.5} x2={width} y2={height - 0.5} stroke={c.border} strokeWidth={1} />
       {p.area ? <Path d={p.area} fill={`url(#sp${id})`} /> : null}
       {p.line ? <Path d={p.line} stroke={color} strokeWidth={2} fill="none" strokeLinejoin="round" strokeLinecap="round" /> : null}
-      {p.end ? <Circle cx={p.end[0]} cy={p.end[1]} r={3} fill={color} stroke={colors.card} strokeWidth={1.5} /> : null}
+      {p.end ? <Circle cx={p.end[0]} cy={p.end[1]} r={3} fill={color} stroke={c.card} strokeWidth={1.5} /> : null}
     </Svg>
   )
 })
@@ -100,10 +102,14 @@ export interface Metric {
 }
 
 function Card({ m, width, tall, windowMs, now, onOpen }: { m: Metric; width: number; tall: boolean; windowMs: number; now: number; onOpen: (m: Metric) => void }) {
+  const c = useOffroadTheme()
+  const st = useSt()
+  const TONE = [c.text, c.warn, c.bad]
   const cols = m.get?.(windowMs, COLS, now)
   const drawn = !!cols && cols.filter((v) => v != null).length > 1
   return (
     <Pressable disabled={!drawn} onPress={() => onOpen(m)} style={({ pressed }) => [st.card, { width }, pressed && { opacity: 0.7 }]}>
+      <CardDecor />
       <View style={st.cardTop}>
         {m.level ? <Ionicons name="warning" size={13} color={TONE[m.level]} /> : null}
         <Text style={st.label} numberOfLines={1}>
@@ -114,12 +120,13 @@ function Card({ m, width, tall, windowMs, now, onOpen }: { m: Metric; width: num
         {m.value}
         {m.unit ? <Text style={st.unit}> {m.unit}</Text> : null}
       </Text>
-      {m.get ? <Spark id={m.id} cols={cols ?? []} width={width - 22} height={tall ? 40 : 26} span={m.span ?? 1} color={m.level ? TONE[m.level] : undefined} /> : null}
+      {m.get ? <Spark id={m.id} cols={cols ?? []} width={width - 24} height={tall ? 40 : 26} span={m.span ?? 1} color={m.level ? TONE[m.level] : undefined} /> : null}
     </Pressable>
   )
 }
 
 function Group({ title, right, items, width, ...rest }: { title: string; right?: ReactNode; items: Metric[]; width: number; tall: boolean; windowMs: number; now: number; onOpen: (m: Metric) => void }) {
+  const st = useSt()
   if (!items.length && !right) return null
   const GAP = 8
   const n = Math.max(2, Math.min(items.length > 4 ? 3 : 4, Math.floor((width + GAP) / ((rest.tall ? 138 : 104) + GAP))))
@@ -205,12 +212,14 @@ function placeMetrics(s: AppSettings, alt: number | null, speed: number | null, 
 
 const NO_KEYS: ObdKey[] = []
 
-/** toate secțiunile, sub cadranele de înclinare */
-export const Telemetry = memo(function Telemetry({ width, full, altitude, speed, onOpenObd, onOpen }: { width: number; /** tabletă: toate valorile, grafice mai înalte */ full: boolean; altitude: number | null; speed: number | null; onOpenObd: () => void; onOpen: (m: Metric) => void }) {
+/** `part`: valorile mașinii, pe ecranul principal, sau terenul și drumul, în panoul lor */
+export const Telemetry = memo(function Telemetry({ part, width, full, altitude, speed, onOpenObd, onOpen }: { part: 'car' | 'place'; width: number; /** tabletă: toate valorile, grafice mai înalte */ full: boolean; altitude: number | null; speed: number | null; onOpenObd: () => void; onOpen: (m: Metric) => void }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const s = useSettings()
   const o = s.offroad
-  const obdOn = s.obd.enabled && o.show.obd
+  const obdOn = part === 'car' && s.obd.enabled && o.show.obd
   const hud = s.obd.hudKeys ?? NO_KEYS
   const keys = useMemo(() => (obdOn ? carKeys(o, full, hud) : null), [obdOn, full, hud, o])
   useObdKeys(keys)
@@ -238,10 +247,10 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
             <Text style={st.pillText}>{state}</Text>
           </Pressable>
         )}
-        <View style={st.pill}>
-          <Ionicons name={acc != null ? 'navigate' : 'navigate-outline'} size={12} color={acc == null ? colors.red : acc > 15 ? colors.orange : colors.green} />
+        {part === 'place' && <View style={st.pill}>
+          <Ionicons name={acc != null ? 'navigate' : 'navigate-outline'} size={12} color={acc == null ? c.bad : acc > 15 ? c.warn : c.ok} />
           <Text style={st.pillText}>{acc != null ? `GPS ±${Math.round(acc * (mph ? 3.28084 : 1))} ${mph ? 'ft' : 'm'}` : tr('fără GPS')}</Text>
-        </View>
+        </View>}
         <View style={{ flex: 1 }} />
         <Pressable
           hitSlop={6}
@@ -249,13 +258,18 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
           onPress={() => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, chartMin: WINDOWS[(WINDOWS.indexOf(o.chartMin) + 1) % WINDOWS.length] } }))}
           style={({ pressed }) => [st.pill, pressed && { opacity: 0.6 }]}
         >
-          <Ionicons name="time-outline" size={13} color={colors.muted} />
+          <Ionicons name="time-outline" size={13} color={c.muted} />
           <Text style={st.pillText}>{tr('ultimele {0} min', { 0: o.chartMin })}</Text>
         </Pressable>
       </View>
-      <Group title={tr('Mașina')} items={car} {...share} />
-      <Group title={tr('Terenul')} items={terrain} {...share} />
-      <Group title={tr('Drumul')} items={trip} {...share} />
+      {part === 'car' ? (
+        <Group title={tr('Mașina')} items={car} {...share} />
+      ) : (
+        <>
+          <Group title={tr('Terenul')} items={terrain} {...share} />
+          <Group title={tr('Drumul')} items={trip} {...share} />
+        </>
+      )}
     </View>
   )
 })
@@ -263,13 +277,15 @@ export const Telemetry = memo(function Telemetry({ width, full, altitude, speed,
 /** Ruliul și tangajul din ultimul minut, cu limitele alese. */
 export const TiltChart = memo(function TiltChart({ width, rollLimit, pitchLimit }: { width: number; rollLimit: number; pitchLimit: number }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(id)
   }, [])
   const H = 84
-  const w = width - 22 - 30
+  const w = width - 24 - 30
   const roll = bridge(history.roll.columns(60_000, 120, now), 2)
   const pitch = bridge(history.pitch.columns(60_000, 120, now), 2)
   // axa simetrică: la mers normal se văd bine unghiurile mici, la înclinare mare încape și limita
@@ -280,11 +296,12 @@ export const TiltChart = memo(function TiltChart({ width, rollLimit, pitchLimit 
   const limit = Math.min(rollLimit, pitchLimit)
   return (
     <View style={[st.card, { width }]}>
+      <CardDecor />
       <View style={st.legend}>
         <Text style={st.label}>{tr('Înclinare, ultimul minut')}</Text>
         <View style={{ flex: 1 }} />
-        <Key color={ROLL_COLOR} text={tr('Ruliu')} />
-        <Key color={PITCH_COLOR} text={tr('Tangaj')} dashed />
+        <Key color={c.roll} text={tr('Ruliu')} />
+        <Key color={c.pitch} text={tr('Tangaj')} dashed />
       </View>
       <View style={{ flexDirection: 'row' }}>
         <View style={{ width: 30, height: H, justifyContent: 'space-between' }}>
@@ -293,28 +310,31 @@ export const TiltChart = memo(function TiltChart({ width, rollLimit, pitchLimit 
           <Text style={st.axis}>−{top}°</Text>
         </View>
         <Svg width={w} height={H}>
-          <Line x1={0} y1={H / 2} x2={w} y2={H / 2} stroke="#565c66" strokeWidth={1} />
+          <Line x1={0} y1={H / 2} x2={w} y2={H / 2} stroke={c.muted} strokeOpacity={0.6} strokeWidth={1} />
           {[-top, top].map((v) => (
-            <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={colors.border} strokeWidth={1} />
+            <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={c.border} strokeWidth={1} />
           ))}
           {limit < top &&
-            [-limit, limit].map((v) => <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={colors.red} strokeWidth={1} strokeDasharray="5 4" opacity={0.8} />)}
-          {b.line ? <Path d={b.line} stroke={PITCH_COLOR} strokeWidth={2} strokeDasharray="5 3" fill="none" strokeLinejoin="round" /> : null}
-          {a.line ? <Path d={a.line} stroke={ROLL_COLOR} strokeWidth={2} fill="none" strokeLinejoin="round" /> : null}
+            [-limit, limit].map((v) => <Line key={v} x1={0} y1={a.y(v)} x2={w} y2={a.y(v)} stroke={c.bad} strokeWidth={1} strokeDasharray="5 4" opacity={0.8} />)}
+          {b.line ? <Path d={b.line} stroke={c.pitch} strokeWidth={2} strokeDasharray="5 3" fill="none" strokeLinejoin="round" /> : null}
+          {a.line ? <Path d={a.line} stroke={c.roll} strokeWidth={2} fill="none" strokeLinejoin="round" /> : null}
         </Svg>
       </View>
     </View>
   )
 })
 
-const Key = ({ color, text, dashed }: { color: string; text: string; dashed?: boolean }) => (
+const Key = ({ color, text, dashed }: { color: string; text: string; dashed?: boolean }) => {
+  const st = useSt()
+  return (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     <Svg width={16} height={4}>
       <Line x1={0} y1={2} x2={16} y2={2} stroke={color} strokeWidth={2.5} strokeDasharray={dashed ? '5 3' : undefined} />
     </Svg>
     <Text style={st.axis}>{text}</Text>
   </View>
-)
+  )
+}
 
 /** graficul mare al unei valori, la apăsarea cardului */
 export function MetricDetail({ m, width, minutes, now }: { m: Metric; width: number; minutes: number; now: number }) {
@@ -364,18 +384,28 @@ export function MetricDetail({ m, width, minutes, now }: { m: Metric; width: num
   )
 }
 
+/** graficul mare stă într-o foaie, deci în culorile neutre ale meniurilor */
 const st = StyleSheet.create({
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: colors.card },
-  pillText: { color: colors.muted, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  groupHead: { flexDirection: 'row', alignItems: 'center' },
-  group: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 12, paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   label: { color: colors.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   value: { color: colors.text, fontSize: 25, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'] },
   unit: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
   axis: { color: colors.muted, fontSize: 11, fontWeight: '500', fontVariant: ['tabular-nums'] },
 })
+
+const useSt = themed((c) =>
+  StyleSheet.create({
+    pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    pill: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: Math.min(14, c.radius + 2), backgroundColor: c.card },
+    pillText: { color: c.muted, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+    groupHead: { flexDirection: 'row', alignItems: 'center' },
+    group: { color: c.onBg, fontSize: 14, fontWeight: '700' },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    card: { ...cardOf(c), paddingHorizontal: 11, paddingVertical: 9, gap: 2 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    label: { color: c.muted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+    value: { color: c.text, fontSize: 25, lineHeight: 31, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    unit: { color: c.muted, fontSize: 13, fontWeight: '600' },
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 6 },
+    axis: { color: c.muted, fontSize: 11, fontWeight: '500', fontVariant: ['tabular-nums'] },
+  }),
+)

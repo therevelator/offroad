@@ -36,13 +36,17 @@ jobs:
           node --experimental-strip-types tools/offroad/check_offroad.mts
           node --experimental-transform-types tools/offroad/check_state.mts
           node --experimental-strip-types tools/offroad/check_map.mts
+          node --experimental-transform-types tools/offroad/check_places.mts
           node --experimental-strip-types tools/offroad/check_car.mts
+          node --experimental-strip-types tools/offroad/check_theme.mts
+          node --experimental-strip-types tools/offroad/check_plan.mts
           node --experimental-strip-types tools/nav-app/check_nav.mts
           node --experimental-strip-types tools/secrets/check_secrets.mts
           node --experimental-strip-types tools/live-page/check_public_links.mts
           node --experimental-transform-types tools/storage/check_storage.mts
           node --experimental-strip-types tools/storage/check_exit.mts
           node --experimental-strip-types tools/storage/check_role.mts
+          node --experimental-strip-types tools/storage/check_codec.mts
           node --experimental-strip-types tools/schema/check_core.mts
       - name: Pagina Live (scriptul valid în ro și en)
         run: node tools/live-page/check_live_page.mjs

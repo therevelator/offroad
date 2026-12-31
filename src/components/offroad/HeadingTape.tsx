@@ -5,16 +5,19 @@ import Svg, { G, Line, Path, Text as SvgText } from 'react-native-svg'
 import { fmtDist, wayGoal, wayLeft, wayText } from '../../lib/offroad'
 import { angDiff, type Guidance } from '../../lib/offroadCore'
 import { t as tr, useLang, windName } from '../../i18n'
-import { colors } from '../ui'
+import { OFFROAD_THEMES, type OffroadThemeId } from '../../lib/offroadTheme'
+import { themed, useOffroadTheme } from './theme'
 
-const BACK = '#37d5ff'
 const H = 62
 /** câte grade încap pe bandă */
 const SPAN = 120
 const EDGE = 16
 
 /** Gradațiile de la nord la nord, plus câte o jumătate de bandă la capete. Se desenează o dată. */
-const Strip = memo(function Strip({ px, names }: { px: number; names: string }) {
+const Strip = memo(function Strip({ px, names, theme }: { px: number; names: string; theme: OffroadThemeId }) {
+  const c = OFFROAD_THEMES[theme]
+  // pe bandă nordul are nevoie de o culoare care se vede fără fundalul de pe cadran
+  const north = c.ring.north === c.ring.band ? c.ring.pointer : c.ring.north
   const winds = names.split(' ')
   const half = SPAN / 2 + 15
   const marks = Array.from({ length: (360 + 2 * half) / 5 + 1 }, (_, i) => i * 5 - half)
@@ -26,7 +29,7 @@ const Strip = memo(function Strip({ px, names }: { px: number; names: string }) 
         const wind = deg % 45 === 0 ? winds[deg / 45] : null
         const main = deg % 90 === 0
         const long = deg % 15 === 0
-        const color = deg === 0 ? colors.red : main ? '#fff' : wind ? '#d6dae0' : colors.muted
+        const color = deg === 0 ? north : main ? c.ring.letter : wind ? c.ring.letter : c.ring.numeral
         return (
           <G key={a}>
             <Line x1={x} y1={0} x2={x} y2={wind ? 13 : long ? 10 : 6} stroke={color} strokeWidth={wind ? 3 : 1.5} />
@@ -45,6 +48,8 @@ const Strip = memo(function Strip({ px, names }: { px: number; names: string }) 
 /** Busola ca o bandă: gradele curg, reperul din mijloc e direcția mașinii. Pana albastră e drumul înapoi. */
 export function HeadingTape({ heading, target, off }: { heading: number | null; /** încotro e drumul înapoi, grade */ target: number | null; off: boolean }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const [w, setW] = useState(0)
   const px = w / SPAN
   const slide = useRef(new Animated.Value(heading ?? 0)).current
@@ -77,21 +82,21 @@ export function HeadingTape({ heading, target, off }: { heading: number | null; 
       {w > 0 && (
         <>
           <Animated.View style={{ position: 'absolute', left: w / 2, top: 0, height: H, opacity: heading == null ? 0.3 : 1, transform: [{ translateX: Animated.multiply(slide, -px) }] }}>
-            <Strip px={px} names={names} />
+            <Strip theme={c.id} px={px} names={names} />
           </Animated.View>
           {turn != null && !ahead && (
             <Svg width={32} height={18} style={{ position: 'absolute', bottom: 0, left: w / 2 + x - 16 }}>
               {/* în afara benzii: vârful arată în ce parte să întorci */}
-              <Path d={side ? (side > 0 ? 'M8,2L26,9L8,16Z' : 'M24,2L6,9L24,16Z') : 'M16,1L28,17H4Z'} fill={off ? colors.orange : BACK} stroke="#0e1013" strokeWidth={1.5} strokeLinejoin="round" />
+              <Path d={side ? (side > 0 ? 'M8,2L26,9L8,16Z' : 'M24,2L6,9L24,16Z') : 'M16,1L28,17H4Z'} fill={off ? c.warn : c.way} stroke={c.ring.band} strokeWidth={1.5} strokeLinejoin="round" />
             </Svg>
           )}
           {/* vârf mic sus, ca să nu taie litera de sub el */}
           <Svg width={22} height={14} style={{ position: 'absolute', top: 0, left: w / 2 - 11 }}>
-            <Path d="M1,0H21L11,13Z" fill="#ffd23f" stroke="#0e1013" strokeWidth={1.5} strokeLinejoin="round" />
+            <Path d="M1,0H21L11,13Z" fill={c.ring.pointer} stroke={c.ring.band} strokeWidth={1.5} strokeLinejoin="round" />
           </Svg>
           {heading != null && (
-            <View style={[st.now, ahead && { backgroundColor: off ? colors.orange : BACK, borderColor: off ? colors.orange : BACK }]}>
-              <Text style={[st.nowText, ahead && { color: '#0e1013' }]}>
+            <View style={[st.now, ahead && { backgroundColor: off ? c.warn : c.way, borderColor: off ? c.warn : c.way }]}>
+              <Text style={[st.nowText, ahead && { color: c.ring.disc }]}>
                 {Math.round(heading) % 360}° {windName(heading)}
               </Text>
             </View>
@@ -116,8 +121,10 @@ export interface Way {
 /** Marginea de jos a hărții pe tot ecranul: drumul înapoi și busola-bandă. */
 export function MapDock({ heading, way, wide }: { heading: number | null; way: Way; /** ecran culcat: una lângă alta */ wide: boolean }) {
   useLang()
+  const c = useOffroadTheme()
+  const st = useSt()
   const g = way.back?.guidance ?? null
-  const color = g?.offRoute ? colors.orange : BACK
+  const color = g?.offRoute ? c.warn : c.way
   const turn = g && heading != null ? angDiff(heading, g.bearing) : null
   return (
     <View style={[st.dock, wide && st.wide]}>
@@ -136,7 +143,7 @@ export function MapDock({ heading, way, wide }: { heading: number | null; way: W
             <Text style={st.big} numberOfLines={1} adjustsFontSizeToFit>
               {fmtDist(wayLeft())} <Text style={st.muted}>{wayGoal()}</Text>
             </Text>
-            <Text style={[st.next, g?.offRoute && { color: colors.orange }]} numberOfLines={2}>
+            <Text style={[st.next, g?.offRoute && { color: c.warn }]} numberOfLines={2}>
               {g ? wayText(heading) : tr('aștept semnalul GPS')}
             </Text>
           </View>
@@ -148,12 +155,12 @@ export function MapDock({ heading, way, wide }: { heading: number | null; way: W
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {way.onNav && (
             <Pressable accessibilityRole="button" onPress={way.onNav} style={({ pressed }) => [st.start, { flex: wide ? undefined : 1, paddingHorizontal: 12 }, pressed && { opacity: 0.6 }]}>
-              <Ionicons name="search" size={22} color={BACK} />
+              <Ionicons name="search" size={22} color={c.way} />
               <Text style={st.startText}>{tr('Navigație')}</Text>
             </Pressable>
           )}
           <Pressable accessibilityRole="button" onPress={way.onStart} style={({ pressed }) => [st.start, { flex: wide ? undefined : 1, paddingHorizontal: 12 }, pressed && { opacity: 0.6 }]}>
-            <Ionicons name="return-up-back" size={22} color={BACK} />
+            <Ionicons name="return-up-back" size={22} color={c.way} />
             <Text style={st.startText} numberOfLines={1} adjustsFontSizeToFit>
               {tr('Drumul înapoi')}
             </Text>
@@ -167,20 +174,22 @@ export function MapDock({ heading, way, wide }: { heading: number | null; way: W
   )
 }
 
-const st = StyleSheet.create({
-  dock: { gap: 8, backgroundColor: 'rgba(24,26,30,0.92)', borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 8 },
-  wide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tape: { height: H, borderRadius: 10, overflow: 'hidden', backgroundColor: '#0e1013', alignItems: 'center', justifyContent: 'center' },
-  now: { position: 'absolute', bottom: 2, alignSelf: 'center', borderRadius: 7, borderWidth: 1.5, borderColor: '#ffd23f', backgroundColor: '#0e1013', paddingHorizontal: 8 },
-  nowText: { color: '#fff', fontSize: 14, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  wait: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  way: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  arrow: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, backgroundColor: '#0e1013', alignItems: 'center', justifyContent: 'center' },
-  big: { color: colors.text, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  muted: { color: colors.muted, fontSize: 12, fontWeight: '500' },
-  next: { color: '#bfefff', fontSize: 14, fontWeight: '700' },
-  btn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 10, backgroundColor: colors.chip },
-  btnText: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  start: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 10, backgroundColor: colors.chip },
-  startText: { color: colors.text, fontSize: 15, fontWeight: '700' },
-})
+const useSt = themed((c) =>
+  StyleSheet.create({
+    dock: { gap: 8, backgroundColor: c.panel, borderRadius: Math.max(6, c.radius), borderWidth: 1, borderColor: c.border, padding: 8 },
+    wide: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    tape: { height: H, borderRadius: 10, overflow: 'hidden', backgroundColor: c.ring.band, alignItems: 'center', justifyContent: 'center' },
+    now: { position: 'absolute', bottom: 2, alignSelf: 'center', borderRadius: 7, borderWidth: 1.5, borderColor: c.ring.pointer, backgroundColor: c.ring.band, paddingHorizontal: 8 },
+    nowText: { color: c.ring.letter, fontSize: 14, lineHeight: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    wait: { color: c.ring.letter, fontSize: 13, fontWeight: '700' },
+    way: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    arrow: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, backgroundColor: c.ring.band, alignItems: 'center', justifyContent: 'center' },
+    big: { color: c.text, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
+    muted: { color: c.muted, fontSize: 12, fontWeight: '500' },
+    next: { color: c.text, fontSize: 14, fontWeight: '700' },
+    btn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, borderWidth: 1, borderColor: c.border },
+    btnText: { color: c.text, fontSize: 13, fontWeight: '700' },
+    start: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Math.min(12, c.radius), backgroundColor: c.chip, borderWidth: 1, borderColor: c.border },
+    startText: { color: c.text, fontSize: 15, fontWeight: '700' },
+  }),
+)

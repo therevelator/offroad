@@ -1,12 +1,12 @@
 import * as Haptics from 'expo-haptics'
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { Animated, type GestureResponderEvent, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native'
+import { Animated, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { fromSpot, keepInside, type MiniScreen, overlaps, type Rect, toSpot } from '../../lib/miniPlace'
+import { fromSpot, keepInside, type MiniScreen, type MiniSpot, overlaps, type Rect, toSpot } from '../../lib/miniPlace'
 import { updateSettings, useSettings } from '../../lib/settings'
 
 /** dreptunghiuri din fereastră, măsurate de componenta care le ocupă; `who` = cine l-a pus ultimul */
-function rectStore() {
+export function rectStore() {
   let now: { rect: Rect; who: object } | null = null
   const subs = new Set<() => void>()
   const tell = () => subs.forEach((f) => f())
@@ -26,11 +26,11 @@ function rectStore() {
     },
   }
 }
-type RectStore = ReturnType<typeof rectStore>
+export type RectStore = ReturnType<typeof rectStore>
 const slots: Record<MiniScreen, RectStore> = { road: rectStore(), offroad: rectStore() }
 const alertArea = rectStore()
 
-function Measured({ store, onLayout, ...p }: ViewProps & { store: RectStore }) {
+export function Measured({ store, onLayout, ...p }: ViewProps & { store: RectStore }) {
   const ref = useRef<ComponentRef<typeof View>>(null)
   const who = useRef({}).current
   const measure = () => ref.current?.measureInWindow((x, y, w, h) => w > 0 && h > 0 && store.put(who, { x, y, w, h }))
@@ -51,6 +51,7 @@ export const AlertArea = (p: ViewProps) => <Measured store={alertArea} {...p} />
 /** harta mică a fost mutată de pe locul temei, în orientarea asta */
 export const useMiniMoved = (screen: MiniScreen, portrait: boolean) => !!useSettings().miniMapPos?.[screen]?.[portrait ? 'portrait' : 'landscape']
 
+const NOTHING = () => {}
 const HOLD_MS = 320
 const SLOP = 6
 /** peste atât, degetul a tras, nu a apăsat */
@@ -65,16 +66,31 @@ export interface MiniTouch {
   delayLongPress: number
 }
 
-/**
- * Harta mică peste tot ecranul: pe locul lăsat de temă sau acolo unde a fost dusă. Ții apăsat pe ea, se
- * ridică și merge după deget. E mereu aceeași hartă în arbore, deci mutarea nu o încarcă din nou.
- */
+/** Harta mică peste tot ecranul, pe locul lăsat de temă sau acolo unde a fost dusă. */
 export function MiniFloat({ screen, portrait, onPress, children }: { screen: MiniScreen; portrait: boolean; onPress: () => void; children: (width: number, height: number, touch: MiniTouch) => ReactNode }) {
+  const key = portrait ? 'portrait' : 'landscape'
+  return (
+    <Floater
+      store={slots[screen]}
+      spot={useSettings().miniMapPos?.[screen]?.[key]}
+      turn={key}
+      hides
+      onSpot={(next) => updateSettings((s) => ({ ...s, miniMapPos: { ...s.miniMapPos, [screen]: { ...s.miniMapPos?.[screen], [key]: next } } }))}
+      onPress={onPress}
+    >
+      {children}
+    </Floater>
+  )
+}
+
+/**
+ * Ceva care stă peste ecran, pe locul măsurat în `store` sau acolo unde a fost dus. Ții apăsat pe el, se
+ * ridică și merge după deget. E mereu același element în arbore, deci mutarea nu îl încarcă din nou.
+ */
+export function Floater({ store, spot, size, turn: key, hides = false, label, onSpot, onPress = NOTHING, children }: { store: RectStore; /** locul ales de om */ spot?: MiniSpot; /** mărimea de acum, în locul celei de la mutare */ size?: { w: number; h: number }; /** orientarea: la schimbarea ei mutarea începută se lasă baltă */ turn: string; /** dispare cât timp ar acoperi o alertă */ hides?: boolean; label?: string; onSpot: (s: MiniSpot) => void; onPress?: () => void; /** funcție = își pune singur atingerile */ children: ReactNode | ((width: number, height: number, touch: MiniTouch) => ReactNode) }) {
   const win = useWindowDimensions()
   const insets = useSafeAreaInsets()
-  const key = portrait ? 'portrait' : 'landscape'
-  const spot = useSettings().miniMapPos?.[screen]?.[key]
-  const slot = useSyncExternalStore(slots[screen].subscribe, slots[screen].get)
+  const slot = useSyncExternalStore(store.subscribe, store.get)
   const alert = useSyncExternalStore(alertArea.subscribe, alertArea.get)
 
   const root = useRef<ComponentRef<typeof View>>(null)
@@ -85,7 +101,7 @@ export function MiniFloat({ screen, portrait, onPress, children }: { screen: Min
     w: Math.max(1, box.w - insets.left - insets.right - 2 * EDGE),
     h: Math.max(1, box.h - insets.top - insets.bottom - 2 * EDGE),
   }
-  const rect = spot ? fromSpot(spot, area) : slot && { ...slot, x: slot.x - box.x, y: slot.y - box.y }
+  const rect = spot ? fromSpot({ ...spot, ...size }, area) : slot && { ...slot, x: slot.x - box.x, y: slot.y - box.y }
 
   // în repaus locul stă în left/top, nu în animație: altfel Pressable-ul își măsoară zona în locul vechi
   const shift = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current
@@ -152,10 +168,10 @@ export function MiniFloat({ screen, portrait, onPress, children }: { screen: Min
       if (tap && e.nativeEvent.timestamp - touchedAt.current < HOLD_MS && !pulled(e)) onPress()
       return
     }
-    const next = toSpot(d.at, area)
-    updateSettings((s) => ({ ...s, miniMapPos: { ...s.miniMapPos, [screen]: { ...s.miniMapPos?.[screen], [key]: next } } }))
+    onSpot(toSpot(d.at, area))
   }
-  const hidden = !up && !!spot && !!alert && overlaps(rect, { ...alert, x: alert.x - box.x, y: alert.y - box.y })
+  const touch: MiniTouch = { onLongPress: hold, delayLongPress: HOLD_MS, onPress: (e) => (dragged.current || pulled(e) ? undefined : onPress()) }
+  const hidden = hides && !up && !!spot && !!alert && overlaps(rect, { ...alert, x: alert.x - box.x, y: alert.y - box.y })
   return (
     <View ref={root} pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={onRoot}>
       <Animated.View
@@ -172,7 +188,13 @@ export function MiniFloat({ screen, portrait, onPress, children }: { screen: Min
         onTouchCancel={end}
         style={{ position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, opacity: hidden ? 0 : 1, transform: [...shift.getTranslateTransform(), { scale: up ? 1.06 : 1 }] }}
       >
-        {children(rect.w, rect.h, { onLongPress: hold, delayLongPress: HOLD_MS, onPress: (e) => (dragged.current || pulled(e) ? undefined : onPress()) })}
+        {typeof children === 'function' ? (
+          children(rect.w, rect.h, touch)
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={label} style={{ flex: 1 }} {...touch}>
+            {children}
+          </Pressable>
+        )}
         {up && <View pointerEvents="none" style={st.held} />}
       </Animated.View>
     </View>

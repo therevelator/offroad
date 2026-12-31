@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo'
 import { Platform } from 'react-native'
 import { t } from '../../../src/i18n'
+import type { HwEncoder } from '../../../src/lib/videoCodec'
 
 export interface StorageVolume {
   /** calea absolută a folderului `loop` de pe volum */
@@ -83,12 +84,14 @@ interface NativeModule {
   blurVideoSupported?(): boolean
   blurPlatesImage?(input: string, output: string, modelPath: string | null): Promise<number>
   stampPhoto?(input: string, output: string, lines: string[], limit: number): Promise<string>
+  photoThumb?(input: string, output: string, size: number): Promise<string>
   blurPlatesVideo?(input: string, output: string, jobId: string, modelPath: string | null): Promise<number>
   blurPlatesVideoMode?(input: string, output: string, jobId: string, modelPath: string | null, fast: boolean, bitrate: number): Promise<number>
   liveBlurConfig?(enabled: boolean, modelPath: string | null): LiveBlurStatus
   lastBlurStats?(): string
   shareFile?(path: string, mimeType: string | null, title: string | null): Promise<boolean>
   probeVideo?(input: string): VideoProbe | null
+  videoEncoders?(): HwEncoder[]
   frameStats?(input: string): Promise<FrameStats>
   debugNativeLog?(maxLines: number, level: string): Promise<string>
   exitReasons?(): string[]
@@ -185,6 +188,12 @@ export function stampPhoto(input: string, output: string, lines: string[], limit
   return native.stampPhoto(input, output, lines, limit)
 }
 
+/** Miniatură JPEG pătrată, `size` pixeli, tăiată din mijlocul pozei. */
+export function photoThumb(input: string, output: string, size: number): Promise<string> {
+  if (!native?.photoThumb) return Promise.reject(new Error(t('Modulul nativ lipsește')))
+  return native.photoThumb(input, output, size)
+}
+
 /** Re-encodează `input` în `output` cu ștampila arsă în imagine. */
 export function stampVideo(input: string, output: string, opts: StampOptions): Promise<string> {
   if (!native?.stampVideo) return Promise.reject(new Error(t('Modulul nativ lipsește')))
@@ -259,6 +268,15 @@ export function probeVideo(input: string): VideoProbe | null {
     return native?.probeVideo?.(input) ?? null
   } catch {
     return null
+  }
+}
+
+/** Codecurile video pe care cipul le face singur (doar Android; altundeva sau pe build-uri vechi, listă goală). */
+export function videoEncoders(): HwEncoder[] {
+  try {
+    return native?.videoEncoders?.() ?? []
+  } catch {
+    return []
   }
 }
 

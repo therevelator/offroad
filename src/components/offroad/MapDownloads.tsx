@@ -19,6 +19,7 @@ import {
   pauseOfflineMap,
   pauseOfflineNav,
   pauseOfflineRelief,
+  sameMap,
   useOfflineMap,
   useOfflineNav,
   useOfflineRelief,
@@ -139,7 +140,7 @@ export function NavDownload() {
 function FileCard({ name, about, m, start, pause, remove }: { name: string; about: string; m: OfflineMap; start: () => Promise<void>; pause: () => void; remove: () => void }) {
   const running = !!m.job?.running
   const percent = m.job && m.job.total > 0 ? m.job.got / m.job.total : 0
-  const newer = !m.job && m.file && m.latest && m.latest.version !== m.file.version ? m.latest : null
+  const newer = !m.job && m.file && m.latest && !sameMap(m.latest, m.file) ? m.latest : null
   const go = () => void withWifi(() => void start())
   return (
     <View style={st.card}>

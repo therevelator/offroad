@@ -1,0 +1,65 @@
+# Exemple verificate la fiecare construcție: java -jar planetiler.jar verify schema.yml
+examples:
+  - name: forestier greu
+    input: { source: osm, geometry: line, tags: { highway: track, tracktype: grade4, surface: ground } }
+    output: { layer: road, geometry: line, min_zoom: 10, at_zoom: 14, tags: { kind: track, grade: 4, unpaved: 1, surface: ground } }
+  - name: forestier fără grad
+    input: { source: osm, geometry: line, tags: { highway: track } }
+    output: { layer: road, geometry: line, min_zoom: 10, tags: { kind: track, grade: null, unpaved: null } }
+  - name: drum comunal pietruit, închis
+    input: { source: osm, geometry: line, tags: { highway: unclassified, surface: gravel, access: private, name: Drumul Dealului } }
+    output: { layer: road, geometry: line, min_zoom: 11, tags: { kind: minor, unpaved: 1, closed: 1, name: Drumul Dealului } }
+  - name: trotuarul nu apare
+    input: { source: osm, geometry: line, tags: { highway: footway, footway: sidewalk } }
+    output: []
+  - name: autostradă
+    input: { source: osm, geometry: line, tags: { highway: motorway_link, ref: A2 } }
+    output: { layer: road, geometry: line, min_zoom: 5, tags: { kind: motorway, ref: A2 } }
+  - name: izvor
+    input: { source: osm, geometry: point, tags: { natural: spring, name: Izvorul Rece } }
+    output: { layer: poi, geometry: point, min_zoom: 12, tags: { kind: water, name: Izvorul Rece, barrier: null } }
+  - name: refugiu
+    input: { source: osm, geometry: point, tags: { amenity: shelter, shelter_type: basic_hut } }
+    output: { layer: poi, geometry: point, min_zoom: 12, tags: { kind: hut } }
+  - name: stația de autobuz nu e refugiu
+    input: { source: osm, geometry: point, tags: { amenity: shelter, shelter_type: public_transport } }
+    output: []
+  - name: vârf înalt
+    input: { source: osm, geometry: point, tags: { natural: peak, name: Moldoveanu, ele: '2544' } }
+    output: { layer: peak, geometry: point, min_zoom: 9, tags: { kind: peak, name: Moldoveanu, ele: 2544 } }
+  - name: vârf fără cotă
+    input: { source: osm, geometry: point, tags: { natural: peak } }
+    output: { layer: peak, geometry: point, min_zoom: 12, tags: { kind: peak } }
+  - name: curbă de 500 m
+    input: { source: contours, geometry: line, tags: { ele: 1500 } }
+    output: { layer: contour, geometry: line, min_zoom: 9, tags: { ele: 1500, main: 1 } }
+  - name: curbă de 50 m
+    input: { source: contours, geometry: line, tags: { ele: 1550 } }
+    output: { layer: contour, geometry: line, min_zoom: 11, tags: { ele: 1550, main: null } }
+  - name: curbă de 10 m
+    input: { source: contours, geometry: line, tags: { ele: 1510 } }
+    output: { layer: contour, geometry: line, min_zoom: 14, tags: { ele: 1510, main: null } }
+  - name: potecă grea
+    input: { source: osm, geometry: line, tags: { highway: path, sac_scale: alpine_hiking, smoothness: horrible } }
+    output: { layer: road, geometry: line, min_zoom: 11, at_zoom: 14, tags: { kind: path, sac: 4, smoothness: horrible } }
+  - name: potecă pentru cai
+    input: { source: osm, geometry: line, tags: { highway: bridleway } }
+    output: { layer: road, geometry: line, min_zoom: 11, tags: { kind: path, horse: 1 } }
+  - name: suprafață scrisă greșit
+    input: { source: osm, geometry: line, tags: { highway: track, surface: noroaie } }
+    output: { layer: road, geometry: line, min_zoom: 10, at_zoom: 14, tags: { kind: track, surface: null } }
+  - name: lanț peste drum
+    input: { source: osm, geometry: point, tags: { barrier: chain } }
+    output: { layer: poi, geometry: point, min_zoom: 13, tags: { kind: gate, barrier: chain } }
+  - name: bolovani puși pe drum
+    input: { source: osm, geometry: point, tags: { barrier: block } }
+    output: { layer: poi, geometry: point, min_zoom: 13, tags: { kind: block, barrier: block } }
+  - name: stâncă
+    input: { source: osm, geometry: line, tags: { natural: cliff } }
+    output: { layer: barrier, geometry: line, min_zoom: 13, tags: { kind: cliff } }
+  - name: gard
+    input: { source: osm, geometry: line, tags: { barrier: fence } }
+    output: { layer: barrier, geometry: line, min_zoom: 14, tags: { kind: fence } }
+  - name: pădure
+    input: { source: osm, geometry: polygon, tags: { landuse: forest } }
+    output: { layer: landcover, geometry: polygon, min_zoom: 7, tags: { kind: wood } }

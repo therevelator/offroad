@@ -1,0 +1,10 @@
+{
+  "day": { "fill": "#cf3a0a", "edge": "#ffffff", "text": "#ffffff", "line": "#26211c" },
+  "night": { "fill": "#ff7369", "edge": "#f2f4f7", "text": "#16191d", "line": "#0e1013" },
+  "hud": { "fill": "#ffb000", "edge": "#000000", "text": "#000000", "line": "#000000" },
+  "slate": { "fill": "#ff7369", "edge": "#e9edf1", "text": "#141b21", "line": "#0c1115" },
+  "avionics": { "fill": "#8fe8ab", "edge": "#04100e", "text": "#04100e", "line": "#04100e" },
+  "rugged": { "fill": "#ecb055", "edge": "#1f2214", "text": "#1f2214", "line": "#1f2214" },
+  "paper": { "fill": "#cf3a0a", "edge": "#ffffff", "text": "#ffffff", "line": "#14243a" },
+  "red": { "fill": "#ff7a70", "edge": "#170506", "text": "#170506", "line": "#170506" }
+}

@@ -41,6 +41,8 @@ import {
   wayHome,
   withZero,
 } from './offroadCore'
+import { savedPlaces } from './places'
+import { placeMark, placesOn } from './placesCore'
 import { getSettings, type OffroadSettings, offroadTilt, offroadTiltAlert, updateSettings } from './settings'
 import { errorText, shareFile } from './share'
 import { vehicleFrame } from './telemetry'
@@ -154,8 +156,8 @@ let task: RouteTask | null = null
 /** întoarcerea a pornit din capătul drumului, iar mașina încă merge înainte; null = nu știm încă */
 let leaving: boolean | null = null
 /** unde duce drumul din față; `line` = fără drum, în linie dreaptă până acolo */
-type Goal = 'start' | 'end' | PlaceKind
-let way: { goal: Goal; line?: LatLon } | null = null
+type Goal = 'start' | 'end' | 'spot' | PlaceKind
+let way: { goal: Goal; line?: LatLon; /** nota locului salvat, la „spot” */ name?: string } | null = null
 /** la prima poziție prindem drumul de aici: câți metri erau deja făcuți; null = prins */
 let joinAt: number | null = null
 /** traseul ales pentru întoarcere înainte să știm unde ești */
@@ -516,23 +518,26 @@ export const deletePlace = (id: string) => savePlaces(places.filter((x) => x.id 
 const FROM_M = 150
 const TO_M = 100
 
-/** Te duce la cort sau la mașină pe un drum pe care l-ai mai făcut. false = niciunul nu trece pe lângă amândouă. */
-export function goToPlace(p: MyPlace): boolean {
+/** unde te poate duce: cortul, mașina sau un loc salvat, cu nota lui */
+export type Target = LatLon & { kind: PlaceKind | 'spot'; name?: string }
+
+/** Te duce la un loc pe un drum pe care l-ai mai făcut. false = niciunul nu trece pe lângă amândouă. */
+export function goToPlace(p: Target): boolean {
   if (!fix || Date.now() - fix.t > 10_000) return false
   const here = { lat: fix.latitude, lon: fix.longitude }
   const tracks = [() => trail?.pts ?? [], ...saved.slice(0, 40).map((x) => () => readTrail(x.start))]
   for (const read of tracks) {
     const path = between(read(), here, p, FROM_M, TO_M)
-    if (path) return startWay([...path, { lat: p.lat, lon: p.lon }], { goal: p.kind })
+    if (path) return startWay([...path, { lat: p.lat, lon: p.lon }], { goal: p.kind, name: p.name })
   }
   return false
 }
 
 /** Fără drum știut: doar direcția și distanța până la loc. */
-export function pointToPlace(p: MyPlace): boolean {
+export function pointToPlace(p: Target): boolean {
   if (!fix || Date.now() - fix.t > 10_000) return false
   const line = { lat: p.lat, lon: p.lon }
-  return startWay([{ lat: fix.latitude, lon: fix.longitude }, line], { goal: p.kind, line })
+  return startWay([{ lat: fix.latitude, lon: fix.longitude }, line], { goal: p.kind, name: p.name, line })
 }
 
 export interface RouteTask {
@@ -568,7 +573,7 @@ export function startRoute(pts: readonly LatLon[], next: RouteTask): boolean {
 }
 export const currentTask = () => task
 /** ce scrie lângă distanță */
-export const wayGoal = () => task?.goal ?? (way?.goal === 'end' ? tr('până la capătul traseului') : way?.goal === 'tent' ? tr('până la cort') : way?.goal === 'car' ? tr('până la mașină') : tr('până la start'))
+export const wayGoal = () => task?.goal ?? (way?.goal === 'end' ? tr('până la capătul traseului') : way?.goal === 'tent' ? tr('până la cort') : way?.goal === 'car' ? tr('până la mașină') : way?.goal === 'spot' ? tr('până la {0}', { 0: way.name ?? tr('locul salvat') }) : tr('până la start'))
 /** ce faci acum pe drumul din față, pentru pictogramă: te întorci sau mergi înainte */
 export const wayBackwards = () => !task && way?.goal === 'start'
 export const wayLeft = () => (guide ? (task ? task.left(guidance?.remaining ?? guide.total) : (guidance?.remaining ?? guide.total)) : 0)
@@ -680,8 +685,9 @@ function followWay(here: LatLon) {
   inGap = gap
   if (guidance.arrived) {
     const goal = way?.goal
+    const name = way?.name ?? tr('locul salvat')
     stopBacktrack()
-    warn(goal === 'end' ? tr('Ai ajuns la capătul traseului') : goal === 'tent' ? tr('Ai ajuns la cort') : goal === 'car' ? tr('Ai ajuns la mașină') : tr('Ai ajuns la începutul traseului'), 'ok', softBeep)
+    warn(goal === 'end' ? tr('Ai ajuns la capătul traseului') : goal === 'tent' ? tr('Ai ajuns la cort') : goal === 'car' ? tr('Ai ajuns la mașină') : goal === 'spot' ? tr('Ai ajuns: {0}', { 0: name }) : tr('Ai ajuns la începutul traseului'), 'ok', softBeep)
   } else if (guidance.offRoute && !toldOff) {
     toldOff = true
     warn(tr('Ai ieșit de pe traseu: săgeata arată spre el'), 'warn', softBeep)
@@ -760,6 +766,8 @@ export interface TiltState extends CarTilt {
   level: TiltLevel
   /** telefonul stă altfel decât la orice punere la zero: scos sau rotit din suport, unghiurile nu spun nimic */
   moved: boolean
+  /** omul a oprit avertizarea de acum; revine singură la următoarea înclinare peste limită */
+  hushed?: boolean
 }
 let tiltState: TiltState | null = null
 const alarm = new TiltAlarm()
@@ -768,6 +776,12 @@ const savedZeros = (s: OffroadSettings) => (s.zeros.length || !s.zero ? s.zeros 
 let tiltUsers = 0
 let stopTilt: (() => void) | null = null
 export const currentCarTilt = () => tiltState
+let hushed = false
+/** Oprește ecranul roșu și sunetul doar pentru înclinarea de acum. De tot se opresc din Setări. */
+export function hushTilt() {
+  hushed = alarm.level === 2
+  if (tiltState) tiltState = { ...tiltState, hushed }
+}
 
 /** de când se măsoară față de zero-ul de acum: 0 = dinainte de deschiderea aplicației */
 let zeroAt = 0
@@ -816,9 +830,10 @@ function tiltTick() {
   if (!guard.armed) alarm.reset()
   const before = alarm.level
   const say = guard.armed ? alarm.feed(t, s.rollLimit, s.pitchLimit, at) : 0
-  tiltState = { ...t, moved: false, level: alarm.level }
+  if (alarm.level < 2) hushed = false
+  tiltState = { ...t, moved: false, level: alarm.level, hushed }
   // de la 70% doar culorile; mesajul, ecranul roșu și sunetul vin la unghiul ales. Fără sunet, mesajul nu se repetă
-  if (say !== 2 || !s.enabled || !offroadTiltAlert(s) || (!s.tiltSound && before === 2)) return
+  if (say !== 2 || hushed || !s.enabled || !offroadTiltAlert(s) || (!s.tiltSound && before === 2)) return
   const side = Math.abs(t.roll) / s.rollLimit >= Math.abs(t.pitch) / s.pitchLimit
   const deg = Math.round(Math.abs(side ? t.roll : t.pitch))
   const what = side
@@ -890,7 +905,7 @@ export async function shareTrail(pts: readonly TrailPoint[]) {
     const p2 = (n: number) => String(n).padStart(2, '0')
     const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}`
     const f = new File(Paths.cache, `offroad_${stamp}.gpx`)
-    f.writeSync(trailGpx(`Offroad ${d.toLocaleString(lang() === 'ro' ? 'ro-RO' : 'en-GB')}`, pts, obstaclesOn(pts).map((o) => ({ ...o, name: tr(obstacleInfo(o.kind).label) })), APP_NAME))
+    f.writeSync(trailGpx(`Offroad ${d.toLocaleString(lang() === 'ro' ? 'ro-RO' : 'en-GB')}`, pts, [...obstaclesOn(pts).map((o) => ({ ...o, name: tr(obstacleInfo(o.kind).label) })), ...placesOn(pts, savedPlaces()).map(placeMark)], APP_NAME))
     await shareFile(f.uri, { mimeType: 'application/gpx+xml', UTI: 'com.topografix.gpx', dialogTitle: tr('Trimite traseul') })
   } catch (e) {
     notify(tr('Exportul GPX a eșuat: {0}', { 0: errorText(e) }), 'error')

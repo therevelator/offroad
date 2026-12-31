@@ -40,10 +40,11 @@ Concurrency cancels an older run on the same branch, so a manual run gets cancel
 
 ## Data files
 
-The app downloads big files at runtime, nothing big is inside the APK. All of them are public releases of `therevelator/dashcam`, built there; this repository only reads them:
+The app downloads big files at runtime, nothing big is inside the APK. The topo map (`topo-ro-v1`) is built and released here, by the *Harta topo* workflow. The others are public releases of `therevelator/dashcam`, built there; this repository only reads them:
 
 | Release | Used for |
 |---|---|
+| `topo-ro-v1` (this repository) | topo map of Romania; while it is missing, the older map below |
 | map and relief files (`src/lib/map/offline.ts`) | offline map of Romania, other areas, 3D relief |
 | `nav-ro-v1` | offline navigation |
 | `plates-model-v*` | plate blur at export |

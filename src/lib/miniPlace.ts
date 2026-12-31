@@ -13,6 +13,11 @@ export interface Rect {
 }
 /** ecranul pe care stă harta mică: camera sau camera pe tot ecranul din Offroad, fiecare cu locul ei */
 export type MiniScreen = 'road' | 'offroad'
+/** ruliul și tangajul se mută separat pe busolă, pe harta mare și pe camera mare */
+export type TiltScreen = 'compass' | 'map' | 'camera'
+export type TiltKind = 'roll' | 'pitch'
+type TiltSpots = Partial<Record<TiltKind, MiniSpot>>
+export type TiltPos = Partial<Record<TiltScreen, { portrait?: TiltSpots; landscape?: TiltSpots }>>
 export type MiniMapPos = Partial<Record<MiniScreen, { portrait?: MiniSpot; landscape?: MiniSpot }>>
 
 /** aduce harta cu totul în zona permisă, micșorată dacă nu încape */

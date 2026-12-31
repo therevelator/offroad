@@ -1,4 +1,4 @@
-"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|tls> app.apk out"""
+"""python3 tools/e2e/run.py <first|ride|mount|way|camp|nav|sights|slope|themes|places|tls> app.apk out"""
 import json, math, os, re, subprocess, sys, time
 from driver import App, FILES, PKG, adb, part, sh
 
@@ -12,6 +12,11 @@ def setup(a):
     allow, end = r'(?i)^(while using the app|allow|allow all)$', time.time() + 150
     while time.time() < end and not a.find('^Ce poate opri filmarea$'):
         if a.find(allow): a.tap(allow, 1)
+        elif a.find('^Deschide setările$'):
+            # uneori fereastra de locație a Androidului se închide singură („Group … LOCATION invalid”), fără să întrebe
+            a.shot('permisiune-neintrebata'); a.say('Android nu a întrebat de toate permisiunile: se dau din adb')
+            for p in ('ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION'): sh(f'pm grant {PKG} android.permission.{p}')
+            a.stop(); a.start(); a.tap('^Permite$', 2, must=False)
         time.sleep(2)
     a.check(bool(a.find('^Ce poate opri filmarea$')), 'cu toate permisiunile date se trece singur mai departe')
     # pasul se ține minte: ieșită la jumătate, aplicația revine aici
@@ -35,6 +40,15 @@ def setup(a):
 def home(a):
     """ecranul principal, fără cartela de nivel peste el"""
     ok = a.wait('^Traseu$', 40); time.sleep(4); a.tap('^Închide$', must=False, sec=2); return bool(ok)
+
+
+def places_button(a):
+    """derulează până la butonul „Locuri (n)”; partea care se mișcă e scundă, deci cu pași mici"""
+    w, h = a.d.window_size()
+    for _ in range(12):
+        n = a.find(r'^Locuri \(\d+\)$')
+        if n and n['b'][3] < h * .86 and n['b'][3] - n['b'][1] > 20: return n
+        sh(f'input swipe {w//2} {int(h*.85)} {w//2} {int(h*.79)} 500'); time.sleep(.5)
 
 
 def track(a):
@@ -120,9 +134,20 @@ def tilt_alert(a):
     time.sleep(25)
     a.check(bool(a.wait('^PERICOL DE RĂSTURNARE$', 25)), 'peste unghiul ales apare alerta')
     for i in range(4): a.shot(f'ecran-rosu-{i}'); time.sleep(.3)
-    a.say(a.texts()); a.tap('^Oprește ecranul roșu$', must=False); time.sleep(2); a.shot('ecran-rosu-oprit')
-    a.check(a.settings()['offroad'].get('tiltAlerts') is False, 'ecranul roșu se oprește de pe mesaj')
+    a.say(a.texts()); a.tap('^Oprește avertizarea acum$'); time.sleep(2); a.shot('ecran-rosu-oprit')
+    a.check(not a.find('^Oprește avertizarea acum$') and a.settings()['offroad'].get('tiltAlerts') is not False, 'se oprește doar acum, setarea rămâne pornită')
     for d in range(32, -1, -4): lean(d); time.sleep(.6)
+    time.sleep(20)
+    # repornită pe loc, fără zero nou: avertizarea trebuie să meargă, și peste harta mare
+    a.stop(); a.start(); time.sleep(30); a.tap('^Închide$', must=False, sec=2)
+    a.tap('^Camera pe tot ecranul$'); time.sleep(4)
+    for d in range(4, 37, 4): lean(d); time.sleep(1.5)
+    a.check(bool(a.wait('^PERICOL DE RĂSTURNARE$', 45)), 'după repornire, pe loc: alerta apare și peste camera mare'); a.shot('pericol-camera')
+    a.tap('^Harta pe tot ecranul$'); time.sleep(5); a.check(bool(a.find('^PERICOL DE RĂSTURNARE$')), 'alerta apare și peste harta mare'); a.shot('pericol-harta')
+    a.back(); time.sleep(2)
+    if a.find('^Fă o poză$') and not a.find('^Setări$'): a.back()
+    for d in range(32, -1, -4): lean(d); time.sleep(.6)
+    a.scroll_to('^Alarmă oprită$')
     time.sleep(3); n = a.wait('^Alarmă oprită$', 5)
     if n: a.tap('^Alarmă oprită$', must=False); time.sleep(1); a.check(a.settings()['offroad'].get('tiltSound') is True, 'butonul pornește sunetul'); a.shot('alarma-pornita')
 
@@ -339,6 +364,77 @@ def old_roots(a):
     first_run(a)
 
 
+THEMES = {'avionics': 'Avionics', 'rugged': 'Rough & Rugged', 'sunlight': 'Sunlight', 'nightVision': 'Night Vision', 'slate': 'Overland'}
+
+
+def themes(a):
+    """fiecare temă aleasă de om din Setări: portret și landscape, cu traseu pornit, apoi ținută minte după repornire"""
+    track(a); a.gps.kmh = 12; time.sleep(15)
+    for id, name in THEMES.items():
+        a.tap('^Setări$'); time.sleep(1); a.scroll_to(rf'^{name}\. ')
+        if id == 'avionics': a.shot('alegerea-temei')
+        a.tap(rf'^{name}\. ', 2); a.check(a.settings()['offroad'].get('theme') == id, f'tema {name} e aleasă')
+        a.back(); time.sleep(2); a.check(bool(a.find('^Stop$')), f'{name}: ecranul principal, cu traseul pornit'); a.shot(f'{id}-portret')
+        a.land(True); time.sleep(3); a.shot(f'{id}-landscape')
+        w, h = a.d.window_size(); n = a.find('^Setări$'); a.check(bool(n) and n['b'][2] <= w and n['b'][3] <= h, f'{name}: butoanele încap în landscape')
+        a.land(False); time.sleep(2)
+        if id in ('rugged', 'nightVision'): a.tap('^Camera pe tot ecranul$'); time.sleep(3); a.shot(f'{id}-camera-mare'); a.back(); time.sleep(2)
+    a.tap('^Setări$'); time.sleep(1); a.scroll_to(r'^Avionics\. '); a.tap(r'^Avionics\. ', 2); a.stop(); a.start(); time.sleep(8)
+    a.check(a.settings()['offroad'].get('theme') == 'avionics', 'tema se păstrează după repornire'); a.shot('avionics-repornit')
+    # comutatorul L ⇄ P: sus și în grilă, lângă „Telefon în suport”, amândouă la vedere fără derulare
+    size = lambda: a.d.window_size()
+    def flip(to):
+        n = [x for x in a.nodes() if x['desc'] == f'Întoarce ecranul pe {to}']; w, h = size()
+        a.check(len(n) == 2 and all(x['b'][3] <= h * .93 for x in n), f'comutatorul pe {to} e sus și lângă Telefon în suport ({[x["b"] for x in n]})')
+        m = a.find('^Telefon în suport$'); a.check(bool(m) and m['b'][3] <= h * .93, 'Telefon în suport se vede fără derulare')
+        return n
+    a.tap('^Pune la zero$', must=False); a.wait('^Orizont drept$', 60); press_zero(a); time.sleep(3); a.tap('^Închide$', must=False, sec=2)  # fără mesajul care împinge butoanele
+    n = flip('landscape'); a.tap('^Întoarce ecranul pe landscape$'); time.sleep(3); w, h = size(); a.check(w > h, 'comutatorul întoarce pe landscape'); a.shot('comutator-landscape')
+    a.stop(); a.start(); time.sleep(8); w, h = size(); a.check(w > h, 'landscape se păstrează după repornire')
+    flip('portret'); a.tap('^Întoarce ecranul pe portret$'); time.sleep(3); w, h = size(); a.check(h > w, 'comutatorul întoarce pe portret')
+
+
+def tilt(a):
+    """ruliu și tangaj: la vedere pe busolă, pe harta mare și pe cameră; mutate cu apăsare lungă; totul ținut minte după repornire"""
+    track(a); a.gps.kmh = 12; time.sleep(12); a.shot('busola-portret'); a.say(a.texts())
+    G = ('Ruliu', 'Tangaj'); box = lambda l: max((n['b'] for n in a.nodes() if l in (n['text'], n['desc'])), key=lambda b: (b[2] - b[0]) * (b[3] - b[1]), default=None)  # cadranul, nu eticheta din el
+    seen = lambda where: a.check(all(box(l) for l in G), f'{where}: ruliu și tangaj sunt la vedere')
+    pos = lambda: a.settings()['offroad'].get('tiltPos') or {}
+    def drag(l, fx, fy, screen, side='portrait'):
+        b = box(l); w, h = a.d.window_size()
+        if not b: return a.check(False, f'{screen}: nu găsesc {l}')
+        x, y = (b[0] + b[2]) // 2, (b[1] + b[3]) // 2; tx, ty = int(w * fx), int(h * fy)
+        sh(f'input swipe {x} {y} {tx} {ty} 200'); time.sleep(1)
+        a.check(l_key(l) not in pos().get(screen, {}).get(side, {}), f'{screen}: un tras scurt nu mută {l}')
+        sh(f'input draganddrop {x} {y} {tx} {ty} 1500'); time.sleep(1.5); n = box(l)
+        a.check(bool(n) and abs((n[0] + n[2]) / 2 - tx) < w * .06 and abs((n[1] + n[3]) / 2 - ty) < h * .06, f'{screen}: {l} stă unde l-am dus ({n}, cerut {tx},{ty})')
+        a.check(l_key(l) in pos().get(screen, {}).get(side, {}), f'{screen}: locul lui {l} e salvat')
+    l_key = lambda l: 'roll' if l == 'Ruliu' else 'pitch'
+    def again(name):
+        was = {l: box(l) for l in G}; a.stop(); a.start(); time.sleep(12); a.tap('^Închide$', must=False, sec=2)
+        now = {l: box(l) for l in G}
+        a.check(all(was[l] and now[l] and max(abs(p - q) for p, q in zip(was[l], now[l])) < 6 for l in G), f'{name}: după repornire sunt în același loc ({was} / {now})'); a.shot(f'{name}-repornit')
+    seen('busola'); a.check(not a.find('^Altitudine$'), 'terenul și drumul nu mai sunt pe ecranul principal')
+    # locul care se derulează e scund: pași mici
+    w, h = a.d.window_size()
+    for _ in range(12):
+        n = a.find('^Teren și drum$')
+        if n and n['b'][3] < h * .86 and n['b'][3] - n['b'][1] > 60: break
+        sh(f'input swipe {w//2} {int(h*.85)} {w//2} {int(h*.79)} 500'); time.sleep(.5)
+    a.tap('^Teren și drum$'); time.sleep(1.5); a.shot('teren-si-drum'); a.check(bool(a.find('^Altitudine$')), 'panoul Teren și drum arată altitudinea'); a.back(); time.sleep(1)
+    drag('Tangaj', .5, .3, 'compass'); a.shot('busola-mutat'); again('busola')
+    a.land(True); time.sleep(2); seen('busola landscape'); a.shot('busola-landscape'); a.land(False); time.sleep(2)
+    a.tap('^Camera pe tot ecranul$'); time.sleep(3); seen('camera'); a.shot('camera-portret'); drag('Ruliu', .5, .45, 'camera'); a.shot('camera-mutat'); again('camera')
+    a.check(bool(a.find('^Fă o poză$')), 'camera mare e deschisă și după repornire')
+    a.land(True); time.sleep(3); seen('camera landscape'); a.shot('camera-landscape'); a.land(False); time.sleep(2)
+    a.tap('^Harta pe tot ecranul$'); time.sleep(8); seen('harta'); a.shot('harta-portret'); drag('Tangaj', .4, .4, 'map'); a.shot('harta-mutat'); again('harta')
+    a.land(True); time.sleep(4); seen('harta landscape'); a.shot('harta-landscape'); w, h = a.d.window_size(); n = a.find('^Busolă: '); a.check(bool(n) and n['b'][3] <= h, 'rândul de jos încape în landscape'); drag('Ruliu', .5, .4, 'map', 'landscape'); a.shot('harta-landscape-mutat'); a.land(False); time.sleep(2)
+    a.back(); time.sleep(2)
+    if not a.find('^Stop$'): a.back(); time.sleep(2)
+    a.tap('^Setări$'); a.scroll_to('^Resetează$', 30); a.shot('locul-cadranelor'); a.tap('^Resetează$'); time.sleep(1); a.check(not pos(), 'Resetează le pune la loc')
+    a.gps.kmh = 0
+
+
 def old_tls(a):
     seen = sh(f'ls /proc/{a.pid()}/root/system/etc/security/cacerts | wc -l').strip(); a.say('rădăcini văzute de aplicație', seen)
     a.check(seen == str(len(os.listdir('/tmp/a7roots'))), 'aplicația vede doar rădăcinile din Android 7.0')
@@ -346,6 +442,87 @@ def old_tls(a):
     if a.find('^Descarci pe datele mobile'): a.tap('^DESCARCĂ$|^Descarcă$'); time.sleep(3)
     got = a.wait('se descarcă: [1-9]', 60); time.sleep(2); a.shot('harta-se-descarca'); a.say([t for t in a.texts() if 'descarc' in t.lower() or 'fetch' in t])
     a.check(bool(got), 'harta se descarcă de pe GitHub (ISRG Root X1)')
+
+
+def places(a):
+    """locuri salvate: buton rapid și poză cu notă, miniatura pe harta topo 2D și 3D, fișa locului, repornire, ștergere"""
+    # bucata din harta topo din jurul lacului Bâlea (tools/topo-map/cut.py)
+    a.gps.kmh = 0; a.gps.lat, a.gps.lon, a.gps.alt, a.gps.hdg = 45.6025, 24.6150, 2040.0, 60
+    a.stop(); own = sh(f'stat -c %U:%G {FILES}').strip(); d = f'{FILES}/offroad-map'; size = os.path.getsize('tools/e2e/balea.pmtiles')
+    sh(f'mkdir -p {d}'); adb('push', 'tools/e2e/balea.pmtiles', f'{d}/romania-topo-proba.pmtiles')
+    open('/tmp/state.json', 'w').write(json.dumps({'file': {'version': 'proba', 'bytes': size, 'set': 'topo'}})); adb('push', '/tmp/state.json', f'{d}/state.json')
+    sh(f'chown -R {own} {d}; chmod 700 {d}; restorecon -R {d}'); a.put(lambda s: None); home(a); time.sleep(8)
+    saved = lambda: json.loads(sh(f'cat {FILES}/places/places.json') or '[]')
+    field = lambda: next((n for n in a.nodes() if 'EditText' in (n['cls'] or '')), None)
+    # butonul rapid
+    a.tap('^Salvează locul$'); a.check(bool(a.wait(r'^\d+/256$', 10)), 'Salvează locul cere nota, cu contor'); time.sleep(2); a.shot('nota-portret'); a.say(a.texts())
+    a.check('mInputShown=true' in sh('dumpsys input_method'), 'tastatura e deschisă singură')
+    for c in 'abcdefghijkl': sh('input text ' + c * 25); time.sleep(1.5)
+    time.sleep(2); n = field()
+    a.check(bool(n) and len(n['text']) == 256, f"nota se oprește la 256 ({len(n['text']) if n else '?'})")
+    a.back(); a.tap('^Salvează$'); time.sleep(2)
+    p = saved(); a.say(p); a.check(len(p) == 1 and len(p[0]['note']) == 256 and abs(p[0]['latitude'] - 45.6025) < 1e-3, 'locul e pe disc, cu nota și poziția')
+    # poza devine singură loc
+    a.gps.kmh = 40; time.sleep(18); a.gps.kmh = 0; time.sleep(3)
+    a.tap('^Fă o poză$'); a.check(bool(a.wait('^Poza e pe hartă', 25)), 'după poză vine întrebarea despre notă'); time.sleep(3); a.shot('nota-la-poza')
+    p = saved(); a.say(p[0]); a.check(len(p) == 2 and re.match(r'Spot \d\d-\d\d \d\d:\d\d$', p[0]['note']) and p[0].get('photo') and p[0].get('thumb'), 'locul, poza și miniatura sunt salvate înainte de notă')
+    a.say(sh(f'ls -l {FILES}/places/photos {FILES}/places/thumbs'))
+    adb('pull', f"{FILES}/places/thumbs/{p[0].get('thumb')}", f'{a.out}/miniatura.jpg')
+    from PIL import Image
+    a.check(Image.open(f'{a.out}/miniatura.jpg').size == (128, 128), 'miniatura are 128 × 128')
+    sh('input text Izvor'); time.sleep(2); a.back(); a.tap('^Salvează$'); time.sleep(2); a.check(saved()[0]['note'] == 'Izvor', 'nota pozei e salvată')
+    a.check(len([x for x in a.ls('saved') if x[0].endswith('.jpg')]) >= 1 or bool(sh(f'find {FILES} -name "*.jpg" -not -path "*places*"').strip()), 'poza e și în Clipuri')
+    # a doua poză, sărită; culcat
+    a.gps.kmh = 40; time.sleep(18); a.gps.kmh = 0; time.sleep(3); a.land(True)
+    a.tap('^Fă o poză$'); a.wait('^Poza e pe hartă', 25); time.sleep(3); a.shot('nota-landscape'); a.back(); a.tap('^Lasă așa$', must=False, sec=3); time.sleep(1); a.land(False)
+    a.check(len(saved()) == 3, 'poza rămâne loc și dacă sari peste notă')
+    # harta
+    a.tap('^Arată harta în busolă$', must=False); time.sleep(6); a.shot('busola-cu-locuri'); a.tap('^Harta pe tot ecranul$'); time.sleep(10)
+    if a.find('^Harta plată$'): a.shot('harta-3d'); a.land(True); time.sleep(4); a.shot('harta-3d-landscape'); a.land(False); a.tap('^Harta plată$')
+    time.sleep(20); a.shot('harta-2d'); a.land(True); time.sleep(4); a.shot('harta-2d-landscape'); a.land(False)
+    a.film('harta-merge', 8)
+    # toate temele, cu locurile pe hartă
+    for id in THEMES:
+        a.put(lambda s: s['offroad'].update(theme=id, view='map', map3d=False)); time.sleep(14); a.tap('^Închide$', must=False, sec=2); time.sleep(8); a.shot(f'harta-{id}')
+    a.put(lambda s: s['offroad'].update(theme='slate', view='compass')); home(a); places_button(a)
+    # după repornire, din listă
+    a.check(bool(a.wait(r'^Locuri \(3\)$', 10)), 'după repornire locurile sunt toate'); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.shot('lista'); a.say(a.texts())
+    # locul cu poză: întâi poza, pe tot ecranul, iar fișa la „Detalii”
+    def photo(what):
+        n = a.wait('^Poza locului$', 4); w, h = a.d.window_size()
+        return a.check(bool(n) and n['b'][2] - n['b'][0] > w * .95 and n['b'][3] - n['b'][1] > h * .85, f'{what}: poza e pe tot ecranul ({n and n["b"]} din {w} × {h})')
+    def on_map(what):
+        """locul e în mijlocul hărții: apăsat pe miniatura lui se deschide poza"""
+        w, h = a.d.window_size()
+        for dy in (0.47, 0.44, 0.41, 0.50, 0.38, 0.53, 0.56, 0.35):
+            sh(f'input swipe {w // 2} {int(h * dy)} {w // 2} {int(h * dy)} 90'); time.sleep(2.5)
+            if a.find('^Poza locului$'): a.say(what, 'deschisă la', dy); break
+        photo(what); a.shot(what.replace(' ', '-'))
+    a.tap('^Izvor'); time.sleep(3); a.shot('poza-portret'); photo('din listă'); a.land(True); time.sleep(2); a.shot('poza-landscape'); photo('din listă, landscape'); a.land(False)
+    # dublu tap apropie
+    w, h = a.d.window_size(); sh(f'input tap {w // 2} {h // 2}; input tap {w // 2} {h // 2}'); time.sleep(1.5); a.shot('poza-apropiata')
+    a.tap('^Detalii$'); time.sleep(1.5); a.shot('fisa-portret'); a.say(a.texts()); a.check(bool(a.find('^Coordonate$')) and bool(a.find('^Editează nota$')), 'fișa are date și butoane')
+    a.land(True); time.sleep(2); a.shot('fisa-landscape'); a.land(False)
+    a.tap('^Pe hartă$'); time.sleep(12); a.shot('din-fisa-pe-harta'); on_map('apăsat pe harta 2D')
+    a.back(); time.sleep(2); a.check(not a.find('^Poza locului$'), 'Înapoi închide poza')
+    a.put(lambda s: s['offroad'].update(view='compass', map3d=True)); home(a); places_button(a); a.tap(r'^Locuri \(3\)$'); time.sleep(2); a.tap('^Izvor'); time.sleep(3); a.tap('^Detalii$'); time.sleep(1.5); a.tap('^Pe hartă$'); time.sleep(14); a.shot('din-fisa-pe-harta-3d')
+    a.check(bool(a.find('^Harta plată$')), 'harta e 3D'); on_map('apăsat pe harta 3D')
+    a.tap('^Detalii$'); time.sleep(1.5)
+    a.tap('^Trimite GPX$'); time.sleep(4); a.shot('trimite-gpx'); a.back(); time.sleep(2)
+    a.say(sh(f'cat /data/data/{PKG}/cache/places_*.gpx'))
+    a.check('<wpt' in sh(f'cat /data/data/{PKG}/cache/places_*.gpx'), 'GPX-ul are locul')
+    q = next(x for x in saved() if x['note'] == 'Izvor')
+    if a.check(bool(a.wait('^Șterge$', 5)), 'fișa e încă deschisă'):
+        gallery = lambda: sh('content query --uri content://media/external/images/media --projection _display_name')
+        a.check(bool(q.get('clip')) and q['clip'] in sh(f'ls {FILES}/saved') and q['clip'] in gallery(), f"înainte de ștergere poza e în Clipuri și în galerie ({q.get('clip')})")
+        others = [x['clip'] for x in saved() if x.get('clip') and x['id'] != q['id']]
+        a.tap('^Șterge$'); time.sleep(1); a.shot('sterge'); a.tap('(?i)^Șterge$'); time.sleep(4); a.shot('sterge-galerie')
+        # pentru galerie întreabă și Androidul
+        a.tap('(?i)^(allow|delete|ok|move to trash)$', must=False, sec=6); time.sleep(3)
+        a.check(q['clip'] not in sh(f'ls {FILES}/saved'), 'poza a dispărut și din Clipuri'); a.check(q['clip'] not in gallery(), 'poza a dispărut și din galerie')
+        a.check(bool(others) and all(c in sh(f'ls {FILES}/saved') and c in gallery() for c in others), f'pozele celorlalte locuri au rămas ({others})')
+        left = sh(f'ls {FILES}/places/photos {FILES}/places/thumbs')
+        a.check(len(saved()) == 2 and q['photo'] not in left, f'ștergerea ia și poza, și miniatura ({left.split()})')
 
 
 SUITES = {
@@ -357,6 +534,9 @@ SUITES = {
     'nav': [first_run, navigate],
     'sights': [first_run, sights],
     'slope': [first_run, slope],
+    'themes': [first_run, themes],
+    'tilt': [first_run, tilt],
+    'places': [first_run, places],
     'tls': [old_roots, old_tls],
 }
 if __name__ == '__main__':

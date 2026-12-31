@@ -35,7 +35,7 @@ export class Directory extends E { get exists() { return true } create() {} list
 export const Paths = { document: { uri: 'file:///doc' }, get availableDiskSpace() { return S.free.int } }`
 const M = {
   'expo-file-system': FS,
-  'expo-media-library': "export const Album = {}, requestPermissionsAsync = 0; export const Asset = { create: async () => void globalThis.S.gallery++ }; export const getPermissionsAsync = async () => ({ granted: true })",
+  'expo-media-library': "export const Album = {}, AssetField = {}, MediaType = {}, Query = 0, requestPermissionsAsync = 0; export const Asset = { create: async () => void globalThis.S.gallery++ }; export const getPermissionsAsync = async () => ({ granted: true })",
   'react-native': "export const Platform = { OS: 'android' }",
   '../../modules/dashcam-storage/src': 'export const getVolumes = () => globalThis.S.vols.map((v) => ({ ...v, freeBytes: globalThis.S.free.sd }))',
   './settings': 'export const getSettings = () => globalThis.S.set',

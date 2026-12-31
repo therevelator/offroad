@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2026-12-29. Prepared for Google Play.
+**Last updated:** 2027-01-01. Prepared for Google Play, on top of build 32.
 
 ## Separation: DashCam / Overland
 
@@ -14,7 +14,7 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 | Moment of the split | [`ea17877`](https://github.com/therevelator/dashcam/commit/ea17877), the last version with both, 07:49 UTC | [`70fab52`](https://github.com/therevelator/offroad/commit/70fab52), the first commit, 12:38 UTC, made from `ea17877` |
 | After it | Offroad removed in [`fa39e68`](https://github.com/therevelator/dashcam/commit/fa39e68), first build without it: 159 | builds and versions counted from 1 |
 | What it has | camera, impact and saved clips, Parking, speed limits and signs, trips with reports, driver score, themes, 2D / 3D map in the theme, navigation, OBD-II, Telegram, Live | tracks with GPX, way back, large compass, inclinometer, obstacles, peaks, your car, contour map, navigation, camera that records the track, OBD-II, Telegram, Live |
-| What it does not have | tracks, way back, inclinometer, obstacles, peaks, your car | Parking, signs, speed limits, trips by road, driver score, themes |
+| What it does not have | tracks, way back, inclinometer, obstacles, peaks, your car | Parking, signs, speed limits, trips by road, driver score |
 
 - **Before the split the history is shared**, and it is kept only in `therevelator/dashcam`: Overland starts with a single commit. For why something in Overland is the way it is, look there, up to `ea17877`.
 - **Copy of everything at that moment:** [`backup/dashcam-2026-12-29-ea17877.zip`](https://github.com/therevelator/dashcam/tree/main/backup), committed at 12:19 UTC. Do not delete it.
@@ -60,10 +60,15 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 ## Current state
 
+- Topo map: own data (`tools/topo-map`, workflow *Harta topo*, release `topo-ro-v1`, published only from `main`); until that release exists the app downloads the older map from the DashCam's release. Style in `src/lib/map/style.ts`. See [docs/offroad-map.md](docs/offroad-map.md).
+- Saved places: `src/lib/places.ts`, `placesCore.ts`, `PlaceSheets.tsx`, `PlacesLayer.tsx`, native `photoThumb`. A photo taken in the app becomes a place by default (`offroad.photoPlaces`). See [docs/offroad.md](docs/offroad.md#saved-places-).
+- Main screen themes: `src/lib/offroadTheme.ts` (colours, data only), `src/components/offroad/theme.tsx` (hooks, fonts), `Rose.tsx` (dials), `Backdrop.tsx` (backgrounds), `ThemePicker.tsx`. Setting `offroad.theme`, default `slate` (*Overland*); an unknown id falls back to it. Sizes: `src/components/offroad/plan.ts`. Sheets and menus stay neutral on purpose. See [docs/offroad.md](docs/offroad.md#themes-).
+- **The codec reaches the recorder through a field we added to a generated bridge** (`videoMimeType` in `VideoOutputOptions`, five files under `nitrogen/generated` in the VisionCamera patch). When upgrading VisionCamera, add it again in all of them. From CameraX 1.8 a codec without a hardware encoder stops the camera from binding.
+- **The bitrate changes during recording by reflection** (`applyBitRate` in `LoopRecording.kt`, fields `mVideoEncoder` and `mMediaCodec` of CameraX), and through `targetBitRate`, a field added to the generated bridge of `RecorderSettings`. When upgrading CameraX check the field names; turning on code shrinking needs keep rules for them.
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
-- Big files (maps, navigation, blur model) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
+- The other big files (relief, navigation, blur model, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
-- *Settings → privacy policy* opens `irongate.ie/offroad/privacy-policy` (or `/offroad/ro/…`). The page is in `therevelator/irongate-website`, PR 37 on top of PR 36: **publish it before a build with this link**.
+- *Settings → privacy policy* opens `irongate.ie/offroad/privacy-policy` (or `/offroad/ro/…`). The page is in `therevelator/irongate-website` and is live.
 - **Google Play**: CI also builds an AAB, signed when the `PLAY_UPLOAD_*` secrets exist; the version code is the run number. Permissions, forms, texts and the owner's steps: [docs/play-store.md](docs/play-store.md). A permission in `blockedPermissions` (`app.json`) must not come back.
 - Saving to the gallery asks for nothing from Android 11 on. Opening by itself on the charger (`AutoOpen.kt`, from the dashcam, not used by anything here) was removed.
 - Car drawings: `src/lib/carArt.ts`. 55 models have their own traits, 128 use the general shape of their body type ([docs/offroad.md](docs/offroad.md#your-car-)).
@@ -84,8 +89,13 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
-| 2026-12-29 | Google Play | AAB in CI, version code from the run number, unused permissions removed, own privacy policy, `docs/play-store.md` |
-| 2026-12-29 | build 3 | No automatic rotation: *Portrait*, *Landscape* or *Landscape flipped*, chosen by the user. Emulator steps corrected |
-| 2026-12-29 | build 2 | Cars on the gauges and in the chooser redrawn: `src/lib/carArt.ts` replaces the six stretched outlines |
-| 2026-12-29 | docs only | The separation from the DashCam marked in README, here and on every page of `docs/` |
-| 2026-12-29 | `70fab52` | The app, split from IronGate Drive, with new icons |
+| 2027-01-01 | Google Play | AAB in CI, version code from the run number, unused permissions removed, own privacy policy, store texts and screenshots for the current look, `docs/play-store.md` |
+| 2026-12-31 | 4x4 message | *4x4 recommended* was hidden by *Set the inclinometer to zero* for anyone who had not set the zero yet; it now comes first. Found by the emulator suite `slope` |
+| 2026-12-31 | heat alert | Owner's report: "phone is heating up" at 29 °C. It came from the early warning, which guessed from the pace of warming when the phone would reach 45 °C. Early warning and its setting removed. Nothing below 45 °C battery temperature (the 43 °C choice is gone, a saved 43 becomes 45). At 45 °C recording drops to 1080p, as before, now with an error message; the chosen resolution returns after cooling. On Android without a readable temperature only the system's *emergency* counts. iOS gives no temperature, so there the system state decides. Not tested on a phone |
+| 2026-12-31 | smaller 4K recording | Ported from the dashcam repo (`c50b513`), asked for by the owner: quality Low / Medium / High at any resolution; under *Advanced* H.265 (default) / H.264 / AV1, 30 / 60 fps, bitrate by hand and *Clearer at night* (50% more). 4K H.265 is 8 / 10 / 12 Mbps at 30 fps, 14 / 17 / 20 at 60. Automatic fallback to H.264, then 30 fps, then a smaller size. Sound is AAC mono 64 kbps. Storage limit up to 1 TB. The old `videoBitrate` becomes `videoQuality`. Not tested on a phone. See [docs/app.md](docs/app.md#quality-codec-and-bitrate) |
+| 2026-12-30 | roll, pitch, g-meter | False roll on a straight road (owner's report: 35°): Android 12+ gave about 5 sensor readings per second instead of 20, single gyro readings of a vibrating holder added up, and the accelerometer could be ignored without limit. Now 100 readings per second, averaged for the gyro (`patches/expo-sensors`), and at most 12 s without the accelerometer. The g-force tile shows the horizontal force (0.5 g braking used to read 0.12). Not tested on a phone. The dashcam repo has the same sensor code and is **not** changed. See [docs/telemetry.md](docs/telemetry.md) |
+| 2026-12-30 | delete a place | Deleting a saved place also deletes its photo from *Clips* and from the phone gallery, not only the place's own copy. `deletePhotoEverywhere` in `src/lib/storage.ts` |
+| 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |
+| 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
+| 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
+| 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |

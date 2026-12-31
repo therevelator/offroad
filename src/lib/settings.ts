@@ -1,6 +1,7 @@
+import type { OffroadThemeId } from './offroadTheme'
 import type { CarColor } from './offroadCar'
 import type { Role, RoleValues } from './role'
-import type { MiniMapPos } from './miniPlace'
+import type { MiniMapPos, TiltPos } from './miniPlace'
 import type { TileId, TileMode } from './offroadTiles'
 import type { ObdKey } from './obd/pids'
 import { File, Paths } from 'expo-file-system'
@@ -10,28 +11,7 @@ import { deleteSecureValue, getSecureValue, setSecureValue } from '../../modules
 import { logSettingsChange } from './debugLog'
 import { IS_OLD_ANDROID } from './device'
 import { createVault, hasSecrets } from './secrets'
-
-export type VideoBitrate = 'auto' | 'low' | 'medium' | 'high' | 'max'
-
-/**
- * Bitrate-ul video ales, pentru o rezoluție (la 30 fps). undefined = „auto” (profilul telefonului).
- * Biți/pixel + un minim, ca la 1080p să nu iasă prea puțin: 4K ≈ 12 / 22 / 35 / 55 Mbps,
- * 1080p ≈ 3 / 6 / 10 / 16 Mbps. Plafon 100 Mbps (encoderele de telefon nu duc mai mult).
- */
-// etichetele (label) se traduc la afișare cu t() — settings.ts nu importă i18n (dependență circulară)
-export const BITRATE_LEVELS: Record<Exclude<VideoBitrate, 'auto'>, { bpp: number; minMbps: number; label: string }> = {
-  low: { bpp: 0.05, minMbps: 2, label: 'Economic' }, // i18n-ignore: tradus la afișare
-  medium: { bpp: 0.09, minMbps: 6, label: 'Standard' }, // i18n-ignore: tradus la afișare
-  high: { bpp: 0.14, minMbps: 10, label: 'Ridicat' }, // i18n-ignore: tradus la afișare
-  max: { bpp: 0.22, minMbps: 16, label: 'Maxim' }, // i18n-ignore: tradus la afișare
-}
-
-export function videoBitRate(level: VideoBitrate, t: { width: number; height: number }): number | undefined {
-  if (level === 'auto') return undefined
-  const l = BITRATE_LEVELS[level]
-  if (!l) return undefined
-  return Math.round(Math.min(100_000_000, Math.max(l.minMbps * 1_000_000, t.width * t.height * 30 * l.bpp)))
-}
+import type { VideoCodecChoice, VideoFps, VideoQuality } from './videoCodec'
 
 /** Expunerea la condus (cer luminos, drum întunecat) */
 export interface ExposureSettings {
@@ -101,8 +81,18 @@ export interface AppSettings {
   photoMaxResolution: boolean
   /** Android: permite codecuri care urcă peste profilele camcorder (8K etc.) */
   highResCodecs: boolean
-  /** calitatea (bitrate-ul) video: „auto” = cât alege telefonul; restul = biți/pixel, vezi videoBitRate() */
-  videoBitrate: VideoBitrate
+  /** treapta de calitate a filmării, aceeași la orice rezoluție (vezi videoBitRate din videoCodec.ts) */
+  videoQuality: VideoQuality
+  /** codecul filmării; dacă cipul nu îl face, se coboară singur (vezi planVideo) */
+  videoCodec: VideoCodecChoice
+  /** cadre pe secundă; Spate + Față și telefonul fierbinte rămân la 30 */
+  videoFps: VideoFps
+  /** bitrate pus de mână, în Mbps; 0 = după treapta de calitate */
+  videoMbps: number
+  /** noaptea clipurile primesc cu 50% mai mulți biți, ca numerele să rămână citibile */
+  videoNightBoost: boolean
+  /** codecuri cu care camera nu a pornit pe telefonul ăsta; se încearcă din nou când omul alege iar codecul */
+  codecsBroken?: string[]
   /** am cerut deja permisiunile la prima pornire; după asta nu mai cerem nimic */
   permissionsAsked: boolean
   /** unde se scriu clipurile: memoria internă sau cardul SD (Android) */
@@ -124,6 +114,8 @@ export interface AppSettings {
   cameraOff: CameraOffSettings
   /** cum stă ecranul (și clipurile): blocat pe alegerea omului, fără rotire după senzor; flipped = landscape pe cealaltă parte */
   orientation: ScreenSide
+  /** landscape-ul folosit ultima dată: acolo duce comutatorul de pe ecranul principal */
+  sideways?: 'landscape' | 'flipped'
   /** tema interfeței de pe ecranul camerei */
   uiTheme: 'slate' | 'glass' | 'carbon' | 'neon' | 'retro' | 'military' | 'timemachine' | 'classic' | 'avionics'
   /** tema Avionics: overlay-ul verde de peste imagine, oprit sau cât de tare se vede */
@@ -316,8 +308,6 @@ export interface ThermalSettings {
    * +7 (critic), +10 (urgență), vezi thermalSteps()
    */
   warmC: number
-  /** avertizare din timp: estimează când ajunge la „sever” și spune înainte */
-  earlyWarning: boolean
 }
 
 /** Funcțiile din senzorii telefonului; fiecare se oprește singură dacă senzorul lipsește. */
@@ -362,7 +352,9 @@ export interface OffroadSettings {
   car: Partial<Record<ObdKey, TileMode>>
   /** ce e în mijlocul busolei: camera live sau harta */
   center: 'camera' | 'trail'
-  /** culorile hărții; auto = zi / noapte după soare, iar noaptea după tema aplicației */
+  /** aspectul ecranului principal, src/lib/offroadTheme.ts */
+  theme: OffroadThemeId
+  /** culorile hărții; auto = culorile temei alese */
   mapTheme: 'auto' | 'day' | 'night' | 'hud'
   /** harta mare: înclinată, cu relief; false = văzută de sus */
   map3d: boolean
@@ -370,6 +362,14 @@ export interface OffroadSettings {
   mapView: { zoom: number | null; zoom3d: number | null; /** înclinarea 3D, grade */ tilt: number | null; /** nordul în sus */ north: boolean }
   /** cât timp arată graficele, minute */
   chartMin: number
+  /** raza hărții din mijlocul busolei, m */
+  compassM: number
+  /** ce era deschis la ultima folosire: aplicația pornește tot acolo */
+  view: 'compass' | 'map' | 'camera'
+  /** o poză făcută din aplicație devine și loc salvat pe hartă, cu întrebarea despre notă */
+  photoPlaces: boolean
+  /** unde au fost duse ruliul și tangajul, ținute apăsat; lipsește = locul nostru */
+  tiltPos?: TiltPos
   /** la deschiderea ecranului Offroad traseul începe singur */
   autoTrack: boolean
   obstacleAlerts: boolean
@@ -725,7 +725,11 @@ export const defaultSettings = (): AppSettings => ({
   speedUnit: 'kmh',
   photoMaxResolution: true,
   highResCodecs: false,
-  videoBitrate: 'auto',
+  videoQuality: 'medium',
+  videoCodec: 'hevc',
+  videoFps: 30,
+  videoMbps: 0,
+  videoNightBoost: true,
   permissionsAsked: false,
   // scris de la început: altfel o configurare întreruptă ar părea o instalare veche
   setupDone: false,
@@ -813,7 +817,6 @@ export const defaultSettings = (): AppSettings => ({
     stopAtCritical: true,
     resumeWhenCool: true,
     warmC: 45,
-    earlyWarning: true,
   },
   journal: { enabled: true, route: true, temps: true, keepDays: 90 },
   privacy: { rawTelemetryDays: 30, integrity: true, muteExports: false, liveObd: true, liveTelemetry: true },
@@ -847,7 +850,7 @@ export const defaultSettings = (): AppSettings => ({
     horizon: 'auto',
   },
   nav: { voice: true, sights: true },
-  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, autoTrack: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
+  offroad: { enabled: true, phoneIn: 'mount', vehicle: { id: null, color: 'silver', drive: null }, show: { tilt: true, altitude: true, speed: true, distance: true, climb: true, obd: true }, tiles: {}, car: {}, center: 'camera', theme: 'slate', mapTheme: 'auto', map3d: true, mapView: { zoom: null, zoom3d: null, tilt: null, north: false }, chartMin: 5, compassM: 250, view: 'compass', autoTrack: true, photoPlaces: true, obstacleAlerts: true, obstacleM: 100, tiltAlerts: true, tiltSound: false, rollLimit: 30, pitchLimit: 35, fourByFour: true, zero: null, zeros: [] },
   devOverlay: true,
   obd: {
     enabled: false,
@@ -956,6 +959,12 @@ function unifyOld(merged: AppSettings, parsed: Partial<AppSettings>) {
     merged.loopGb4k = merged.loopGb1080 = gb
     merged.loopOneMigrated = true
   }
+  // cele cinci trepte de bitrate au devenit trei
+  if (!parsed.videoQuality && old.videoBitrate !== undefined) {
+    const b = String(old.videoBitrate)
+    merged.videoQuality = b === 'low' ? 'low' : b === 'high' || b === 'max' ? 'high' : 'medium'
+  }
+  drop(merged, 'videoBitrate')
   // citirea numerelor de înmatriculare a fost scoasă; din plates rămâne doar blurul
   drop(merged.plates, 'save', 'autoOnSave')
   drop(merged.journal, 'plates')
@@ -991,6 +1000,9 @@ function load(): AppSettings {
     merged.overlay = { ...d.overlay, ...(parsed.overlay ?? {}) }
     merged.plates = { ...d.plates, ...(parsed.plates ?? {}) }
     merged.thermal = { ...d.thermal, ...(parsed.thermal ?? {}) }
+    // nimic sub 45 °C: treapta de 43 și avertizarea din timp (mesaj la 29 °C, din prognoză) au fost scoase
+    merged.thermal.warmC = Math.max(d.thermal.warmC, Number(merged.thermal.warmC) || 0)
+    delete (merged.thermal as unknown as Record<string, unknown>).earlyWarning
     merged.journal = { ...d.journal, ...(parsed.journal ?? {}) }
     merged.privacy = { ...d.privacy, ...(parsed.privacy ?? {}) }
     delete (merged.privacy as { driveDays?: unknown }).driveDays
@@ -1170,3 +1182,6 @@ export function subscribeSettings(l: () => void) {
 export function useSettings(): AppSettings {
   return useSyncExternalStore(subscribeSettings, () => state)
 }
+
+/** Comutatorul L ⇄ P: portret, apoi landscape-ul folosit ultima dată, și înapoi */
+export const turnScreen = () => updateSettings((x) => ({ ...x, orientation: x.orientation === 'portrait' ? (x.sideways ?? 'landscape') : 'portrait', sideways: x.orientation === 'portrait' ? x.sideways : x.orientation }))

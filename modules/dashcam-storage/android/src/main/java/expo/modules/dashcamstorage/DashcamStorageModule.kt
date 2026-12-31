@@ -238,6 +238,17 @@ class DashcamStorageModule : Module() {
       }, "photo-stamp").start()
     }
 
+    /** Miniatura pătrată a unei poze, pentru hartă. */
+    AsyncFunction("photoThumb") { input: String, output: String, size: Int, promise: Promise ->
+      Thread({
+        try {
+          promise.resolve(PhotoThumb.run(input, output, size))
+        } catch (e: Throwable) {
+          promise.reject("ERR_PHOTO_THUMB", e.message ?: L.tr("Miniatura nu s-a putut face", "The thumbnail could not be made"), e)
+        }
+      }, "photo-thumb").start()
+    }
+
     AsyncFunction("blurPlatesImage") { input: String, output: String, modelPath: String?, promise: Promise ->
       Thread({
         try {
@@ -384,6 +395,9 @@ class DashcamStorageModule : Module() {
         null
       }
     }
+
+    /** Codecurile de filmat pe care le face cipul (nu software), cu latura mică maximă la 30 și la 60 de cadre. */
+    Function("videoEncoders") { VideoEncoders.hardware() }
 
     /** Jurnalul sistemului pentru aplicația noastră (Android nu lasă citit altceva), inclusiv de la pornirea dinainte. */
     AsyncFunction("debugNativeLog") { maxLines: Int, level: String -> DebugNative.logcat(maxLines, level) }

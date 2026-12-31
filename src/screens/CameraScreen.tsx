@@ -53,6 +53,7 @@ import { useLocation } from '../hooks/useLocation'
 import { useOffroad } from '../hooks/useOffroad'
 import { useOffroadCare } from '../hooks/useOffroadCare'
 import { currentTrail, loadOffroad } from '../lib/offroad'
+import { addPhotoPlace, spotNow } from '../lib/places'
 import { debugLog } from '../lib/debugLog'
 import { errorText } from '../lib/share'
 import { cameraIsOff, setCameraOff, useCameraOff } from '../lib/cameraPower'
@@ -77,6 +78,7 @@ import {
   RESOLUTION_PRESETS,
   resolveCameraOption,
   resolveVideoTarget,
+  supportedPresets,
 } from '../lib/cameras'
 import { notify } from '../lib/events'
 import { backgroundRuns, CAMERA_IN_BACKGROUND, useBackgroundOn } from '../lib/background'
@@ -84,8 +86,9 @@ import { useBackground } from '../hooks/useBackground'
 import { clearAlert, hudAlert } from '../lib/hudAlerts'
 import { HUD, num } from '../i18n/hud'
 import { armCameraBoot, clearCameraBoot, takeRecoveredCamera } from '../lib/cameraBoot'
-import { concurrentStreamLimit, dualUnsupportedReason, live } from '../../modules/dashcam-storage/src'
-import { activeMode, getSettings, NIGHT_EXPOSURE, type ScreenSide, updateMode, updateSettings, useSettings, videoBitRate } from '../lib/settings'
+import { concurrentStreamLimit, dualUnsupportedReason, live, videoEncoders } from '../../modules/dashcam-storage/src'
+import { activeMode, getSettings, NIGHT_EXPOSURE, type ScreenSide, updateMode, updateSettings, useSettings } from '../lib/settings'
+import { CODEC_NAMES, nightBitRate, planVideo, videoBitRate, type VideoMime } from '../lib/videoCodec'
 import { hasBurnedOverlay, overlayAvailable, overlayCopy } from '../lib/stamp'
 import { savePhotoMeta } from '../lib/photoMeta'
 import { keepFile, noSpace, whenProcessed } from '../lib/storage'
@@ -104,19 +107,6 @@ const isAccidentReason = (reason: string) => /posibil accident|possible accident
  * scrie în mai multe fișiere (LoopRecording.kt, patch), iar cel nou începe de la ultimul cadru-cheie.
  */
 const OVERLAP_SEC = 1
-
-/** ~0,12 biți/pixel la 30 fps: 720p ≈ 3,3 Mbps, 1080p ≈ 7,5 Mbps, 1440p ≈ 13 Mbps, 4K plafonat la 20 Mbps. */
-function frontBitRate(t: { width: number; height: number }): number {
-  return Math.round(Math.min(20_000_000, Math.max(2_000_000, t.width * t.height * 30 * 0.12)))
-}
-
-/**
- * Android sub 10 (ex. Note 8, Android 9) peste 1080p: bitrate fix ~0,14 biți/pixel, max 35 Mbps
- * (profilul camerei dădea ~48 Mbps la 4K, prea mult pentru encoderul / stocarea lor în buclă continuă).
- */
-function oldAndroidBitRate(t: { width: number; height: number }): number {
-  return Math.round(Math.min(35_000_000, Math.max(8_000_000, t.width * t.height * 30 * 0.14)))
-}
 
 // clipul trimis pe Telegram: scurt și ușor (15 s, 720p), la orice incident; pentru „live” merge linkul
 const INCIDENT_TELEGRAM_SEC = 15
@@ -184,7 +174,7 @@ export function CameraScreen() {
   // nu pornește peste ea, coborâm pe rând: limita garantată, apoi presetările mai mici.
   const [dualCap, setDualCap] = useState<Size | null>(null)
   useEffect(() => setDualCap(null), [isDual, mode.videoResolution, dualPair?.back.id])
-  const videoTarget = useMemo(() => {
+  const wantedTarget = useMemo(() => {
     if (!device) return CommonResolutions.UHD_16_9
     let cap = isDual ? dualCap ?? undefined : undefined
     // telefonul e fierbinte: coborâm la cel mult 1080p până se răcește
@@ -192,6 +182,28 @@ export function CameraScreen() {
     if (thermalHot && (!cap || cap.width * cap.height > hot.width * hot.height)) cap = hot
     return resolveVideoTarget(device, mode.videoResolution, cap)
   }, [device, mode.videoResolution, isDual, dualCap, thermalHot])
+  // ---- codecul, cadrele și rezoluția pe care le duce cipul (vezi planVideo) ----
+  const encoders = useMemo(() => videoEncoders(), [])
+  /** codecuri căzute de la deschiderea aplicației; se țin minte abia când se filmează fără ele */
+  const [codecsDown, setCodecsDown] = useState<VideoMime[]>([])
+  const planFor = useCallback(
+    (d: typeof device, size: Size, fps: 30 | 60) =>
+      planVideo(
+        settings.videoCodec,
+        size,
+        fps,
+        { ios: Platform.OS === 'ios', encoders, hdr: settings.exposureCtl.hdrVideo, broken: [...codecsDown, ...(settings.codecsBroken ?? [])] },
+        supportedPresets(d).map((p) => p.size as Size),
+      ),
+    [settings.videoCodec, settings.exposureCtl.hdrVideo, settings.codecsBroken, encoders, codecsDown],
+  )
+  const plan = useMemo(() => {
+    // 60 de cadre doar la condus, cu o cameră și cu telefonul rece; pe Android vechi, cel mult la 1080p
+    const smooth =
+      settings.videoFps === 60 && !!device && !isDual && !thermalHot && !(IS_OLD_ANDROID && Math.min(wantedTarget.width, wantedTarget.height) > 1080) && device.supportsFPS(60)
+    return planFor(device, wantedTarget, smooth ? 60 : 30)
+  }, [planFor, device, wantedTarget, settings.videoFps, isDual, thermalHot])
+  const videoTarget = plan.size
   // rezoluția fără plafonul de căldură (ca să știm dacă trecerea pe 1080p schimbă ceva)
   const coldTarget = useMemo(
     () => (device ? resolveVideoTarget(device, mode.videoResolution, isDual ? dualCap ?? undefined : undefined) : videoTarget),
@@ -230,6 +242,33 @@ export function CameraScreen() {
   const audio = mode.recordAudio && mic.hasPermission
   // recorderul nativ s-a blocat (nu pornește / nu se închide): refacem output-urile video de la zero
   const [outputGen, setOutputGen] = useState(0)
+  const videoMime = plan.mime
+  const videoBps = videoBitRate(settings.videoQuality, plan, settings.videoMbps)
+  const frontPlan = useMemo(() => (isDual && dualPair && frontTarget ? planFor(dualPair.front, frontTarget, 30) : null), [planFor, isDual, dualPair, frontTarget])
+  const frontMime = frontPlan?.mime
+  const frontBps = frontPlan ? videoBitRate(settings.videoQuality, frontPlan, settings.videoMbps) : 0
+  const codecRef = useRef(videoMime)
+  codecRef.current = videoMime
+  /** camera nu pornește cu codecul cerut: H.264, apoi ce alege telefonul. false = nu era niciunul cerut */
+  const dropCodec = useCallback((why: string): boolean => {
+    const mime = codecRef.current
+    if (!mime) return false
+    codecRef.current = undefined
+    debugLog('W', 'codec', `${mime} nu merge, se trece pe următorul: ${why}`)
+    notify(tr('{codec} nu pornește pe telefonul ăsta. Se trece pe alt codec, deci clipurile pot ocupa mai mult.', { codec: CODEC_NAMES[mime] }), 'error')
+    setCodecsDown((x) => [...x, mime])
+    return true
+  }, [])
+  // lista ținută minte s-a schimbat (l-am trecut acolo, sau omul a ales iar codecul în Setări): ea contează
+  const codecSeen = useRef([settings.videoCodec, settings.codecsBroken])
+  useEffect(() => {
+    if (codecSeen.current[0] === settings.videoCodec && codecSeen.current[1] === settings.codecsBroken) return
+    codecSeen.current = [settings.videoCodec, settings.codecsBroken]
+    setCodecsDown([])
+  }, [settings.videoCodec, settings.codecsBroken])
+  useEffect(() => {
+    debugLog('I', 'codec', `${videoMime ?? 'al telefonului'}, ${(videoBps / 1e6).toFixed(1)} Mbps, ${videoTarget.width}×${videoTarget.height}, ${plan.fps} fps`, JSON.stringify(encoders))
+  }, [videoMime, videoBps, videoTarget, plan.fps, encoders])
   // creăm output-ul direct ca să putem trimite și enableHigherResolutionCodecs (hook-ul nu-l expune)
   const videoOutput = useMemo(
     () =>
@@ -240,33 +279,31 @@ export function CameraScreen() {
         // pe Android vechi rămânem pe profilul de cameră (CAMCORDER): rezoluția lui e mărimea „RECORD”
         // garantată de cameră, deci nu forțăm combinații pe care HAL-ul le face doar cu sacadări
         enableHigherResolutionCodecs: settings.highResCodecs || (videoTarget.width >= 2160 && !IS_OLD_ANDROID),
-        // bitrate ales în Setări; pe Android vechi peste 1080p rămâne plafonul de 35 Mbps (altfel sacadează)
-        targetBitRate: heavyOld
-          ? Math.min(oldAndroidBitRate(videoTarget), videoBitRate(settings.videoBitrate, videoTarget) ?? Infinity)
-          : videoBitRate(settings.videoBitrate, videoTarget),
+        targetBitRate: videoBps,
+        videoMimeType: videoMime,
         fileType: 'mp4',
         // iOS: pipeline AVAssetWriter, care acceptă două recordere deodată -> segmente suprapuse 1 s
         enablePersistentRecorder: Platform.OS === 'ios',
       }),
     // outputGen: recorder nou dacă cel vechi s-a blocat
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [videoTarget, audio, settings.highResCodecs, settings.videoBitrate, heavyOld, outputGen],
+    [videoTarget, audio, settings.highResCodecs, videoBps, videoMime, outputGen],
   )
   const frontVideoOutput = useMemo(
     () =>
       isDual && frontTarget
         ? VisionCamera.createVideoOutput({
-            targetResolution: frontTarget,
+            targetResolution: frontPlan?.size ?? frontTarget,
             enableHigherResolutionCodecs: frontTarget.width >= 2160,
-            // camera față filmează habitaclul: profilul implicit dădea ~20 Mbps (30 MB la 12 s)
-            targetBitRate: videoBitRate(settings.videoBitrate, frontTarget) ?? frontBitRate(frontTarget),
+            targetBitRate: frontBps,
+            videoMimeType: frontMime,
             enableAudio: false,
             fileType: 'mp4',
             enablePersistentRecorder: Platform.OS === 'ios',
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isDual, frontTarget?.width, frontTarget?.height, settings.videoBitrate, outputGen],
+    [isDual, frontPlan?.size.width, frontPlan?.size.height, frontBps, frontMime, outputGen],
   )
   const backPreview = useMemo(() => VisionCamera.createPreviewOutput(), [])
   const backPreviewView = useRef<PreviewView | null>(null)
@@ -332,7 +369,7 @@ export function CameraScreen() {
   // HDR video: doar o cameră, la condus, pe camerele care îl au
   const hdrVideo =
     expo.hdrVideo && !isDual && !!device?.supportedVideoDynamicRanges?.some((r) => r.bitDepth === 'hdr-10-bit')
-  const configKey = `${isDual ? 'dual' : 'single'}|${device?.id}|${videoTarget.width}x${videoTarget.height}|${heavyOld ? 'old' : ''}|${audio}|${settings.highResCodecs}|${settings.photoMaxResolution}|${frontTarget?.width ?? 0}|${stabilize ? 1 : 0}|${outputGen}|${hdrVideo ? 'hdr' : ''}`
+  const configKey = `${isDual ? 'dual' : 'single'}|${device?.id}|${videoTarget.width}x${videoTarget.height}|${heavyOld ? 'old' : ''}|${audio}|${settings.highResCodecs}|${settings.photoMaxResolution}|${frontTarget?.width ?? 0}|${stabilize ? 1 : 0}|${outputGen}|${hdrVideo ? 'hdr' : ''}|${videoMime ?? ''}|${videoBps}|${plan.fps}|${frontMime ?? ''}|${frontBps}`
 
   // Față + spate la condus: camera din spate primește doar preview + video. Cu un al treilea output,
   // CameraX nu le mai poate da separat în multi-cam și le servește dintr-un flux partajat (stream
@@ -390,7 +427,7 @@ export function CameraScreen() {
       mirrorMode: isDual ? 'off' : 'auto',
       constraints: [
         { resolutionBias: videoOutput },
-        { fps: 30 },
+        { fps: plan.fps },
         ...(backThird ? [{ resolutionBias: backThird }] : []),
         // HDR 10-bit (HLG), doar dacă e cerut și camera îl are; altfel nimic (SDR implicit)
         ...(hdrVideo ? [{ videoDynamicRange: CommonDynamicRanges.ANY_HDR }] : []),
@@ -412,7 +449,9 @@ export function CameraScreen() {
         constraints: [{ resolutionBias: frontVideoOutput }, { fps: 30 }],
       },
     ]
-  }, [device, isDual, dualPair, backPreview, frontPreview, videoOutput, frontVideoOutput, backThird, stabilize, hdrVideo])
+  }, [device, isDual, dualPair, backPreview, frontPreview, videoOutput, frontVideoOutput, backThird, stabilize, hdrVideo, plan.fps])
+  /** altă aplicație ține camera: codecul nu e de vină */
+  const camTakenRef = useRef(false)
   const engine = useCameraEngine({
     connections,
     configKey,
@@ -429,7 +468,9 @@ export function CameraScreen() {
       setLlbBroken(true)
     },
     onError: (e, wasReady) => {
+      camTakenRef.current = cameraTaken(e.message)
       if (isDual && !wasReady && stepDownDual()) return
+      if (!wasReady && !cameraTaken(e.message) && dropCodec(e.message)) return
       if (isDual && !wasReady) {
         // modul dual n-a pornit deloc: trecem pe camera din spate în loc să rămânem cu ecran negru
         setDualFailed(true)
@@ -475,6 +516,9 @@ export function CameraScreen() {
     }
   }, [mode.cameraKey, detectedPair])
   const ready = engine.ready
+  useEffect(() => {
+    if (ready) camTakenRef.current = false
+  }, [ready])
   useEffect(() => debugLog('D', 'cameră', ready ? 'gata' : 'nu e gata', configKey), [ready, configKey])
   useEffect(() => {
     const id = setInterval(() => {
@@ -586,9 +630,13 @@ export function CameraScreen() {
       alertAsync(tr('⚠️ Recorderul s-a blocat\n{why}. Se reface automat camera.', { why }), undefined, { event: 'recStopped' })
     }
     // prima dată ajunge un output video nou; de la a doua, camera se reia de la zero (sesiune nouă)
-    if (round >= 2) engineRef.current.reset(why)
+    if (round >= 2) {
+      // refacerea output-ului n-a ajutat; dacă nu ține altcineva camera, poate codecul e de vină
+      if (!camTakenRef.current) dropCodec(why)
+      engineRef.current.reset(why)
+    }
     setOutputGen((g) => g + 1)
-  }, [])
+  }, [dropCodec])
   const onStillStuck = useCallback((why: string) => {
     journalEvent('stop', tr('Camera nu își revine ({why}); se încearcă mai departe, o dată pe minut', { why }), 2)
     alertAsync(tr('⏹ Nu se filmează\nCamera nu își revine după mai multe refaceri: {why}. Se încearcă mai departe; dacă poți, redeschide aplicația.', { why }), undefined, { event: 'recStopped' })
@@ -605,8 +653,11 @@ export function CameraScreen() {
     logGap(since, why)
     if (!quiet) notify(tr('Se filmează din nou'))
   }, [])
+  // noaptea, mai mulți biți: se aplică de la clipul următor, fără să se oprească filmarea
+  const clipBps = settings.videoNightBoost && (nightMode || sunDark) ? nightBitRate(videoBps, settings.videoMbps) : videoBps
   const loop = useLoopRecorder({
     videoOutput,
+    bitRate: clipBps,
     configKey,
     ready,
     place: 'offroad',
@@ -638,6 +689,12 @@ export function CameraScreen() {
     onClipKept: onClipKept('Habitaclu'),
     onStuck,
   })
+  // se filmează bine fără codecul căzut: el era problema, deci nu îl mai încercăm la fiecare deschidere
+  useEffect(() => {
+    if (!loop.isRecording || !codecsDown.length) return
+    const t = setTimeout(() => updateSettings((x) => ({ ...x, codecsBroken: Array.from(new Set([...(x.codecsBroken ?? []), ...codecsDown])) })), 10_000)
+    return () => clearTimeout(t)
+  }, [loop.isRecording, codecsDown])
   // „Traseu” pornește filmarea, Stop o oprește
   const wasOuting = useRef(outing)
   const offroadStop = useRef(false)
@@ -1113,6 +1170,26 @@ export function CameraScreen() {
   const wantHot = thermalOn && thermal.level >= 1
   // plafonul schimbă ceva doar peste 1080p sau cu stabilizarea pornită; altfel nu oprim filmarea degeaba
   const hotMatters = Math.min(coldTarget.width, coldTarget.height) > 1080 || (settings.sensors.stabilization && !isDual)
+  // un singur mesaj de eroare, când telefonul chiar s-a încins (peste 45 °C); 1080p doar dacă rezoluția coboară cu adevărat.
+  // La „urgență” vorbește oprirea de mai jos, dacă e pornită.
+  const heatShown = useRef(0)
+  useEffect(() => {
+    const prev = heatShown.current
+    heatShown.current = thermal.level
+    if (thermal.level < 1) clearAlert('thermal_warn')
+    if (thermal.level <= prev || (thermal.level >= 4 && settings.thermal.stopAtCritical && loop.isRecording)) return
+    const drops = thermalOn && Math.min(coldTarget.width, coldTarget.height) > 1080
+    const tc = thermal.tempC != null ? ` (${num(thermal.tempC)} °C)` : ''
+    const short = tr(drops ? HUD.thermalHot1080 : HUD.thermalHot, { tc })
+    hudAlert('thermal_warn', short, {
+      tone: 'error',
+      detail: drops
+        ? tr('Telefonul s-a încins{tc}. Filmarea trece singură pe 1080p și revine la rezoluția aleasă după ce se răcește. Mută-l din soare sau îndreaptă ventilația spre el.', { tc })
+        : tr('Telefonul s-a încins{tc}. Mută-l din soare sau îndreaptă ventilația spre el.', { tc }),
+      fallback: () => notify(short, 'error'),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thermal.level])
   const hotSwitch = useRef<{ target: boolean; phase: 'stopping' | 'restart' } | null>(null)
   useEffect(() => {
     if (hotSwitch.current || wantHot === thermalHot) return
@@ -1299,6 +1376,8 @@ export function CameraScreen() {
     setFlash(true)
     setTimeout(() => setFlash(false), 120)
     debugLog('D', 'cameră', 'poză cerută')
+    // locul din clipa apăsării: poza și salvarea ei mai țin o secundă, iar mașina merge
+    const spot = spotNow(orientRef.current.heading)
     if (isDual) {
       // fără output de poze pe camera din spate: salvăm imaginea preview-ului
       try {
@@ -1310,6 +1389,7 @@ export function CameraScreen() {
         const kept = await keepFile(path, { offroad: true })
         savePhotoMeta(kept.path, at)
         notify(tr('Poză salvată din preview ({width}×{height})', { width: img.width, height: img.height }), 'save')
+        void addPhotoPlace(kept.path, spot)
       } catch (e) {
         console.warn('Eroare la poză', e)
         if (cameraIsOff()) notify(tr('Poza nu s-a mai făcut: camera a fost oprită'), 'info')
@@ -1325,6 +1405,7 @@ export function CameraScreen() {
       // poziția, viteza, semnul și OBD-ul din clipa pozei: overlay-ul se alege la export
       savePhotoMeta(kept.path, at)
       notify(tr('Poză salvată ({width}×{height})', { width: file.width, height: file.height }), 'save')
+      void addPhotoPlace(kept.path, spot)
     } catch (e) {
       console.warn('Eroare la poză', e)
       if (cameraIsOff()) notify(tr('Poza nu s-a mai făcut: camera a fost oprită'), 'info')

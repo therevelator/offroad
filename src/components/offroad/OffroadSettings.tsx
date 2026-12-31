@@ -10,6 +10,7 @@ import { DataConfig } from './DataConfig'
 import { ScreenSideChoice } from '../ScreenSideChoice'
 import { MapDownloads, NavDownload } from './MapDownloads'
 import { ThemeChoice } from './MapScreen'
+import { ThemePicker } from './ThemePicker'
 
 const ANGLES = [15, 20, 25, 30, 35, 40, 45].map((value) => ({ value, label: `${value}°` }))
 
@@ -33,6 +34,9 @@ export function OffroadOptions({ onOpenObd, onDownloads }: { onOpenObd?: () => v
   const set = (patch: Partial<OffroadSettings>) => updateSettings((x) => ({ ...x, offroad: { ...x.offroad, ...patch } }))
   return (
     <>
+      {/* în Setări e pe pagina Ecran */}
+      {!onDownloads && <Group title={tr('Tema')} />}
+      {!onDownloads && <ThemePicker />}
       <Group title={tr('Mașina ta')} />
       <CarChoice />
       <Group title={tr('Harta')} />
@@ -50,6 +54,12 @@ export function OffroadOptions({ onOpenObd, onDownloads }: { onOpenObd?: () => v
           { value: 'free' as const, label: tr('În buzunar sau altundeva') },
         ]}
         onChange={(phoneIn) => set({ phoneIn })}
+      />
+      <ToggleRow
+        label={tr('Pozele devin locuri pe hartă')}
+        hint={tr('O poză făcută din aplicație se pune singură pe hartă, cu locul, altitudinea și direcția, apoi te întreabă ce notezi. Totul rămâne pe telefon.')}
+        value={o.photoPlaces}
+        onChange={(photoPlaces) => set({ photoPlaces })}
       />
       <ToggleRow
         label={tr('Anunță obstacolele marcate')}

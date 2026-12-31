@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system'
-import { Album, Asset, getPermissionsAsync, requestPermissionsAsync } from 'expo-media-library'
+import { Album, Asset, AssetField, getPermissionsAsync, MediaType, Query, requestPermissionsAsync } from 'expo-media-library'
 import { Platform } from 'react-native'
 
 import { getVolumes, type StorageVolume } from '../../modules/dashcam-storage/src'
@@ -605,6 +605,43 @@ function listMedia(dirs: Directory[]): SavedClip[] {
 }
 
 export const listSavedClips = () => listMedia(allSavedDirs())
+
+/** Numele din Salvate al unei poze, după mărime și clipa în care a fost făcută. */
+export function savedPhotoName(size: number, t: number): string | null {
+  return listSavedClips().find((c) => !c.isVideo && c.size > 0 && c.size === size && Math.abs(recordedAt(c.name, c.modified) - t) < 30_000)?.name ?? null
+}
+
+/**
+ * Șterge o poză de peste tot unde a pus-o aplicația: din Salvate și din albumul ei din galerie. Pentru galerie
+ * întreabă și telefonul. Întoarce false dacă a rămas undeva.
+ */
+export function deletePhotoEverywhere(name: string): Promise<boolean> {
+  let ok = true
+  for (const c of listSavedClips().filter((x) => !x.isVideo && x.name === name)) {
+    try {
+      deleteWithTrack(c.uri)
+    } catch (e) {
+      ok = false
+      console.warn('Poza nu a putut fi ștearsă din Salvate', e)
+    }
+  }
+  // la rând după copia în galerie, care poate fi încă pe drum
+  const done = queue.then(async () => {
+    if (!(await hasGalleryPermission())) return ok
+    try {
+      const album = await getAlbum()
+      if (!album) return ok
+      const found = (await new Query().album(album).eq(AssetField.MEDIA_TYPE, MediaType.IMAGE).exeForMetadata()).filter((a) => a.filename === name)
+      if (found.length) await Asset.delete(found.map((a) => new Asset(a.id)))
+      return ok
+    } catch (e) {
+      console.warn('Poza a rămas în galerie', e)
+      return false
+    }
+  })
+  queue = done.then(() => {})
+  return done
+}
 
 /** Șterge toate fișierele din listă, mai puțin cele la care se lucrează acum (ștampila). */
 function clearKept(list: SavedClip[]): { deleted: number; bytes: number } {

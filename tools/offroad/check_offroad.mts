@@ -192,6 +192,21 @@ ok(al.level === 1, '25°: atenție')
   ok(run((t) => (t < 5000 ? 0 : 40), 0)[0] === 0, 'telefonul întors brusc în suport cu 40°: tace')
   const swap = run((t) => (t < 5000 || t > 8000 ? 0 : 60), 0)
   ok(swap[0] === 0 && swap[1].armed && swap[1].zero === z0, 'scos și pus la loc: tace, apoi măsoară ca înainte')
+  // după repornire: zero-ul e cel salvat, mașina stă pe loc
+  const again = (path) => {
+    const a = new TiltAlarm(), gp = new TiltGuard()
+    let n = 0
+    for (let t = 0; t < 20_000; t += 100) {
+      const up = upOf(path(t), 10)
+      gp.watch(up, 1e6 + t)
+      const z = gp.pick(up, both, 1e6 + t)
+      if (!gp.armed) a.reset()
+      else if (z && a.feed(carTilt(up, z), 30, 35, t)) n++
+    }
+    return n
+  }
+  ok(again((t) => Math.min(40, Math.max(0, (t - 5000) / 50))) > 0, 'repornită, pe loc, fără zero nou: se înclină până la 40° și sună')
+  ok(!again((t) => (t < 1000 ? 0 : 40)), 'repornită, telefonul luat în mână imediat: tace')
   ok(run((t) => Math.min(40, Math.max(0, (t - 5000) / 50)), 1)[0] > 0, 'mașina se înclină încet până la 40°: sună')
   ok(run((t) => Math.min(35, Math.max(0, (t - 5000) / 33)), 1)[0] > 0, 'mașina se înclină cu 30° pe secundă: sună')
   const slow = run((t) => Math.min(18, Math.max(0, (t - 5000) / 500)), 10)
