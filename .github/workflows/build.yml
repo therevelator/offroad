@@ -46,6 +46,7 @@ jobs:
           node --experimental-transform-types tools/storage/check_storage.mts
           node --experimental-strip-types tools/storage/check_exit.mts
           node --experimental-strip-types tools/storage/check_role.mts
+          node --experimental-strip-types tools/storage/check_codec.mts
           node --experimental-strip-types tools/schema/check_core.mts
       - name: Pagina Live (scriptul valid în ro și en)
         run: node tools/live-page/check_live_page.mjs
