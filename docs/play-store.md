@@ -1,6 +1,6 @@
 # Google Play 🚧
 
-What the release needs, what is done, and the texts to paste in Play Console. Requirements checked on 2026-12-29; Google changes them, so read the linked page before you answer a form.
+What the release needs, what is done, and the texts to paste in Play Console. Requirements checked on 2026-12-29, texts and pictures brought to build 32; Google changes them, so read the linked page before you answer a form.
 
 ## State
 
@@ -12,7 +12,8 @@ What the release needs, what is done, and the texts to paste in Play Console. Re
 | Target | API 36, [required for new apps since 2026-08-31](https://support.google.com/googleplay/android-developer/answer/11926878) |
 | Processors | arm64 only, like the APK. Phones with a 32-bit system do not see the app |
 | Checks | `tools/play/check_aab.sh` stops the build if a removed permission comes back, the target drops, the version code is wrong or a library is not aligned to 16 KB |
-| Graphics | icon 512, banner 1024×500, six phone screenshots, in Romanian and English: project files, `overland/play/`. Drawn from the real screens with invented data |
+| Graphics | icon 512, banner 1024×500, eight phone screenshots and one for tablets, in Romanian and English: project files, `overland/play/` (`gen.js` makes them from the website's pictures). Current screens, with invented data |
+| Privacy policy | live: [English](https://irongate.ie/offroad/privacy-policy), [Romanian](https://irongate.ie/offroad/ro/privacy-policy) |
 
 ## What only the owner can do
 
@@ -24,9 +25,8 @@ The Play Console account is already there: an organization account, verified, wi
    base64 -i upload.jks | pbcopy     # Mac: the value of the first secret
    ```
    In GitHub, *Settings → Secrets and variables → Actions*, add `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD` and `PLAY_UPLOAD_KEY_ALIAS` (`upload`). The next run gives a signed `IronGateOverland-play.aab`. Without them the file is called `…-NESEMNAT.aab` and Play refuses it. Google keeps the real app key (Play App Signing); a lost upload key can be reset.
-2. **Publish the privacy policy** (`irongate.ie/offroad/privacy-policy`) before the first upload.
-3. **Record the videos** for the foreground services, see below.
-4. **Create the app** in Play Console, fill the forms with the answers below, upload to *Internal testing* first.
+2. **Record the videos** for the foreground services, see below.
+3. **Create the app** in Play Console, fill the forms with the answers below, upload to *Internal testing* first.
 
 **The version from Play cannot be installed over the APK from GitHub**, because they are signed with different keys. The APK must be uninstalled first, which deletes its clips, tracks and settings: export tracks as GPX and copy the clips before.
 
@@ -81,6 +81,8 @@ Everything else: not collected. No account, no ads, no advertising identifier.
 - **Category:** Maps & Navigation. **Contact:** contact@irongate.ie, https://irongate.ie/offroad.
 - **Privacy policy:** https://irongate.ie/offroad/privacy-policy
 
+**To do on the website:** the policy still says that Android asks for photos at the first setup and for *no battery restrictions*. From this version Android 11+ asks for neither. It promises more than the app takes, so it does not block the release.
+
 ## Store text
 
 Name (both): `IronGate Overland: offroad`
@@ -105,18 +107,23 @@ ROLL AND PITCH
 • See how far the car leans, on a drawing of your own car.
 • Choose the angle. Past it, the screen turns red and, if you want, an alarm sounds.
 
-MAPS WITHOUT INTERNET
-• Topographic map of Romania on the phone: forest road grades, contour lines, 3D relief.
+TOPO MAP WITHOUT INTERNET
+• Topographic map of Romania on the phone: contour lines every 10 m, forest road grades, difficult paths, barriers, 3D relief.
 • Offline search and navigation in Romania. Elsewhere the map needs internet, or an area you saved before.
 
+YOUR PLACES
+• Save a spring, a camp spot or a viewpoint with a note and a photo. It shows on the map and the app leads you back there.
+
 CAMERA
-• Films the track in a loop and keeps the clips you save and the ones with an impact.
+• Films the track in a loop, up to 4K, and keeps the clips you save and the ones with an impact.
+• H.265 where the phone's chip can do it, for smaller files: about 4.5 GB for an hour of 4K at medium quality.
 • Names the peaks over the camera picture.
 
 AFTER THE DRIVE
 • Altitude, grades, climbs, tilt and speed for the whole track. GPX in and out, PDF report.
 
 ALSO
+• Five themes, among them one for strong sunlight and one for the night.
 • Engine values from an OBD-II Bluetooth adapter.
 • Live page and Telegram messages, for the people you choose. Both are off until you turn them on.
 • English and Romanian. No account and no ads. Your tracks and videos stay on your phone.
@@ -144,18 +151,23 @@ RULIU ȘI TANGAJ
 • Vezi cât se înclină mașina, pe un desen al mașinii tale.
 • Alegi unghiul. Peste el, ecranul se face roșu și, dacă vrei, sună o alarmă.
 
-HĂRȚI FĂRĂ INTERNET
-• Harta topografică a României pe telefon: calitatea drumurilor forestiere, curbe de nivel, relief 3D.
+HARTĂ TOPO FĂRĂ INTERNET
+• Harta topografică a României pe telefon: curbe de nivel la 10 m, calitatea drumurilor forestiere, poteci grele, bariere, relief 3D.
 • Căutare și navigație fără internet în România. În alte țări harta cere internet sau o zonă salvată dinainte.
 
+LOCURILE TALE
+• Salvezi un izvor, un loc de cort sau o priveliște, cu notă și poză. Apare pe hartă, iar aplicația te duce înapoi acolo.
+
 CAMERA
-• Filmează traseul în buclă și păstrează clipurile salvate de tine și pe cele cu impact.
+• Filmează traseul în buclă, până la 4K, și păstrează clipurile salvate de tine și pe cele cu impact.
+• H.265 dacă poate cipul telefonului, pentru fișiere mai mici: cam 4,5 GB pentru o oră de 4K la calitate medie.
 • Scrie numele vârfurilor peste imagine.
 
 DUPĂ TRASEU
 • Altitudine, pante, urcări, înclinare și viteză pe tot traseul. Import și export GPX, raport PDF.
 
 ȘI ÎNCĂ
+• Cinci teme, printre care una pentru soare puternic și una pentru noapte.
 • Valorile motorului, de la un adaptor OBD-II pe Bluetooth.
 • Pagină Live și mesaje pe Telegram, pentru cine alegi tu. Amândouă sunt oprite până le pornești.
 • În română și engleză. Fără cont și fără reclame. Traseele și filmările rămân pe telefonul tău.
