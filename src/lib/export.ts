@@ -9,14 +9,8 @@ import { cleanRoute } from './routeStats'
 import { journalHtml, routeTiles } from './tripReport'
 import { obdCsv, obdRowsBetween } from './obd/obdLog'
 import { Platform } from 'react-native'
-import { TFLITE_SUPPORTED } from './device'
-import { ensurePlatesModel } from './platesModel'
 
 import {
-  blurImageAvailable,
-  blurPlatesImage,
-  blurPlatesVideo,
-  blurVideoAvailable,
   cancelExport,
   type EvidenceKey,
   evidenceSign,
@@ -43,7 +37,7 @@ import { sha256Hex } from './sha256'
 import { APP_NAME } from './variant'
 
 /**
- * Exportul din listă: copie cu numerele pixelate (blur), sau pachetul de probă (ZIP cu clipul din
+ * Exportul din listă: clipul gata de trimis, sau pachetul de probă (ZIP cu clipul din
  * spate + față, traseul GPS, viteza și forța g, plus un raport cu amprentele SHA-256).
  * Totul se face într-un folder temporar din cache; originalele nu se ating.
  */
@@ -88,12 +82,6 @@ export async function withoutSound(uri: string): Promise<string> {
 
 export const isVideoName = (name: string) => /\.(mp4|mov)$/i.test(name)
 
-/** Blur pe poze și clipuri, pe orice versiune (pe telefoanele vechi clipurile merg doar mai încet). */
-export function canBlur(isVideo: boolean): boolean {
-  if (!isVideo) return blurImageAvailable()
-  return blurVideoAvailable()
-}
-
 export interface ExportJob {
   id: string
   cancel: () => void
@@ -125,33 +113,6 @@ export function cleanExports() {
 }
 
 const nameOf = (uri: string) => decodeURIComponent(uri.split('/').pop() ?? 'clip.mp4')
-
-/**
- * Copie cu numerele pixelate. `onProgress` 0..1 (pozele nu au progres, sunt rapide).
- * Întoarce URI-ul copiei și câte numere a găsit.
- */
-export function blurCopy(
-  uri: string,
-  onProgress: (p: number) => void,
-): { job: ExportJob; result: Promise<{ uri: string; plates: number }> } {
-  const id = newJobId()
-  const name = nameOf(uri)
-  const video = isVideoName(name)
-  const out = cacheFile(name.replace(/\.(mp4|mov|jpe?g|png|heic)$/i, '') + (video ? '_blur.mp4' : '_blur.jpg'))
-  const off = onExportProgress(id, onProgress)
-  // detectorul de numere se descarcă singur la primul blur; fără el (fără internet) merge OCR-ul vechi
-  // sub Android 8 LiteRT nu se poate încărca: direct OCR-ul
-  const run = (TFLITE_SUPPORTED ? ensurePlatesModel() : Promise.resolve(null)).then((model) =>
-    video ? blurPlatesVideo(toPath(uri), toPath(out.uri), id, model) : blurPlatesImage(toPath(uri), toPath(out.uri), model),
-  )
-  const result = run
-    .then((plates) => {
-      if (!out.exists || (out.size ?? 0) < 512) throw new Error(tr('fișierul rezultat e gol'))
-      return { uri: out.uri, plates }
-    })
-    .finally(off)
-  return { job: { id, cancel: () => cancelExport(id) }, result }
-}
 
 // ---- pachetul de probă ----
 
@@ -407,7 +368,7 @@ function manifest(files: ManifestFile[], key: EvidenceKey | null) {
     },
     files,
     anonymisation: null,
-    notes: 'Original, unblurred recordings. Tamper-evidence only: it shows a file is unchanged since it was logged, not that the content is true.',
+    notes: 'Original recordings. Tamper-evidence only: it shows a file is unchanged since it was logged, not that the content is true.',
   }
 }
 
@@ -437,7 +398,7 @@ function verifyReadme(): string {
     tr('- Dovedește că fișierele sunt identice cu cele din momentul în care au fost scrise în lanț (de obicei la sfârșitul segmentului, cu ceasul telefonului).'),
     tr('- Semnătura arată că lanțul și manifestul au fost scrise de telefonul care are cheia și nu au fost schimbate după aceea. Fără semnătură (clipuri mai vechi), lanțul poate fi rescris. Pe un telefon modificat (root / jailbreak) aplicația poate fi păcălită să semneze altceva. Nu dovedește că imaginea arată adevărul.'),
     tr('- Ora vine de la ceasul telefonului; ora GPS e în probele de traseu.'),
-    tr('- Clipurile sunt originale, fără blur: conțin date personale (numere, persoane). Trimite pachetul doar poliției, asiguratorului sau avocatului.'),
+    tr('- Clipurile sunt originale: conțin date personale (numere, persoane). Trimite pachetul doar poliției, asiguratorului sau avocatului.'),
     '',
   ].join('\n')
 }

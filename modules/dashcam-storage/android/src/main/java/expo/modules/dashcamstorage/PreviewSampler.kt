@@ -282,7 +282,6 @@ object LivePreviewFrames {
       }
       drawn = out
       shot.drawTo(out)
-      if (!LivePlateBlur.process(out)) return
       val bos = java.io.ByteArrayOutputStream(128 * 1024)
       out.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(30, 95), bos)
       if (android.os.SystemClock.uptimeMillis() < leaseUntil) LiveServer.pushFrame(bos.toByteArray())

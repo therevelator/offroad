@@ -232,10 +232,6 @@ public class DashcamStorageModule: Module {
       }
     }
 
-    Function("blurVideoSupported") { () -> Bool in
-      return true
-    }
-
     /// Overlay pe poză: rândurile de text jos în stânga (+ limita de viteză ca semn).
     AsyncFunction("stampPhoto") { (input: String, output: String, lines: [String], limit: Int, promise: Promise) in
       DispatchQueue.global(qos: .userInitiated).async {
@@ -256,31 +252,6 @@ public class DashcamStorageModule: Module {
           promise.reject("ERR_PHOTO_THUMB", error.localizedDescription)
         }
       }
-    }
-
-    AsyncFunction("blurPlatesImage") { (input: String, output: String, modelPath: String?, promise: Promise) in
-      DispatchQueue.global(qos: .userInitiated).async {
-        do {
-          let count = try PlateBlur.photo(input: input, output: output, modelPath: modelPath)
-          promise.resolve(count)
-        } catch {
-          promise.reject("ERR_BLUR", error.localizedDescription)
-        }
-      }
-    }
-
-    // modelPath = detectorul Core ML (.mlpackage descărcat de platesModel.ts); null = OCR (Vision)
-    AsyncFunction("blurPlatesVideo") { (input: String, output: String, jobId: String, modelPath: String?, promise: Promise) in
-      VideoPlateBlur.run(input: input, output: output, jobId: jobId, modelPath: modelPath, fast: false, bitrate: 0, onProgress: { [weak self] p in
-        self?.sendEvent("onExportProgress", ["jobId": jobId, "progress": min(1, max(0, p))])
-      }, promise: promise)
-    }
-
-    /// fast = detectorul la fiecare al 3-lea cadru (copiile pentru Telegram); bitrate 0 = după original
-    AsyncFunction("blurPlatesVideoMode") { (input: String, output: String, jobId: String, modelPath: String?, fast: Bool, bitrate: Int, promise: Promise) in
-      VideoPlateBlur.run(input: input, output: output, jobId: jobId, modelPath: modelPath, fast: fast, bitrate: bitrate, onProgress: { [weak self] p in
-        self?.sendEvent("onExportProgress", ["jobId": jobId, "progress": min(1, max(0, p))])
-      }, promise: promise)
     }
 
     /// iOS nu dă temperatura bateriei; starea termică: 0 normal, 1 caldă, 3 serioasă, 4 critică (ca pe Android)

@@ -1,106 +1,6 @@
-import AVFoundation
-import CoreImage
-import ExpoModulesCore
-import ImageIO
-import Vision
+import Foundation
 
-/// Blur pe numerele de înmatriculare cu Vision (recunoaștere text locală). Ce pare număr
-/// (litere + cifre, 4–10 caractere, fără punctuație, mai lat decât înalt) se pixelează.
-enum PlateBlur {
-  private static let plateRe = try! NSRegularExpression(pattern: "^(?=.*[0-9])(?=.*[A-Z])[A-Z0-9]{4,10}$")
-  private static let punct = CharacterSet(charactersIn: ".:,/%°'\"()")
-
-  static func looksLikePlate(_ text: String) -> Bool {
-    let up = text.uppercased()
-    if up.rangeOfCharacter(from: punct) != nil { return false }
-    let compact = up.components(separatedBy: CharacterSet(charactersIn: " -·•\t")).joined()
-    return plateRe.firstMatch(in: compact, range: NSRange(compact.startIndex..., in: compact)) != nil
-  }
-
-  /// Dreptunghiurile numerelor, normalizate 0..1, cu originea jos-stânga (ca Vision și Core Image).
-  static func detect(_ image: CIImage) -> [CGRect] {
-    let req = VNRecognizeTextRequest()
-    req.recognitionLevel = .accurate
-    req.usesLanguageCorrection = false
-    let handler = VNImageRequestHandler(ciImage: image, options: [:])
-    do {
-      try handler.perform([req])
-    } catch {
-      return []
-    }
-    let w = image.extent.width
-    let h = image.extent.height
-    var out: [CGRect] = []
-    for obs in req.results ?? [] {
-      guard let cand = obs.topCandidates(1).first else { continue }
-      let b = obs.boundingBox
-      if b.width * w < b.height * h * 1.3 { continue }
-      if looksLikePlate(cand.string) { out.append(b) }
-    }
-    return out
-  }
-
-  static func grow(_ r: CGRect) -> CGRect {
-    let g = r.insetBy(dx: -r.width * 0.18, dy: -r.height * 0.35)
-    return g.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
-  }
-
-  /// Pixelare grosieră (~8 pătrate pe lățime) peste fiecare număr.
-  static func pixelate(_ image: CIImage, boxes: [CGRect]) -> CIImage {
-    let e = image.extent
-    var out = image
-    for n in boxes {
-      let g = grow(n)
-      let r = CGRect(x: e.minX + g.minX * e.width, y: e.minY + g.minY * e.height,
-                     width: g.width * e.width, height: g.height * e.height).integral.intersection(e)
-      if r.isEmpty || r.width < 2 || r.height < 2 { continue }
-      let scale = max(4, max(r.width / 8, r.height / 3))
-      let pix = image.clampedToExtent()
-        .applyingFilter("CIPixellate", parameters: [
-          kCIInputScaleKey: scale,
-          kCIInputCenterKey: CIVector(x: r.minX, y: r.minY),
-        ])
-        .cropped(to: r)
-      out = pix.composited(over: out)
-    }
-    return out.cropped(to: e)
-  }
-
-  /// Poză: blur și JPEG nou (fără metadate, deci și fără GPS-ul din EXIF).
-  /// Cu detectorul Core ML (dacă e descărcat): mozaic 6×2; fără el, recunoașterea de text ca înainte.
-  static func photo(input: String, output: String, modelPath: String? = nil) throws -> Int {
-    guard let raw = CIImage(contentsOf: URL(fileURLWithPath: input), options: [.applyOrientationProperty: true]) else {
-      throw NSError(domain: "PlateBlur", code: 1, userInfo: [NSLocalizedDescriptionKey: L.tr("Nu pot citi poza", "Can't read the photo")])
-    }
-    let src = raw.transformed(by: CGAffineTransform(translationX: -raw.extent.minX, y: -raw.extent.minY))
-    var result: CIImage
-    var count: Int
-    if let modelPath, FileManager.default.fileExists(atPath: modelPath), let m = try? PlateCoreML.load(path: modelPath) {
-      let found = m.detect(src, threshold: 0.25)
-      // aceeași margine ca la clipuri (detectorul taie uneori rama plăcuței)
-      let grown = found.map { d -> PlateBox in
-        let mx = d.w * 0.15, my = d.h * 0.30
-        return PlateBox(x1: max(0, d.x1 - mx), y1: max(0, d.y1 - my), x2: min(1, d.x2 + mx), y2: min(1, d.y2 + my), score: d.score)
-      }
-      result = Mosaic.apply(src, rects: Mosaic.rects(grown, in: src.extent))
-      count = found.count
-    } else {
-      let boxes = detect(src)
-      result = pixelate(src, boxes: boxes)
-      count = boxes.count
-    }
-    let ctx = GPU.ci
-    let outURL = URL(fileURLWithPath: output)
-    try? FileManager.default.removeItem(at: outURL)
-    let cs = CGColorSpace(name: CGColorSpace.sRGB)!
-    try ctx.writeJPEGRepresentation(
-      of: result, to: outURL, colorSpace: cs,
-      options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.92])
-    return count
-  }
-}
-
-/// Exporturile video în curs, după id, ca să le putem anula.
+/// Exporturile în curs, după id, ca să le putem anula.
 final class ExportJobs: @unchecked Sendable {
   static let shared = ExportJobs()
   private let lock = NSLock()
@@ -118,14 +18,6 @@ final class ExportJobs: @unchecked Sendable {
     lock.lock(); let c = cancels.removeValue(forKey: id); lock.unlock()
     c?()
   }
-}
-
-/// Semnul de oprire al unui export (vezi PlateBlurGPU).
-final class CancelFlag: @unchecked Sendable {
-  private let lock = NSLock()
-  private var value = false
-  var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
-  func set() { lock.lock(); value = true; lock.unlock() }
 }
 
 /// ZIP minimal, fără compresie (clipurile sunt deja comprimate). Suportă fișiere sub 4 GB.

@@ -32,7 +32,7 @@ export async function renderOverlay(
   input: string,
   output: string,
   label = labelFor(input),
-  /** clipul de la care luăm traseul (pentru copii din cache, ex. varianta cu blur) */
+  /** clipul de la care luăm traseul (pentru copii din cache) */
   trackFrom = input,
   /** elementele alese la export (implicit cele din Setări → Export și confidențialitate) */
   elements?: OverlaySettings,

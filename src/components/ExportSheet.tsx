@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { notify } from '../lib/events'
 import { errorText, shareFile } from '../lib/share'
-import { lastBlurStats, muteAvailable } from '../../modules/dashcam-storage/src'
-import { blurCopy, buildEvidence, canBlur, type ExportJob, shareableVideo, withoutSound } from '../lib/export'
+import { muteAvailable } from '../../modules/dashcam-storage/src'
+import { buildEvidence, type ExportJob, shareableVideo, withoutSound } from '../lib/export'
 import { hasBurnedOverlay, overlayAvailable, overlayCopy } from '../lib/stamp'
 import { whenProcessed } from '../lib/storage'
 import { readTrack } from '../lib/track'
@@ -43,9 +43,8 @@ async function share(uri: string, mimeType: string) {
 const isCancel = (e: unknown) => /anulat|cancel/i.test(String((e as Error)?.message ?? e))
 
 /**
- * Meniul de la butonul de partajare: „Blur numere” / „Fără blur” / „Pachet probă (ZIP)”.
- * Blur-ul și arhiva rulează nativ, cu bară de progres și buton de anulare.
- * Blur pe clipuri doar pe Android 10+ (pe versiunile vechi opțiunea nu apare); pozele merg peste tot.
+ * Meniul de la butonul de partajare: „Trimite” / „Pachet probă (ZIP)”.
+ * Arhiva se face nativ, cu bară de progres și buton de anulare.
  */
 export function ExportSheet({ target, onClose }: { target: ExportTarget | null; onClose: () => void }) {
   useLang()
@@ -124,7 +123,7 @@ export function ExportSheet({ target, onClose }: { target: ExportTarget | null; 
 
   if (!target && !busy) return null
 
-  const run = async (kind: 'blur' | 'plain' | 'evidence') => {
+  const run = async (kind: 'plain' | 'evidence') => {
     if (!target) return
     const { uri, isVideo } = target
     // un singur modal: întâi intră progresul, apoi dispare meniul (două modale deodată pe iOS nu merg)
@@ -166,33 +165,6 @@ export function ExportSheet({ target, onClose }: { target: ExportTarget | null; 
         await share(out, isVideo ? 'video/mp4' : 'image/jpeg')
         return
       }
-      if (kind === 'blur') {
-        setBusy({
-          title: t('Blur pe numere'),
-          stage: isVideo ? t('Se caută numerele în cadre, apoi clipul se re-encodează') : t('Se caută numerele în fotografie'),
-          progress: isVideo ? 0 : null,
-        })
-        const { job: j, result } = blurCopy(uri, (p) =>
-          setBusy((b) => (b ? { ...b, progress: p, stage: p < 0.5 ? t('Se caută numerele în cadre') : t('Clipul se re-encodează') } : b)),
-        )
-        job.current = j
-        const r = await result
-        job.current = null
-        let finalUri = overlay ? await overlayStep(r.uri) : !isVideo && photoOverlay ? await photoStep(r.uri) : r.uri
-        if (isVideo) finalUri = await soundStep(finalUri)
-        setBusy(null)
-        const took = isVideo ? lastBlurStats() : ''
-        notify(
-          r.plates
-            ? isVideo
-              ? t('Finalizat: numerele găsite au fost pixelate{0}', { 0: took ? ` (${took})` : '' })
-              : t('Finalizat: au fost pixelate {plates} {0}', { plates: r.plates, 0: r.plates === 1 ? t('număr') : t('numere') })
-            : t('Nu s-au găsit numere lizibile; copia se trimite fără modificări. Verifică clipul înainte să-l publici.'),
-          'save',
-        )
-        await share(finalUri, isVideo ? 'video/mp4' : 'image/jpeg')
-        return
-      }
       setBusy({ title: t('Pachet de probă'), stage: t('Se pregătesc datele'), progress: 0 })
       const { job: j, result } = buildEvidence(uri, (p, stage) => setBusy((b) => (b ? { ...b, progress: p, stage } : b)))
       job.current = j
@@ -209,22 +181,12 @@ export function ExportSheet({ target, onClose }: { target: ExportTarget | null; 
     }
   }
 
-  const options: { key: 'blur' | 'plain' | 'evidence'; icon: IconName; title: string; hint: string }[] = []
+  const options: { key: 'plain' | 'evidence'; icon: IconName; title: string; hint: string }[] = []
   if (target) {
-    if (canBlur(target.isVideo)) {
-      options.push({
-        key: 'blur',
-        icon: 'eye-off-outline',
-        title: t('Blur numere'),
-        hint: target.isVideo
-          ? t('Numerele de înmatriculare se pixelează într-o copie la 1080p, care apoi se trimite. Durează aproximativ cât clipul.')
-          : t('Numerele de înmatriculare se pixelează într-o copie, care apoi se trimite.'),
-      })
-    }
     options.push({
       key: 'plain',
       icon: 'share-social-outline',
-      title: t('Fără blur'),
+      title: target.isVideo ? t('Trimite clipul') : t('Trimite fotografia'),
       hint: addOverlay ? t('Clipul se trimite la rezoluția originală, cu overlay-ul ales mai sus.') : t('Se trimite fișierul original, la rezoluția originală.'),
     })
     if (target.isVideo) {
@@ -334,14 +296,12 @@ export function ExportSheet({ target, onClose }: { target: ExportTarget | null; 
                 </View>
               </Pressable>
             ))}
-            {options.some((o) => o.key === 'blur') && (
-              <View style={styles.warn}>
-                <Ionicons name="alert-circle-outline" size={16} color={colors.muted} />
-                <Text style={[styles.optionHint, { flex: 1, marginTop: 0 }]}>
-                  {t('Blur-ul automat poate rata numere (mici, din unghi, murdare, noaptea, acoperite parțial) și nu ascunde fețele, sunetul, mașina, străzile sau numerele de casă. Dacă publici clipul, răspunderea (GDPR) e a ta: uită-te prin el înainte.')}
-                </Text>
-              </View>
-            )}
+            <View style={styles.warn}>
+              <Ionicons name="alert-circle-outline" size={16} color={colors.muted} />
+              <Text style={[styles.optionHint, { flex: 1, marginTop: 0 }]}>
+                {t('Ce trimiți pleacă așa cum s-a filmat: numerele mașinilor, fețele, vocile și locurile rămân vizibile. Dacă publici clipul, răspunderea (GDPR) e a ta: uită-te prin el înainte.')}
+              </Text>
+            </View>
             <Pressable style={styles.cancel} onPress={onClose}>
               <Text style={styles.cancelText}>{t('Renunț')}</Text>
             </Pressable>
