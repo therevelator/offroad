@@ -528,7 +528,7 @@ def places(a):
 def play_videos(a):
     """filmulețele cerute de Google Play pentru serviciile din fundal (docs/play-store.md), în engleză, cu aplicația reală"""
     def rec(name, fn):
-        sh('pkill -INT screenrecord'); p = subprocess.Popen(['adb', 'shell', 'screenrecord --time-limit 120 --bit-rate 6000000 --size 720x1520 /data/local/tmp/p.mp4'])
+        sh('pkill -INT screenrecord'); p = subprocess.Popen(['adb', 'shell', 'screenrecord --time-limit 180 --bit-rate 6000000 --size 720x1520 /data/local/tmp/p.mp4'])
         t0 = time.time(); time.sleep(3)
         try: fn(t0)
         except Exception as e: a.check(False, f'{name}: {e!r}'); a.say(a.texts()[:60])
@@ -555,7 +555,7 @@ def play_videos(a):
     def camera(t0):
         go(); a.gps.kmh = 20; time.sleep(6); away(); a.start(); time.sleep(5); finish(); last_clip()
     def microphone(t0):
-        a.tap('^(Microphone|No sound)$'); time.sleep(2); a.check(bool(a.find('^Sound on$')), 'microfonul e pornit')
+        a.tap('^(Microphone|No sound)$'); time.sleep(2); a.check(a.settings()['modes'][0]['recordAudio'], 'microfonul e pornit')
         go(); a.gps.kmh = 20; time.sleep(6); away(); a.start(); time.sleep(5); finish(); last_clip()
     def location(t0):
         go(); a.gps.kmh = 40; time.sleep(6)
@@ -568,9 +568,11 @@ def play_videos(a):
     from playwright.sync_api import sync_playwright
     fresh(); cut = {}
     def live_page():
-        a.tap('^Menu$'); a.scroll_to('^Live$'); a.tap('^Live$'); time.sleep(2); a.scroll_to('^Live on')
+        a.tap('^Menu$'); a.scroll_to('^Live$'); a.tap('^Live$'); time.sleep(2); a.scroll_to('^Live on the track$')
+    def live_switch():
+        n = a.wait('^Live on the track$', 8); y = (n['b'][1] + n['b'][3]) // 2; x = int(a.d.window_size()[0] * .87); sh(f'input swipe {x} {y} {x} {y} 90'); time.sleep(1)
     def live_video(t0):
-        go(); time.sleep(2); live_page(); a.say(a.texts()[:30]); a.tap('^Live on'); a.tap('(?i)^Same Wi-Fi$'); time.sleep(4)
+        go(); time.sleep(2); live_page(); live_switch(); a.tap('(?i)^Same Wi-Fi$'); time.sleep(4)
         for _ in range(8):
             u = re.search(r'http://[\d.]+:(\d+)(/\S*)', '\n'.join(a.texts()))
             if u: break
@@ -585,7 +587,7 @@ def play_videos(a):
             pg = c.new_page(); cut['web'] = time.time() - t0
             pg.goto(f'http://127.0.0.1:18080{u.group(2)}'); pg.wait_for_timeout(12000); pg.screenshot(path=f'{a.out}/live-web.png')
             a.shot('live-telefon'); shade(6)
-            live_page(); a.tap('^Live on'); time.sleep(4); a.shot('live-oprit'); pg.wait_for_timeout(3000)
+            live_page(); live_switch(); time.sleep(4); a.shot('live-oprit'); pg.wait_for_timeout(3000)
             v = pg.video; c.close(); cut['file'] = v.path(); b.close()
     rec('live-phone', live_video); a.gps.kmh = 0
     if cut.get('file'):
