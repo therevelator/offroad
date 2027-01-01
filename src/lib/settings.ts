@@ -198,8 +198,6 @@ export interface AppSettings {
   role?: Role
   /** valorile de dinainte de ultima alegere a rolului, pentru „Revino la setările dinainte” */
   roleBefore?: { role?: Role; values: RoleValues }
-  /** Android: aplicația se deschide singură la încărcător sau după repornirea telefonului */
-  autoOpen?: boolean
   /** configurarea de la prima pornire: terminată, și pasul la care a rămas */
   setupDone?: boolean
   setupStep?: string
@@ -963,7 +961,7 @@ function unifyOld(merged: AppSettings, parsed: Partial<AppSettings>) {
   drop(merged, 'plates')
   drop(merged.journal, 'plates')
   drop(merged.privacy, 'platesDays')
-  drop(merged, 'photoOverlay', 'tripStats', 'obdHudMax')
+  drop(merged, 'photoOverlay', 'tripStats', 'obdHudMax', 'autoOpen')
 }
 
 function load(): AppSettings {

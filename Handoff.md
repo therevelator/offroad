@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2027-01-01. Plate blur removed. Before it: smaller 4K recording, the same as in the dashcam, and no heat message below 45 °C.
+**Last updated:** 2027-01-01. Prepared for Google Play, on top of the version without plate blur.
 
 ## Separation: DashCam / Overland
 
@@ -68,7 +68,9 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
 - The other big files (relief, navigation, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
-- *Settings → privacy policy* opens the dashcam page on irongate.ie until this app has its own.
+- *Settings → privacy policy* opens `irongate.ie/offroad/privacy-policy` (or `/offroad/ro/…`). The page is in `therevelator/irongate-website` and is live.
+- **Google Play**: CI also builds an AAB, signed when the `PLAY_UPLOAD_*` secrets exist; the version code is the run number. Permissions, forms, texts and the owner's steps: [docs/play-store.md](docs/play-store.md). A permission in `blockedPermissions` (`app.json`) must not come back.
+- Saving to the gallery asks for nothing from Android 11 on. Opening by itself on the charger (`AutoOpen.kt`, from the dashcam, not used by anything here) was removed.
 - Car drawings: `src/lib/carArt.ts`. 55 models have their own traits, 128 use the general shape of their body type ([docs/offroad.md](docs/offroad.md#your-car-)).
 
 ## Not tested on a phone
@@ -77,6 +79,8 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 ## Open items
 
+- Google Play: the account exists (organization, verified). The upload key, the videos for the foreground services and the forms are the owner's; the list is in [docs/play-store.md](docs/play-store.md#what-only-the-owner-can-do). The Play version does not install over the GitHub APK.
+- Live on the same Wi-Fi is plain HTTP, so the Data safety form has to say that not everything is encrypted in transit.
 - Own signing key, before giving the APK to other people ([docs/build.md](docs/build.md)): changing it later deletes the user's clips.
 - Tracks recorded in IronGate Drive do not appear here by themselves; each can be exported there as GPX and imported in *Tracks*.
 - `docs/` pages other than `app.md` and `offroad.md` still mention dashcam features.
@@ -85,6 +89,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 | Date | Commit | What |
 |---|---|---|
+| 2027-01-01 | Google Play | AAB in CI, version code from the run number, unused permissions removed, own privacy policy, store texts and screenshots for the current look, `docs/play-store.md` |
 | 2027-01-01 | no plate blur | At the owner's request: the blur at export, on Live and on Telegram is gone, with its setting, texts, native code, ML Kit and the downloaded detector. The warning about publishing clips stays, reworded. See [docs/overlay-export.md](docs/overlay-export.md#no-plate-blur) |
 | 2026-12-31 | 4x4 message | *4x4 recommended* was hidden by *Set the inclinometer to zero* for anyone who had not set the zero yet; it now comes first. Found by the emulator suite `slope` |
 | 2026-12-31 | heat alert | Owner's report: "phone is heating up" at 29 °C. It came from the early warning, which guessed from the pace of warming when the phone would reach 45 °C. Early warning and its setting removed. Nothing below 45 °C battery temperature (the 43 °C choice is gone, a saved 43 becomes 45). At 45 °C recording drops to 1080p, as before, now with an error message; the chosen resolution returns after cooling. On Android without a readable temperature only the system's *emergency* counts. iOS gives no temperature, so there the system state decides. Not tested on a phone |
@@ -94,4 +99,3 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 | 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |
 | 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
 | 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
-| 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |

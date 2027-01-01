@@ -1,6 +1,5 @@
 import * as Location from 'expo-location'
 import { Paths } from 'expo-file-system'
-import * as MediaLibrary from 'expo-media-library'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, BackHandler, Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
@@ -14,7 +13,7 @@ import { sendDebugLog } from '../lib/debugLogSend'
 import { PROBE_SEC, runProbe } from '../lib/probe'
 import { applyRole, roleValues } from '../lib/role'
 import { getSettings, updateSettings, useSettings } from '../lib/settings'
-import { storageStatus } from '../lib/storage'
+import { galleryNeedsPermission, hasGalleryPermission, requestGalleryPermission, storageStatus } from '../lib/storage'
 import { loopChoices } from '../lib/videoCodec'
 import { checkSystem, type SystemCheck } from '../lib/systemStatus'
 
@@ -142,15 +141,15 @@ const PERMS: Perm[] = [
     granted: async () => VisionCamera.microphonePermissionStatus === 'authorized',
     ask: () => VisionCamera.requestMicrophonePermission(),
   },
-  // iPhone: accesul la Poze se cere abia când pornești copia
-  ...(android
+  // iPhone: accesul la Poze se cere abia când pornești copia; de la Android 11 nu e nevoie de niciunul
+  ...(android && galleryNeedsPermission
     ? [
         {
           id: 'gallery',
           title: N_('Poze și clipuri'),
           why: N_('Clipurile salvate de tine apar și în galeria telefonului.'),
-          granted: async () => !galleryWanted() || (await MediaLibrary.getPermissionsAsync()).granted,
-          ask: () => MediaLibrary.requestPermissionsAsync(),
+          granted: async () => !galleryWanted() || (await hasGalleryPermission()),
+          ask: requestGalleryPermission,
         },
       ]
     : []),
@@ -230,14 +229,13 @@ function PermsStep({ next }: { next: () => void }) {
 // ---- locul în mașină (telefonul rămas în mașină) ----
 
 function SystemStep({ next }: { next: () => void }) {
-  const spare = useSettings().role === 'spare'
   const [checks, setChecks] = useState<SystemCheck[] | null>(null)
   const read = useCallback(async () => {
     const all = await checkSystem().catch(() => [] as SystemCheck[])
     // permisiunile au avut pasul lor; Telegram are și el unul
-    const mine = ['gps', 'battery', 'powerSave', 'space', 'sd', 'location', ...(spare ? ['overlay'] : [])]
+    const mine = ['gps', 'battery', 'powerSave', 'space', 'sd', 'location']
     setChecks(all.filter((c) => mine.includes(c.id) && (c.level === 'bad' || c.level === 'warn')))
-  }, [spare])
+  }, [])
   useEffect(() => {
     void read()
     const sub = AppState.addEventListener('change', (x) => x === 'active' && void read())
@@ -259,7 +257,7 @@ function SystemStep({ next }: { next: () => void }) {
               <Ionicons name="alert-circle" size={24} color={c.level === 'bad' ? colors.red : colors.orange} />
               <View style={{ flex: 1 }}>
                 <Text style={st.rowTitle}>{c.title}</Text>
-                <Text style={st.rowHint}>{c.id === 'overlay' ? t('Ca aplicația să se deschidă singură când pornești mașina și telefonul primește curent.') : c.why}</Text>
+                <Text style={st.rowHint}>{c.why}</Text>
                 <Text style={st.rowHint}>{c.hint ?? c.status}</Text>
               </View>
               {c.fix ? <TextButton title={t('Rezolvă')} onPress={() => void Promise.resolve(c.fix!()).then(() => read())} /> : null}

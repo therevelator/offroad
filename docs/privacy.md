@@ -55,7 +55,7 @@ Verify on a computer: `node tools/evidence/verify.js <unzipped folder>` (no depe
 
 - **Live is private until you ask for it**: on a new install Live, the public link and the Parking link are off. Turning one on asks *Who can watch?*: same Wi-Fi, or from anywhere. Phones that already had the app keep their settings.
 
-- **Live**: two toggles decide what the page shows: *OBD values and engine* and *g-force, tilt and trip*. With OBD off the app also stops reading every PID for the viewer. While a video viewer is connected the camera screen shows a blue **"Live: N watching"** badge (also on the black battery-saver screen). The public link goes through a free tunnel service (Serveo or a backup one), which can see the video.
+- **Live**: two toggles decide what the page shows: *OBD values and engine* and *g-force, tilt and trip*. With OBD off the app also stops reading every PID for the viewer. *Settings → Live* shows how many are connected; the main screen shows nothing. The public link goes through a free tunnel service (Serveo or a backup one), which can see the video.
 - **Telegram**: explained in the same screen (Telegram keeps what we send).
 - **No blur**: clips and photos leave as they were filmed. The export sheet and the privacy screen say that plates, faces, voices and places stay visible and that the person publishing is responsible under GDPR.
 - **Map with the camera off and the small map over the camera** (off until you press its button): without a downloaded map, the tiles around the car come from OpenFreeMap, as in Offroad.

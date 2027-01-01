@@ -592,6 +592,8 @@ export const en: Record<string, string> = {
   'Pornit': 'On',
   'Setări → Confidențialitate și securitate → Servicii de localizare': 'Settings → Privacy & Security → Location Services',
   'Optimizarea bateriei': 'Battery optimization',
+  'În lista care se deschide alege „Toate aplicațiile”, caută IronGate Overland, apoi „Nu se optimizează”.': 'In the list that opens choose “All apps”, find IronGate Overland, then “Don\'t optimize”.',
+  'Clipurile salvate stau oricum în aplicație (Clipuri → Salvate).': 'Saved clips are kept in the app anyway (Clips → Saved).',
   'Cu optimizarea pornită, Android poate opri camera, GPS-ul sau Live-ul când ecranul se stinge sau aplicația trece în fundal.': 'With optimization on, Android may stop the camera, GPS or Live when the screen turns off or the app goes to the background.',
   'Aplicația e „Restricționată” în fundal': 'The app is “Restricted” in the background',
   'Pornită pentru IronGate Overland': 'On for IronGate Overland',
@@ -2380,12 +2382,12 @@ export const en: Record<string, string> = {
   'Câte zile se păstrează': 'How long data is kept',
   'Mesajele, clipurile și rapoartele trimise rămân pe serverele Telegram până le ștergi din chat (chat-urile cu boți nu sunt criptate end-to-end). Clipurile se pot opri din Setări → Telegram.': 'Messages, clips and reports you send stay on Telegram\'s servers until you delete them from the chat (bot chats aren\'t end-to-end encrypted). Clips can be turned off in Settings → Telegram.',
   'Cine poate vedea': 'Who can watch',
-  'Linkul public trece printr-un serviciu gratuit de tunel (Serveo sau unul de rezervă): imaginea e criptată pe drum, dar serviciul o poate vedea. Oricine are linkul se poate uita: îl schimbi cu „Cheie nouă”. Cât se uită cineva, pe ecranul camerei apare „Live: N se uită”.': 'The public link goes through a free tunnel service (Serveo or a backup one): the picture is encrypted on the way, but the service can see it. Anyone with the link can watch: change it with “New key”. While someone is watching, the camera screen shows “Live: N watching”.',
+  'Linkul public trece printr-un serviciu gratuit de tunel (Serveo sau unul de rezervă): imaginea e criptată pe drum, dar serviciul o poate vedea. Oricine are linkul se poate uita: îl schimbi cu „Cheie nouă”. Câți se uită vezi în Setări → Live.': 'The public link goes through a free tunnel service (Serveo or a backup one): the picture is encrypted on the way, but the service can see it. Anyone with the link can watch: change it with “New key”. Settings → Live shows how many are watching.',
 
   'Descarcă harta României': 'Download the map of Romania',
   'Fără curbe de nivel: ele vin din harta României pentru Offroad. O descarci din Setări → Sistem → Descărcări sau din harta completă.': 'No contour lines: they come from the Romania map for Offroad. Download it in Settings → System → Downloads or from the full map.',
   'Telegram: niciun token setat, alertele nu pleacă. Setări → Telegram (token de la @BotFather, /newbot).': 'Telegram: no token set, alerts won\'t go out. Settings → Telegram (token from @BotFather, /newbot).',
-  'Doar pe același Wi-Fi: imaginea nu iese din rețeaua ta.\n\nDe oriunde: primești un link care merge pe orice telefon. Imaginea trece prin Serveo, un serviciu gratuit, iar oricine are linkul vede camera și poziția mașinii.\n\nPoți schimba oricând din Setări → Live și Supraveghere.': 'Same Wi-Fi only: the picture never leaves your network.\n\nFrom anywhere: you get a link that works on any phone. The picture goes through Serveo, a free service, and anyone with the link can see the camera and where the car is.\n\nYou can change this any time in Settings → Live and Monitoring.',
+  'Doar pe același Wi-Fi: imaginea nu iese din rețeaua ta.\n\nDe oriunde: primești un link care merge pe orice telefon. Imaginea trece prin Serveo, un serviciu gratuit, iar oricine are linkul vede camera și poziția mașinii.\n\nPoți schimba oricând din Setări → Live.': 'Same Wi-Fi only: the picture never leaves your network.\n\nFrom anywhere: you get a link that works on any phone. The picture goes through Serveo, a free service, and anyone with the link can see the camera and where the car is.\n\nYou can change this any time in Settings → Live.',
   'Nu a venit niciun mesaj. Trimite /start botului {bot}, apoi apasă din nou Conectează.': 'No message arrived. Send /start to the bot {bot}, then press Connect again.',
 
   'Șterge…': 'Delete…',
@@ -2421,7 +2423,7 @@ export const en: Record<string, string> = {
   'Harta României e pentru Offroad, relieful pentru harta 3D, iar navigația dă rutele, căutarea și numele vârfurilor de munte.': 'The map of Romania is for Offroad, the relief is for the 3D map, and navigation gives routes, search and mountain peak names.',
 
   'Când merge': 'When it runs',
-  'Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe. Cu Supravegherea pornită (mai jos), merge mereu.': 'The phone serves a page with the map, speed and camera image while the app is open. Video is sent only while someone is watching (640 px, less often when the phone is hot). The link has a secret key; don\'t share it. With Monitoring on (below), it always runs.',
+  'Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe.': 'The phone serves a page with the map, speed and camera image while the app is open. Video is sent only while someone is watching (640 px, less often when the phone is hot). The link has a secret key; don\'t share it.',
 
   'Pornește singur când e nevoie. Linkul vine pe Telegram.': 'Starts by itself when needed. The link arrives on Telegram.',
 
@@ -2504,7 +2506,6 @@ export const en: Record<string, string> = {
   'Arată că se filmează cât folosești altă aplicație, cu butonul de oprire.': 'Shows that it is recording while you use another app, with a stop button.',
   'Asta a filmat acum. Se vede bine drumul?': 'This is what it just recorded. Can you see the road well?',
   'Bateria e sub {0}%. Pune telefonul la încărcat și încearcă din nou.': 'The battery is under {0}%. Plug in the phone and try again.',
-  'Ca aplicația să se deschidă singură când pornești mașina și telefonul primește curent.': 'So the app opens by itself when you start the car and the phone gets power.',
   'Camera nu a pornit. Închide alte aplicații care o folosesc și încearcă din nou.': 'The camera did not start. Close other apps that use it and try again.',
 
   'Ce poate opri filmarea': 'What can stop recording',

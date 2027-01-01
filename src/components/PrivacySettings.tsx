@@ -120,7 +120,7 @@ export function LivePrivacyRows() {
       />
       <Row
         label={t('Cine poate vedea')}
-        hint={t('Linkul public trece printr-un serviciu gratuit de tunel (Serveo sau unul de rezervă): imaginea e criptată pe drum, dar serviciul o poate vedea. Oricine are linkul se poate uita: îl schimbi cu „Cheie nouă”. Cât se uită cineva, pe ecranul camerei apare „Live: N se uită”.')}
+        hint={t('Linkul public trece printr-un serviciu gratuit de tunel (Serveo sau unul de rezervă): imaginea e criptată pe drum, dar serviciul o poate vedea. Oricine are linkul se poate uita: îl schimbi cu „Cheie nouă”. Câți se uită vezi în Setări → Live.')}
       />
     </>
   )
