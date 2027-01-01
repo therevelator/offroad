@@ -79,7 +79,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 
 ## Open items
 
-- Google Play: the account exists (organization, verified). The upload key, the videos for the foreground services and the forms are the owner's; the list is in [docs/play-store.md](docs/play-store.md#what-only-the-owner-can-do). The Play version does not install over the GitHub APK.
+- Google Play: the account exists (organization, verified). The upload key is in the secrets and build 38 is signed; the videos are made. The app in Play Console and the forms are the owner's; the list is in [docs/play-store.md](docs/play-store.md#what-only-the-owner-can-do). The Play version does not install over the GitHub APK.
 - Live on the same Wi-Fi is plain HTTP, so the Data safety form has to say that not everything is encrypted in transit.
 - Own signing key, before giving the APK to other people ([docs/build.md](docs/build.md)): changing it later deletes the user's clips.
 - Tracks recorded in IronGate Drive do not appear here by themselves; each can be exported there as GPX and imported in *Tracks*.

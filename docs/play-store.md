@@ -19,14 +19,10 @@ What the release needs, what is done, and the texts to paste in Play Console. Re
 
 The Play Console account is already there: an organization account, verified, with another app released from it. The [closed test with 12 people](https://support.google.com/googleplay/android-developer/answer/14151465) is asked only of personal accounts made after 2023-11-13.
 
-1. **Upload key**, once, on your computer. Keep the file and the password somewhere safe outside GitHub:
-   ```bash
-   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
-   base64 -i upload.jks | pbcopy     # Mac: the value of the first secret
-   ```
-   In GitHub, *Settings → Secrets and variables → Actions*, add `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD` and `PLAY_UPLOAD_KEY_ALIAS` (`upload`). The next run gives a signed `IronGateOverland-play.aab`. Without them the file is called `…-NESEMNAT.aab` and Play refuses it. Google keeps the real app key (Play App Signing); a lost upload key can be reset.
-2. **Record the videos** for the foreground services, see below.
-3. **Create the app** in Play Console, fill the forms with the answers below, upload to *Internal testing* first.
+1. **Upload the four videos to YouTube** as unlisted. They are made: project files, `overland/play/filmulete/`, recorded on an emulator with the real app (suite `play` of the *Emulator Android* workflow).
+2. **Create the app** in Play Console, fill the forms with the answers below, upload `IronGateOverland-play.aab` to *Internal testing* first.
+
+Done: the upload key. Its three secrets (`PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_ALIAS`) are in the repository, and since build 38 the artifact `IronGateOverland-play` is signed. Without them the file is called `…-NESEMNAT.aab` and Play refuses it. Keep the key file and its password also outside GitHub. Google keeps the real app key (Play App Signing); a lost upload key can be reset.
 
 **The version from Play cannot be installed over the APK from GitHub**, because they are signed with different keys. The APK must be uninstalled first, which deletes its clips, tracks and settings: export tracks as GPX and copy the clips before.
 
@@ -43,7 +39,7 @@ Removed on purpose (`blockedPermissions` in `app.json`): `READ_MEDIA_IMAGES` / `
 
 ## Foreground service declarations
 
-*App content → Foreground service permissions.* [Each type needs](https://support.google.com/googleplay/android-developer/answer/13392821) a description, what happens if it is interrupted, and a link to a video (YouTube, unlisted) that shows the user starting it. One phone screen recording per row, 20 to 40 s, with the notification visible at the end.
+*App content → Foreground service permissions.* [Each type needs](https://support.google.com/googleplay/android-developer/answer/13392821) a description, what happens if it is interrupted, and a link to a video (YouTube, unlisted) that shows the user starting it. One screen recording per row, about a minute, with the notification visible. Order of the files: `1-camera`, `2-microfon`, `3-locatie`, `4-live`.
 
 | Type | Use case | Description to paste | If interrupted | Video |
 |---|---|---|---|---|
