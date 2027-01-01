@@ -15,7 +15,8 @@
 | [privacy.md](privacy.md), [privacy-security.md](privacy-security.md) | What is kept, for how long, where secrets are |
 | [schema.md](schema.md) | Format of the telemetry and evidence files |
 | [build.md](build.md) | Building, CI, data files, patches |
-| [play-store.md](play-store.md) | Google Play: signing, permissions, forms, store texts, what the owner does |
+| [play-store.md](play-store.md) | Google Play: signing, permissions, forms, what the owner does |
+| [play-listing.md](play-listing.md) | Google Play: name, descriptions, release notes and keywords, English and Romanian |
 
 The code was split from IronGate Drive (dashcam) on 2026-12-29. Pages other than `app.md` and `offroad.md` may still mention its driving modes, Parking, traffic signs or driver score: those do not exist here.
 
