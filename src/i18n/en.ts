@@ -2387,7 +2387,7 @@ export const en: Record<string, string> = {
   'Descarcă harta României': 'Download the map of Romania',
   'Fără curbe de nivel: ele vin din harta României pentru Offroad. O descarci din Setări → Sistem → Descărcări sau din harta completă.': 'No contour lines: they come from the Romania map for Offroad. Download it in Settings → System → Downloads or from the full map.',
   'Telegram: niciun token setat, alertele nu pleacă. Setări → Telegram (token de la @BotFather, /newbot).': 'Telegram: no token set, alerts won\'t go out. Settings → Telegram (token from @BotFather, /newbot).',
-  'Doar pe același Wi-Fi: imaginea nu iese din rețeaua ta.\n\nDe oriunde: primești un link care merge pe orice telefon. Imaginea trece prin Serveo, un serviciu gratuit, iar oricine are linkul vede camera și poziția mașinii.\n\nPoți schimba oricând din Setări → Live și Supraveghere.': 'Same Wi-Fi only: the picture never leaves your network.\n\nFrom anywhere: you get a link that works on any phone. The picture goes through Serveo, a free service, and anyone with the link can see the camera and where the car is.\n\nYou can change this any time in Settings → Live and Monitoring.',
+  'Doar pe același Wi-Fi: imaginea nu iese din rețeaua ta.\n\nDe oriunde: primești un link care merge pe orice telefon. Imaginea trece prin Serveo, un serviciu gratuit, iar oricine are linkul vede camera și poziția mașinii.\n\nPoți schimba oricând din Setări → Live.': 'Same Wi-Fi only: the picture never leaves your network.\n\nFrom anywhere: you get a link that works on any phone. The picture goes through Serveo, a free service, and anyone with the link can see the camera and where the car is.\n\nYou can change this any time in Settings → Live.',
   'Nu a venit niciun mesaj. Trimite /start botului {bot}, apoi apasă din nou Conectează.': 'No message arrived. Send /start to the bot {bot}, then press Connect again.',
 
   'Șterge…': 'Delete…',
@@ -2423,7 +2423,7 @@ export const en: Record<string, string> = {
   'Harta României e pentru Offroad, relieful pentru harta 3D, iar navigația dă rutele, căutarea și numele vârfurilor de munte.': 'The map of Romania is for Offroad, the relief is for the 3D map, and navigation gives routes, search and mountain peak names.',
 
   'Când merge': 'When it runs',
-  'Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe. Cu Supravegherea pornită (mai jos), merge mereu.': 'The phone serves a page with the map, speed and camera image while the app is open. Video is sent only while someone is watching (640 px, less often when the phone is hot). The link has a secret key; don\'t share it. With Monitoring on (below), it always runs.',
+  'Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe.': 'The phone serves a page with the map, speed and camera image while the app is open. Video is sent only while someone is watching (640 px, less often when the phone is hot). The link has a secret key; don\'t share it.',
 
   'Pornește singur când e nevoie. Linkul vine pe Telegram.': 'Starts by itself when needed. The link arrives on Telegram.',
 

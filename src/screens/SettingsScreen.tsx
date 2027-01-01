@@ -963,7 +963,7 @@ function LiveSection() {
     <Section title={tr('Live (video, hartă, viteză)')}>
       <Row
         label={tr('Când merge')}
-        hint={tr('Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe. Cu Supravegherea pornită (mai jos), merge mereu.')}
+        hint={tr('Telefonul servește o pagină cu harta, viteza și imaginea camerei, cât e aplicația deschisă. Video se trimite doar cât se uită cineva (640 px, mai rar cu telefonul încins). Linkul are o cheie secretă; nu-l da mai departe.')}
       />
       <ToggleRow
         label={tr('Live pe traseu')}
