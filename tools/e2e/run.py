@@ -548,6 +548,7 @@ def play_videos(a):
         a.tap('^Menu$'); a.tap('^Tracks and clips$'); time.sleep(3); a.say(a.texts()[:40]); a.shot('trasee-si-clipuri')
         pat = r'\d+([.,]\d+)? MB'
         n = a.scroll_to(pat, 4) or (a.tap('^Clips', must=False, sec=2) and a.scroll_to(pat, 4))
+        n = min([x for x in a.nodes() if re.search(pat, x['text'])] or [n], key=lambda x: x['b'][1]) if n else n  # primul = cel mai nou
         if a.check(bool(n), 'clipul traseului e în listă'): hit(n); time.sleep(8); a.shot('clip')
     sh(f'pm grant {PKG} android.permission.POST_NOTIFICATIONS')
     a.gps.lat, a.gps.lon = 45.4130, 25.5350
