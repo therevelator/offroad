@@ -100,7 +100,7 @@ Trasee offroad cu drum înapoi fără semnal, hartă topo și înclinometru auto
 ```
 Fără semnal, se lasă seara și trei drumuri forestiere arată la fel. IronGate Overland a înregistrat pe unde ai intrat și te scoate pe același drum.
 
-Apeși Traseu și mergi. Pentru drumul înapoi ajunge GPS-ul, fără internet.
+La orice ieșire offroad apeși Traseu și mergi. Pentru drumul înapoi ajunge GPS-ul, fără internet.
 
 DRUMUL ÎNAPOI
 • Te întorci pe orice traseu salvat, din orice punct de lângă el. O săgeată peste imaginea camerei arată încotro merge.
