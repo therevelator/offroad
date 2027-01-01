@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 import { getSettings } from './settings'
 import { listImpactClips, listLoopClips, listSavedClips } from './storage'
 import { toUri } from './storage-paths'
@@ -66,6 +66,14 @@ export function purgeOldPlates() {
   if (!failed) done.writeSync('1')
 }
 
+/** Blurul pe numere a fost scos: modelul descărcat de versiunile vechi nu mai ocupă loc. */
+function dropPlatesModel() {
+  try {
+    const dir = new Directory(Paths.document, 'plates-model')
+    if (dir.exists) dir.delete()
+  } catch {}
+}
+
 let timer: ReturnType<typeof setInterval> | null = null
 
 /** Pornește retenția: acum (după câteva secunde, să nu încetinească pornirea) și la fiecare 6 ore. */
@@ -74,6 +82,7 @@ export function startRetention() {
   setTimeout(() => {
     try {
       purgeOldPlates()
+      dropPlatesModel()
       runRetention()
     } catch (e) {
       console.warn('Retenție', e)

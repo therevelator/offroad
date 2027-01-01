@@ -26,7 +26,7 @@ export const IS_LEGACY_DEVICE = IS_OLD_ANDROID || IS_OLD_IOS
 /**
  * LiteRT (TFLite) din build-ul nostru cere Android 8 (API 26): libtensorflowlite_jni.so folosește
  * strtod_l din libc-ul de Android 8, iar pe Android 7 biblioteca nu se poate încărca deloc.
- * Sub Android 8: fără recunoașterea semnelor, iar blur-ul pe numere merge doar cu OCR (ML Kit).
+ * Sub Android 8: fără recunoașterea semnelor.
  */
 export const TFLITE_SUPPORTED = ANDROID_API === null || ANDROID_API >= 26
 
@@ -61,8 +61,6 @@ export interface DeviceCapabilities {
   osLabel: string
   isLegacy: boolean
   coreRecording: { supported: true }
-  liveBlur: { supported: boolean; mode: 'live-fast' | 'export-strict' | 'disabled'; reason: string | null }
-  exportBlur: { supported: boolean; backend: 'litert-gpu' | 'coreml-metal' | 'ocr-fallback' | 'disabled'; reason: string | null }
   liveTsr: { supported: boolean; intervalMs: number; reason: string | null }
   multiCamera: { supported: boolean; reason: string | null }
 }
@@ -70,7 +68,7 @@ export interface DeviceCapabilities {
 /**
  * Capabilitățile dispozitivului pentru feature gating (fără blocarea aplicației).
  * Pe telefoanele vechi (ex. Note 8 / Android < 10 sau iOS < 15 / RAM mic), funcțiile grele
- * (blur live, TSR live rapid, multi-camera) sunt dezactivate sau trecute în fallback la export,
+ * (TSR live rapid, multi-camera) sunt dezactivate,
  * păstrând înregistrarea în buclă + telemetria + Telegram active.
  */
 export function getDeviceCapabilities(opts?: {
@@ -79,28 +77,6 @@ export function getDeviceCapabilities(opts?: {
 }): DeviceCapabilities {
   const lowRam = opts?.totalRamMb != null && opts.totalRamMb > 0 && opts.totalRamMb < 3500
   const legacy = IS_LEGACY_DEVICE || lowRam
-
-  const liveBlurReason = IS_OLD_ANDROID
-    ? t('Dezactivat pe Android sub 10 pentru stabilitatea înregistrării; disponibil la export.')
-    : IS_OLD_IOS || lowRam
-      ? t('Dezactivat pe dispozitive vechi / RAM redus; disponibil la export.')
-      : null
-
-  const exportBlurBackend: DeviceCapabilities['exportBlur']['backend'] =
-    Platform.OS === 'ios'
-      ? IS_OLD_IOS
-        ? 'disabled'
-        : 'coreml-metal'
-      : TFLITE_SUPPORTED
-        ? 'litert-gpu'
-        : 'ocr-fallback'
-
-  const exportBlurReason =
-    exportBlurBackend === 'disabled'
-      ? t('Blur-ul video necesită iOS 15+ cu Metal / Core ML.')
-      : exportBlurBackend === 'ocr-fallback'
-        ? t('Pe Android 7 blur-ul folosește doar OCR (fără model TFLite).')
-        : null
 
   const liveTsrSupported = SIGNS_SUPPORTED && !IS_OLD_IOS
   const liveTsrReason = !SIGNS_SUPPORTED
@@ -120,16 +96,6 @@ export function getDeviceCapabilities(opts?: {
     osLabel: androidVersionLabel(),
     isLegacy: legacy,
     coreRecording: { supported: true },
-    liveBlur: {
-      supported: !legacy,
-      mode: legacy ? 'export-strict' : 'live-fast',
-      reason: liveBlurReason,
-    },
-    exportBlur: {
-      supported: exportBlurBackend !== 'disabled',
-      backend: exportBlurBackend,
-      reason: exportBlurReason,
-    },
     liveTsr: {
       supported: liveTsrSupported,
       intervalMs: legacy ? 600 : 330,

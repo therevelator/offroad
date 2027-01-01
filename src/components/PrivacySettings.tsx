@@ -88,12 +88,12 @@ export function OutgoingSection() {
         hint={t('Mesajele, clipurile și rapoartele trimise rămân pe serverele Telegram până le ștergi din chat (chat-urile cu boți nu sunt criptate end-to-end). Clipurile se pot opri din Setări → Telegram.')}
       />
       <Row
-        label={t('Blur automat')}
-        hint={t('Blur-ul automat poate rata numere (mici, din unghi, murdare, noaptea, acoperite parțial) și nu ascunde fețele, sunetul, mașina, străzile sau numerele de casă. Dacă publici clipul, răspunderea (GDPR) e a ta: uită-te prin el înainte.')}
+        label={t('Înainte să publici')}
+        hint={t('Ce trimiți pleacă așa cum s-a filmat: numerele mașinilor, fețele, vocile și locurile rămân vizibile. Dacă publici clipul, răspunderea (GDPR) e a ta: uită-te prin el înainte.')}
       />
       <Row
         label={t('Înregistrarea locală')}
-        hint={t('Clipurile de pe telefon nu se blurează niciodată: sunt proba ta în caz de accident. Trimite originalele doar poliției, asiguratorului sau avocatului.')}
+        hint={t('Clipurile rămân pe telefon așa cum s-au filmat: sunt proba ta în caz de accident. Trimite originalele doar poliției, asiguratorului sau avocatului.')}
       />
     </Section>
   )

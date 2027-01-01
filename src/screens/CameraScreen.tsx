@@ -67,7 +67,6 @@ import '../lib/score'
 import { beepSequence, softBeep } from '../hooks/useSpeedAlert'
 import { setEngineCriticalHandler } from '../lib/obd/engineHealth'
 import { DEV_TOOLS, IS_OLD_ANDROID } from '../lib/device'
-import { checkPlatesModel } from '../lib/platesModel'
 import { getThermal, onQuickAction, setWidgetRecording, takePendingAction } from '../../modules/dashcam-storage/src'
 import { Paths } from 'expo-file-system'
 import { lastSample, pushSample } from '../lib/track'
@@ -344,18 +343,6 @@ export function CameraScreen() {
   const [camClosed, setCamClosed] = useState(camOff)
   /** se face o poză: oprirea camerei o așteaptă, altfel ieșea eroarea „Camera is closed” */
   const [photoBusy, setPhotoBusy] = useState(false)
-  // modelul pentru blur pe numere, în Live și pe Telegram; el știe singur când e prea devreme să întrebe din nou
-  useEffect(() => {
-    checkPlatesModel()
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') checkPlatesModel()
-    })
-    const timer = setInterval(checkPlatesModel, 60_000)
-    return () => {
-      clearInterval(timer)
-      sub.remove()
-    }
-  }, [])
   // stabilizarea video a telefonului (giroscop + decupare); dacă nu merge cu restul, CameraX renunță singur la ea
   const stabilize = (() => {
     if (!settings.sensors.stabilization || !device || isDual || thermalHot) return false

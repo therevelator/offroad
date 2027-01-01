@@ -9,7 +9,6 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaFormat
 import android.os.Build
 import android.util.Log
-import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.transformer.Composition
@@ -94,7 +93,7 @@ fun exportError(e: Throwable?): String {
 }
 
 /**
- * Exportul comun pentru tot ce iese din telefon (Telegram, partajare, overlay, blur): mereu
+ * Exportul comun pentru tot ce iese din telefon (Telegram, partajare, overlay): mereu
  * H.264 + AAC, SDR. Originalele 4K sunt HEVC (enableHigherResolutionCodecs) și pe Galaxy des HDR;
  * aplicațiile de mesagerie arătau „unsupported format” la ele, iar Transformer-ul lăsat pe implicit
  * păstra HEVC/HDR la ieșire.
@@ -110,8 +109,6 @@ class ShareExport(
   private val bitrate: Int,
   /** H.264 High @ Level 4.0: profilul pe care îl redă orice client Telegram / WhatsApp */
   private val strictProfile: Boolean = false,
-  /** cadrele pot aștepta după analiză (blurul în paralel): fără limita de 10 s dintre mostre */
-  private val noMuxerTimeout: Boolean = false,
   private val buildItem: () -> EditedMediaItem,
   private val onTransformer: (Transformer) -> Unit = {},
   private val onDone: (Throwable?) -> Unit
@@ -163,7 +160,6 @@ class ShareExport(
         .setVideoMimeType(MimeTypes.VIDEO_H264)
         .setAudioMimeType(MimeTypes.AUDIO_AAC)
         .setEncoderFactory(encoder)
-        .apply { if (noMuxerTimeout) setMaxDelayBetweenMuxerSamplesMs(C.TIME_UNSET) }
         .addListener(object : Transformer.Listener {
           override fun onCompleted(composition: Composition, exportResult: ExportResult) {
             val bad = verify()
@@ -261,7 +257,7 @@ fun encoderFitEffects(input: String, maxShortSide: Int = 4320): List<androidx.me
     try { mmr.release() } catch (_: Exception) {}
   }
   if (w <= 0 || h <= 0) return emptyList()
-  val fps = VideoFrames.probeFps(input)
+  val fps = probeFps(input)
   val caps = try {
     android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos
       .filter { it.isEncoder && it.supportedTypes.any { t -> t.equals(MimeTypes.VIDEO_H264, ignoreCase = true) } }
@@ -356,4 +352,25 @@ fun frameStats(path: String): Map<String, Any> {
   } finally {
     try { ex.release() } catch (_: Exception) {}
   }
+}
+
+/** cadrele pe secundă din antetul fișierului; 30 dacă nu scrie */
+private fun probeFps(path: String): Double {
+  val ex = MediaExtractor()
+  try {
+    ex.setDataSource(path)
+    for (i in 0 until ex.trackCount) {
+      val f = ex.getTrackFormat(i)
+      if (f.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true && f.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+        val r = try { f.getInteger(MediaFormat.KEY_FRAME_RATE).toDouble() } catch (_: ClassCastException) {
+          f.getFloat(MediaFormat.KEY_FRAME_RATE).toDouble()
+        }
+        if (r in 1.0..240.0) return r
+      }
+    }
+  } catch (_: Exception) {
+  } finally {
+    try { ex.release() } catch (_: Exception) {}
+  }
+  return 30.0
 }
