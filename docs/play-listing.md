@@ -15,7 +15,7 @@ IronGate Overland: Offroad GPS
 ### Short description
 
 ```
-Record 4x4 tracks, find your way back without signal, check the inclinometer.
+Offline GPS for 4x4 trails: record your track, find the way back, inclinometer.
 ```
 
 ### Full description
@@ -23,7 +23,7 @@ Record 4x4 tracks, find your way back without signal, check the inclinometer.
 ```
 No signal, the light is going, and three forest roads look the same. IronGate Overland recorded the way you came in, and it leads you back out along it.
 
-Press Track and drive. For overlanding, green laning or a weekend off road, that is all it needs, in any country: your own track works from GPS alone, with no internet.
+Press Track and drive. For overlanding, green laning or a weekend off road, that is all it needs, in any country: your own track works from GPS alone, with no internet and no account to sign in to.
 
 THE WAY BACK
 • Follow any saved track back, from any point near it. An arrow over the camera picture shows where it goes.
@@ -33,6 +33,7 @@ THE WAY BACK
 
 INCLINOMETER FOR YOUR CAR
 • Roll and pitch, live, on a drawing of your own make and model.
+• Set it to zero on level ground, whatever the angle of your phone mount. Braking and corners are filtered out.
 • Set the angle you do not want to pass. Beyond it the screen turns red and, if you like, an alarm sounds.
 • A note when the climb ahead of the wheels calls for 4x4.
 
@@ -86,13 +87,13 @@ Found a problem? Write to contact@irongate.ie and tell us your phone model.
 ### Nume
 
 ```
-IronGate Overland: Offroad 4x4
+IronGate Overland: GPS Offroad
 ```
 
 ### Descriere scurtă
 
 ```
-Trasee offroad cu drum înapoi fără semnal, hartă topo și înclinometru auto.
+Trasee 4x4 cu drum înapoi fără semnal, hartă topo offline, înclinometru auto.
 ```
 
 ### Descriere completă
@@ -100,7 +101,7 @@ Trasee offroad cu drum înapoi fără semnal, hartă topo și înclinometru auto
 ```
 Fără semnal, se lasă seara și trei drumuri forestiere arată la fel. IronGate Overland a înregistrat pe unde ai intrat și te scoate pe același drum.
 
-La orice ieșire offroad apeși Traseu și mergi. Pentru drumul înapoi ajunge GPS-ul, fără internet.
+La orice ieșire offroad apeși Traseu și mergi. Pentru drumul înapoi ajunge GPS-ul, fără internet și fără vreun cont în care să intri.
 
 DRUMUL ÎNAPOI
 • Te întorci pe orice traseu salvat, din orice punct de lângă el. O săgeată peste imaginea camerei arată încotro merge.
@@ -116,6 +117,7 @@ HARTĂ TOPO A ROMÂNIEI, OFFLINE
 
 ÎNCLINOMETRU PENTRU MAȘINA TA
 • Ruliu și tangaj, pe loc, pe un desen cu marca și modelul tău.
+• O pui la zero pe loc drept, oricum ar sta telefonul în suport. Frânările și virajele sunt filtrate.
 • Alegi unghiul peste care nu vrei să treci. Dincolo de el ecranul se face roșu și, dacă vrei, sună o alarmă.
 • Un mesaj când urcarea cere 4x4.
 
@@ -164,9 +166,10 @@ Google Play has **no keyword field**. It reads the name, the short description a
 
 | | In the name | In the short description | In the text |
 |---|---|---|---|
-| English | offroad, GPS, overland | 4x4 tracks, without signal, inclinometer | off road, overlanding, green laning, roll and pitch, GPX, topographic map, forest road, camp spot, compass, offline navigation |
-| Română | offroad, 4x4, overland | trasee offroad, fără semnal, hartă topo, înclinometru auto | drumuri forestiere, curbe de nivel, GPX, busolă, trasee marcate, loc de cort, navigație fără internet |
+| English | offroad, GPS, overland | offline GPS, 4x4 trails, track, inclinometer | off road, without signal, overlanding, green laning, roll and pitch, GPX, topographic map, forest road, camp spot, compass, offline navigation |
+| Română | GPS, offroad, overland | trasee 4x4, fără semnal, hartă topo offline, înclinometru auto | drumuri forestiere, curbe de nivel, GPX, busolă, trasee marcate, loc de cort, navigație fără internet |
 
+- **Why *GPS Offroad* in Romanian:** on 2027-01-01 a search for *offroad*, *trasee offroad* or *trasee 4x4* in the Romanian Play store gave mostly driving games (10, 7 and 8 of the first 10), while *gps offroad* gave only map apps.
 - **Category:** Maps & Navigation. **Tags:** pick from the list in *Store settings* the ones about offline maps, GPS and outdoor navigation.
 - **Do not write** in any text or picture: a price, *free*, *sale*, *best*, *no. 1*, *award*, names of other apps or of car makers, quotes from users without a name.
 - **Do not promise:** that the app prevents a rollover, offline maps with forest roads outside Romania, number plate blur (it is not in this app).
