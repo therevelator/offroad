@@ -149,7 +149,6 @@ export interface AppSettings {
   overlay: OverlaySettings
   /** aceleași elemente și pe poze, la export; oprit = poza simplă */
   overlayPhotos: boolean
-  plates: PlatesSettings
   thermal: ThermalSettings
   journal: JournalSettings
   privacy: PrivacySettings
@@ -284,12 +283,6 @@ export interface OverlaySettings {
   telegram: boolean
   /** valorile OBD alese pentru ecranul principal (turație, temperatură…), dacă au fost citite */
   obd?: boolean
-}
-
-/** Numerele de înmatriculare ale altora: doar ascunse, nu se citesc și nu se salvează. */
-export interface PlatesSettings {
-  /** numerele altora pixelate în ce pleacă singur din telefon: cadrele Live și clipurile trimise pe Telegram */
-  blurOutgoing: boolean
 }
 
 /** Protecție termică: telefonul în parbriz, la soare, se poate încinge. */
@@ -809,7 +802,6 @@ export const defaultSettings = (): AppSettings => ({
     obd: true,
   },
   overlayPhotos: false,
-  plates: { blurOutgoing: true },
   thermal: {
     enabled: true,
     pauseSigns: true,
@@ -965,8 +957,8 @@ function unifyOld(merged: AppSettings, parsed: Partial<AppSettings>) {
     merged.videoQuality = b === 'low' ? 'low' : b === 'high' || b === 'max' ? 'high' : 'medium'
   }
   drop(merged, 'videoBitrate')
-  // citirea numerelor de înmatriculare a fost scoasă; din plates rămâne doar blurul
-  drop(merged.plates, 'save', 'autoOnSave')
+  // citirea și blurul numerelor de înmatriculare au fost scoase
+  drop(merged, 'plates')
   drop(merged.journal, 'plates')
   drop(merged.privacy, 'platesDays')
   drop(merged, 'photoOverlay', 'tripStats', 'obdHudMax', 'autoOpen')
@@ -998,7 +990,6 @@ function load(): AppSettings {
     merged.signs = { ...d.signs, ...(parsed.signs ?? {}) }
     merged.speedMap = { ...d.speedMap, ...(parsed.speedMap ?? {}) }
     merged.overlay = { ...d.overlay, ...(parsed.overlay ?? {}) }
-    merged.plates = { ...d.plates, ...(parsed.plates ?? {}) }
     merged.thermal = { ...d.thermal, ...(parsed.thermal ?? {}) }
     // nimic sub 45 °C: treapta de 43 și avertizarea din timp (mesaj la 29 °C, din prognoză) au fost scoase
     merged.thermal.warmC = Math.max(d.thermal.warmC, Number(merged.thermal.warmC) || 0)

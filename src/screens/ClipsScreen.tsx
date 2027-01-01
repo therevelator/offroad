@@ -79,7 +79,7 @@ export function ClipsScreen({
   const [details, setDetails] = useState<string | null>(null)
   const [exporting, setExporting] = useState<ExportTarget | null>(null)
   const [, setProcTick] = useState(0)
-  // copiile exportate (blur / ZIP) rămân în cache după partajare: le curățăm când intri în listă
+  // copiile exportate (overlay / ZIP) rămân în cache după partajare: le curățăm când intri în listă
   useEffect(() => cleanExports(), [])
 
   const refresh = useCallback(async () => {
@@ -409,7 +409,7 @@ function RouteButton({ uri, onOpen }: { uri: string; onOpen: (uri: string) => vo
   )
 }
 
-/** Deschide meniul de export: Blur numere / Fără blur / Pachet probă. */
+/** Deschide meniul de export: Trimite / Pachet probă. */
 function ShareButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable hitSlop={8} onPress={onPress}>

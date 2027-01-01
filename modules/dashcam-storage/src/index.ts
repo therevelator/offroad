@@ -81,14 +81,8 @@ interface NativeModule {
   keepAliveRest?(): void
   keepAliveRunning?(): boolean
   takePendingAction(): string | null
-  blurVideoSupported?(): boolean
-  blurPlatesImage?(input: string, output: string, modelPath: string | null): Promise<number>
   stampPhoto?(input: string, output: string, lines: string[], limit: number): Promise<string>
   photoThumb?(input: string, output: string, size: number): Promise<string>
-  blurPlatesVideo?(input: string, output: string, jobId: string, modelPath: string | null): Promise<number>
-  blurPlatesVideoMode?(input: string, output: string, jobId: string, modelPath: string | null, fast: boolean, bitrate: number): Promise<number>
-  liveBlurConfig?(enabled: boolean, modelPath: string | null): LiveBlurStatus
-  lastBlurStats?(): string
   shareFile?(path: string, mimeType: string | null, title: string | null): Promise<boolean>
   probeVideo?(input: string): VideoProbe | null
   videoEncoders?(): HwEncoder[]
@@ -374,75 +368,14 @@ export function onBackgroundLocation(cb: (fix: BackgroundFix) => void): () => vo
   return () => sub.remove()
 }
 
-// ---- export: blur pe numere, pachet de probă ----
+// ---- export: partajare, pachet de probă ----
 
-/** Poze: blur pe orice versiune. Clipuri: Android 10+ și iOS. */
 /** Partajare nativă (Android): FileProvider propriu, merge și pentru clipuri de pe cardul SD. */
 export const nativeShareAvailable = () => !!native?.shareFile
 
 export function nativeShareFile(path: string, mimeType: string | null, title: string | null): Promise<boolean> {
   if (!native?.shareFile) return Promise.reject(new Error(t('Modulul nativ lipsește')))
   return native.shareFile(path, mimeType, title)
-}
-
-export const blurImageAvailable = () => !!native?.blurPlatesImage
-export function blurVideoAvailable(): boolean {
-  try {
-    return !!native?.blurPlatesVideo && !!native.blurVideoSupported?.()
-  } catch {
-    return false
-  }
-}
-
-/** Pixelează numerele dintr-o poză; întoarce câte a găsit. */
-export function blurPlatesImage(input: string, output: string, modelPath: string | null = null): Promise<number> {
-  if (!native?.blurPlatesImage) return Promise.reject(new Error(t('Modulul nativ lipsește')))
-  return native.blurPlatesImage(input, output, modelPath)
-}
-
-/**
- * Re-encodează clipul cu numerele pixelate; progresul vine prin onExportProgress.
- * `modelPath` = detectorul de numere (fiecare cadru); null = varianta veche cu OCR.
- */
-/** cât a durat ultimul blur pe clip (căutare / re-encodare, GPU sau CPU); gol dacă nu știm */
-export function lastBlurStats(): string {
-  try {
-    return native?.lastBlurStats?.() ?? ''
-  } catch {
-    return ''
-  }
-}
-
-export function blurPlatesVideo(input: string, output: string, jobId: string, modelPath: string | null = null): Promise<number> {
-  if (!native?.blurPlatesVideo) return Promise.reject(new Error(t('Modulul nativ lipsește')))
-  return native.blurPlatesVideo(input, output, jobId, modelPath)
-}
-
-/**
- * Ca blurPlatesVideo, cu modul: `fast` = detectorul la fiecare al 3-lea cadru (copiile pentru Telegram),
- * altfel pe fiecare cadru (Trimite → Blur). `bitrate` 0 = după original. Lipsește pe build-uri vechi.
- */
-export const blurVideoModeAvailable = () => !!native?.blurPlatesVideoMode
-export function blurPlatesVideoMode(
-  input: string,
-  output: string,
-  jobId: string,
-  modelPath: string | null,
-  fast: boolean,
-  bitrate = 0,
-): Promise<number> {
-  if (!native?.blurPlatesVideoMode) return blurPlatesVideo(input, output, jobId, modelPath)
-  return native.blurPlatesVideoMode(input, output, jobId, modelPath, fast, Math.round(bitrate))
-}
-
-/** starea blur-ului pe cadrele Live: on, off, unsupported (telefon vechi), nomodel (detectorul nu e descărcat) */
-export type LiveBlurStatus = 'on' | 'off' | 'unsupported' | 'nomodel'
-export function liveBlurConfig(enabled: boolean, modelPath: string | null): LiveBlurStatus {
-  try {
-    return native?.liveBlurConfig?.(enabled, modelPath) ?? (enabled ? 'unsupported' : 'off')
-  } catch {
-    return enabled ? 'unsupported' : 'off'
-  }
 }
 
 /** ZIP fără compresie pe clipuri (sunt deja comprimate). */
@@ -639,8 +572,6 @@ export interface LiveInfo {
   /** cât se micșorează cadrul pe rețea slabă (1 = deloc) și cadrele/s potrivite pentru „Auto” */
   scale?: number
   autoFps?: number
-  /** blur-ul numerelor pe cadrele care pleacă */
-  blur?: LiveBlurStatus
 }
 
 /** Serverul Live (doar Android); `null` dacă modulul nativ nu-l are. */

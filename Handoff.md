@@ -2,7 +2,7 @@
 
 Read this first, whichever AI you are. Feature details live in [docs/](docs/README.md).
 
-**Last updated:** 2027-01-01. Prepared for Google Play, on top of build 32.
+**Last updated:** 2027-01-01. Prepared for Google Play, on top of the version without plate blur.
 
 ## Separation: DashCam / Overland
 
@@ -19,7 +19,7 @@ Read this first, whichever AI you are. Feature details live in [docs/](docs/READ
 - **Before the split the history is shared**, and it is kept only in `therevelator/dashcam`: Overland starts with a single commit. For why something in Overland is the way it is, look there, up to `ea17877`.
 - **Copy of everything at that moment:** [`backup/dashcam-2026-12-29-ea17877.zip`](https://github.com/therevelator/dashcam/tree/main/backup), committed at 12:19 UTC. Do not delete it.
 - **From here on the code goes separate ways.** A fix in a shared part (map, navigation, storage, native modules) has to be carried to the other repository by hand.
-- **Still shared:** the map, navigation and blur files are published as releases of `therevelator/dashcam` and both apps download them from there.
+- **Still shared:** the map and navigation files are published as releases of `therevelator/dashcam` and both apps download them from there.
 - **Offroad tracks recorded in builds up to 158** stay on the phone, but the DashCam no longer shows them from build 159 on. Export them as GPX before updating, then import them in Overland.
 
 ## Keep this file current
@@ -54,7 +54,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 
 - No pause for camp, only *Stop*. The screen never rotates by itself: the user picks portrait or landscape. Every start sets the phone to *in the mount*.
 - One kind of blue arrow at a time.
-- No GoPro, no Google Drive, no plate reading (plates are only blurred).
+- No GoPro, no Google Drive, no plate reading and, since 2027-01-01, no plate blur either: clips leave as they were filmed.
 - Useful settings must not be hidden.
 - The cars must look like the real model ("a Duster has to look like a Duster"), without brand logos.
 
@@ -66,7 +66,7 @@ Stack: Expo SDK 58, React Native 0.88, VisionCamera 5, MapLibre, Valhalla, TypeS
 - **The codec reaches the recorder through a field we added to a generated bridge** (`videoMimeType` in `VideoOutputOptions`, five files under `nitrogen/generated` in the VisionCamera patch). When upgrading VisionCamera, add it again in all of them. From CameraX 1.8 a codec without a hardware encoder stops the camera from binding.
 - **The bitrate changes during recording by reflection** (`applyBitRate` in `LoopRecording.kt`, fields `mVideoEncoder` and `mMediaCodec` of CameraX), and through `targetBitRate`, a field added to the generated bridge of `RecorderSettings`. When upgrading CameraX check the field names; turning on code shrinking needs keep rules for them.
 - Removed from the dashcam code: Parking, traffic signs, speed limits, Monitoring, driver score screens, trips by road, HUD themes, Auto-record, phone roles.
-- The other big files (relief, navigation, blur model, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
+- The other big files (relief, navigation, the older map) are downloaded from the public releases of `therevelator/dashcam`, see [docs/build.md](docs/build.md#data-files).
 - The app id and the icons were chosen by the AI; the id cannot change after a store release without becoming another app.
 - *Settings → privacy policy* opens `irongate.ie/offroad/privacy-policy` (or `/offroad/ro/…`). The page is in `therevelator/irongate-website` and is live.
 - **Google Play**: CI also builds an AAB, signed when the `PLAY_UPLOAD_*` secrets exist; the version code is the run number. Permissions, forms, texts and the owner's steps: [docs/play-store.md](docs/play-store.md). A permission in `blockedPermissions` (`app.json`) must not come back.
@@ -90,6 +90,7 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 | Date | Commit | What |
 |---|---|---|
 | 2027-01-01 | Google Play | AAB in CI, version code from the run number, unused permissions removed, own privacy policy, store texts and screenshots for the current look, `docs/play-store.md` |
+| 2027-01-01 | no plate blur | At the owner's request: the blur at export, on Live and on Telegram is gone, with its setting, texts, native code, ML Kit and the downloaded detector. The warning about publishing clips stays, reworded. See [docs/overlay-export.md](docs/overlay-export.md#no-plate-blur) |
 | 2026-12-31 | 4x4 message | *4x4 recommended* was hidden by *Set the inclinometer to zero* for anyone who had not set the zero yet; it now comes first. Found by the emulator suite `slope` |
 | 2026-12-31 | heat alert | Owner's report: "phone is heating up" at 29 °C. It came from the early warning, which guessed from the pace of warming when the phone would reach 45 °C. Early warning and its setting removed. Nothing below 45 °C battery temperature (the 43 °C choice is gone, a saved 43 becomes 45). At 45 °C recording drops to 1080p, as before, now with an error message; the chosen resolution returns after cooling. On Android without a readable temperature only the system's *emergency* counts. iOS gives no temperature, so there the system state decides. Not tested on a phone |
 | 2026-12-31 | smaller 4K recording | Ported from the dashcam repo (`c50b513`), asked for by the owner: quality Low / Medium / High at any resolution; under *Advanced* H.265 (default) / H.264 / AV1, 30 / 60 fps, bitrate by hand and *Clearer at night* (50% more). 4K H.265 is 8 / 10 / 12 Mbps at 30 fps, 14 / 17 / 20 at 60. Automatic fallback to H.264, then 30 fps, then a smaller size. Sound is AAC mono 64 kbps. Storage limit up to 1 TB. The old `videoBitrate` becomes `videoQuality`. Not tested on a phone. See [docs/app.md](docs/app.md#quality-codec-and-bitrate) |
@@ -98,4 +99,3 @@ Everything in this app. Typecheck and the Node checks pass. First emulator run (
 | 2026-12-29 | photo of a place | Tapping a saved place that has a photo opens the photo over the whole screen; the numbers and buttons are under *Details*. The note keeps its text while typing fast and, in landscape, stays in the app's panel instead of Android's full-screen editor |
 | 2026-12-29 | topo map, places | Contour lines every 10 m, a different line for each track grade, surface, difficult paths, barriers; saved places with a note and a photo, thumbnails on the 2D and 3D map, GPX. Emulator suite `places` |
 | 2026-12-29 | messages | On the main screen a message and its button share one row, so *Phone in mount* stays in view more often; **L ⇄ P** colours the side in use; one message at a time over the full map |
-| 2026-12-29 | mock-ups | The eleven themes replaced by five from the owner's mock-ups (Overland, Avionics, Rough & Rugged, Sunlight, Night Vision), each with its own map colours; new layout of the main screen; **L ⇄ P** switch in the top bar and next to *Phone in mount* |

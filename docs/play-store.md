@@ -67,8 +67,7 @@ Removed on purpose (`blockedPermissions` in `app.json`): `READ_MEDIA_IMAGES` / `
 | Precise and approximate location | Yes | Yes | No | App functionality | coordinates go to the phone's address service, map tiles show the area; Telegram and Live if set up |
 | Photos, videos | Yes | No (sent by the user's own action) | Yes | App functionality | Telegram, Live |
 | Voice or sound recordings | Yes | No (as above) | Yes | App functionality | sound of a clip sent to Telegram |
-| Diagnostics | Yes | No | Yes | Analytics | [Google ML Kit](https://developers.google.com/ml-kit/android-data-disclosure), when plates are hidden; a log the user mails to us |
-| Device or other IDs | Yes | No | Yes | Analytics | installation identifier of ML Kit |
+| Diagnostics | Yes | No | Yes | App functionality | only the log the user mails to us |
 
 Everything else: not collected. No account, no ads, no advertising identifier.
 
@@ -80,8 +79,6 @@ Everything else: not collected. No account, no ads, no advertising identifier.
 - **Content rating:** utility; no violence, sex, drugs or gambling. *Shares the user's location with others*: yes, through Live and Telegram, only when the user turns them on.
 - **Category:** Maps & Navigation. **Contact:** contact@irongate.ie, https://irongate.ie/offroad.
 - **Privacy policy:** https://irongate.ie/offroad/privacy-policy
-
-**To do on the website:** the policy still says that Android asks for photos at the first setup and for *no battery restrictions*. From this version Android 11+ asks for neither. It promises more than the app takes, so it does not block the release.
 
 ## Store text
 

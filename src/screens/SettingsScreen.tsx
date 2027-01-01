@@ -126,7 +126,7 @@ export function SettingsScreen({ onBack, onOpenStatus, onOpenObd, onOpenNav, onO
       pages: [
         { id: 'rec', title: N_('Filmare'), icon: 'videocam-outline', hint: N_('Calitate, buclă, stocare, baterie'), render: () => (<><FilmingSection /><FilmingAdvanced /></>) },
         { id: 'impact', title: N_('Impact și salvare'), icon: 'warning-outline', hint: N_('Sensibilitate, accident, secundele de după'), render: () => <ImpactSection /> },
-        { id: 'export', title: N_('Export și confidențialitate'), icon: 'lock-closed-outline', hint: N_('Overlay, blur pe numere, sunet, amprentele clipurilor'), render: () => (<><OverlaySection /><PlatesSection /><OutgoingSection /><IntegritySection /></>) },
+        { id: 'export', title: N_('Export și confidențialitate'), icon: 'lock-closed-outline', hint: N_('Overlay, sunet, amprentele clipurilor'), render: () => (<><OverlaySection /><OutgoingSection /><IntegritySection /></>) },
       ],
     },
     {
@@ -649,7 +649,7 @@ function OldAndroidSection() {
     <Section title={tr('Telefon cu {0}', { 0: androidVersionLabel() })}>
       <Row
         label={tr('Toate funcțiile sunt disponibile, unele mai lente')}
-        hint={tr('Semnele de circulație se analizează mai rar (aproximativ o dată pe secundă), blur-ul și overlay-ul la export durează mai mult, iar protecția termică se ia după temperatura bateriei (Android sub 10 nu raportează starea termică). Modul Spate + Față necesită Android 11 și nu este disponibil.')}
+        hint={tr('Semnele de circulație se analizează mai rar (aproximativ o dată pe secundă), overlay-ul la export durează mai mult, iar protecția termică se ia după temperatura bateriei (Android sub 10 nu raportează starea termică). Modul Spate + Față necesită Android 11 și nu este disponibil.')}
       />
     </Section>
   )
@@ -927,27 +927,6 @@ function JournalSection() {
         />
       </Section>
     </>
-  )
-}
-
-function PlatesSection() {
-  useLang()
-  const s = useSettings()
-  const p = s.plates
-  const set = (patch: Partial<typeof p>) => updateSettings((x) => ({ ...x, plates: { ...x.plates, ...patch } }))
-  return (
-    <Section title={tr('Numere de înmatriculare')}>
-      <ToggleRow
-        label={tr('Blur pe numere în Live și Telegram')}
-        hint={
-          Platform.OS === 'android'
-            ? tr('Numerele altor mașini sunt pixelate pe telefon în imaginile din pagina Live și în clipurile trimise pe Telegram. Clipurile din buclă rămân neatinse (sunt proba). Pe Android 9 și mai vechi, Live-ul nu are blur.')
-            : tr('Numerele altor mașini sunt pixelate pe telefon în clipurile trimise pe Telegram. Clipurile din buclă rămân neatinse (sunt proba).')
-        }
-        value={p.blurOutgoing !== false}
-        onChange={(blurOutgoing) => set({ blurOutgoing })}
-      />
-    </Section>
   )
 }
 

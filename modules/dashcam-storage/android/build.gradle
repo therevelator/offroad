@@ -29,15 +29,6 @@ dependencies {
   implementation "androidx.media3:media3-transformer:$media3Version"
   implementation "androidx.media3:media3-effect:$media3Version"
   implementation "androidx.media3:media3-common:$media3Version"
-  // blur pe numere: recunoaștere de text locală, modelul inclus în APK (fără descărcare din Play).
-  // Crăpa cu NPE pe clase obfuscate: R8-ul din release (minify pornit în șablonul Expo) strica
-  // ML Kit; consumer-rules.pro îl ține neatins.
-  implementation "com.google.mlkit:text-recognition:16.0.1"
-  // blur numere: detectorul de numere (TFLite) pe fiecare cadru. Aceeași versiune ca
-  // react-native-fast-tflite (semnele), deci o singură copie a bibliotecii native în APK.
-  implementation "com.google.ai.edge.litert:litert:1.4.0"
-  // delegatul GPU pentru detectorul de numere (aceeași versiune o aduce deja react-native-fast-tflite)
-  implementation "com.google.ai.edge.litert:litert-gpu:1.4.0"
   // Live de oriunde: tunel SSH invers către localhost.run (Java pur, fără binare native)
   implementation "com.github.mwiede:jsch:2.28.9"
 }

@@ -10,7 +10,7 @@
 | [navigation.md](navigation.md) | Offline search, routes, marked trails, peaks over the camera |
 | [obd.md](obd.md) | OBD-II over Bluetooth, OBD screen, engine problems |
 | [telemetry.md](telemetry.md) | g-force, pitch and roll, sensors, CSV |
-| [overlay-export.md](overlay-export.md) | Export, plate blur, evidence pack |
+| [overlay-export.md](overlay-export.md) | Export, overlay, evidence pack |
 | [telegram.md](telegram.md), [live.md](live.md) | Alerts and the Live page |
 | [privacy.md](privacy.md), [privacy-security.md](privacy-security.md) | What is kept, for how long, where secrets are |
 | [schema.md](schema.md) | Format of the telemetry and evidence files |

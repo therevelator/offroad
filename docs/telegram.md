@@ -21,7 +21,7 @@ The car phone talks directly to the official Telegram Bot API (`https://api.tele
 
 With Telegram alerts switched off, the app does not warn about a missing token at startup. The warning shows only when alerts are on and no token is saved. 🧪
 
-Clips sent to Telegram have other cars' plates pixelated (setting *Blur plates on Live and Telegram*, on by default, 🧪). See [overlay-export.md](overlay-export.md#plate-blur-).
+Clips are sent to Telegram as they were filmed: nothing is blurred.
 
 ## When messages are sent
 
