@@ -15,7 +15,7 @@ IronGate Overland: Offroad GPS
 ### Short description
 
 ```
-Record your 4x4 track, follow it back without signal, and watch your tilt.
+Record 4x4 tracks, find your way back without signal, check the inclinometer.
 ```
 
 ### Full description
@@ -23,7 +23,7 @@ Record your 4x4 track, follow it back without signal, and watch your tilt.
 ```
 No signal, the light is going, and three forest roads look the same. IronGate Overland recorded the way you came in, and it leads you back out along it.
 
-Press Track and drive. That is all it needs, in any country: your own track works from GPS alone, with no internet.
+Press Track and drive. For overlanding, green laning or a weekend off road, that is all it needs, in any country: your own track works from GPS alone, with no internet.
 
 THE WAY BACK
 • Follow any saved track back, from any point near it. An arrow over the camera picture shows where it goes.
@@ -92,7 +92,7 @@ IronGate Overland: Offroad 4x4
 ### Descriere scurtă
 
 ```
-Trasee 4x4 cu drum înapoi fără semnal, hartă topo offline și înclinometru.
+Trasee offroad cu drum înapoi fără semnal, hartă topo și înclinometru auto.
 ```
 
 ### Descriere completă
@@ -109,7 +109,7 @@ DRUMUL ÎNAPOI
 • Imporți traseul GPX de la un prieten și mergi pe el. Le exporți și pe ale tale.
 
 HARTĂ TOPO A ROMÂNIEI, OFFLINE
-• Curbe de nivel la 10 m, calitatea drumurilor forestiere, poteci grele, bariere și relief 3D, toate pe telefon.
+• Curbe de nivel la 10 m, drumuri forestiere cu starea lor, poteci grele, bariere și relief 3D, toate pe telefon.
 • Căutare și navigație fără internet, cu mașina și pe jos, inclusiv pe trasee marcate.
 • Numele vârfurilor, peste imaginea camerei.
 În alte țări ai o hartă online, fără curbe de nivel și fără calitatea drumurilor forestiere. Poți salva zone din ea înainte să pleci. Navigația offline e deocamdată doar pentru România.
@@ -160,12 +160,12 @@ Ai găsit o problemă? Scrie-ne la contact@irongate.ie și spune-ne ce telefon a
 
 ## Keywords
 
-Google Play has **no keyword field**. It reads the name, the short description and the full description, so the words below are already in the sentences. Do not add them as a list: [repeated or unrelated keywords](https://support.google.com/googleplay/android-developer/answer/9898842) can get a listing refused. They were chosen from what the app does and from the names of other apps, not from search volumes; after the launch look at *Grow users → Store performance → Search terms* and adjust.
+Google Play has **no keyword field**. It reads the name, the short description and the full description, so the words below are already in the sentences. Do not add them as a list: [repeated or unrelated keywords](https://support.google.com/googleplay/android-developer/answer/9898842) can get a listing refused. They were checked on 2027-01-01 against Google's search suggestions (Romania and the UK), which show what people type but not how often, and not Play's own search; after the launch look at *Grow users → Store performance → Search terms* and adjust.
 
 | | In the name | In the short description | In the text |
 |---|---|---|---|
-| English | offroad, GPS, overland | 4x4, track, without signal, tilt | inclinometer, roll and pitch, GPX, topographic map, forest road, camp spot, compass, offline navigation |
-| Română | offroad, 4x4, overland | trasee 4x4, fără semnal, hartă topo offline, înclinometru | drumuri forestiere, curbe de nivel, GPX, busolă, trasee marcate, loc de cort, navigație fără internet |
+| English | offroad, GPS, overland | 4x4 tracks, without signal, inclinometer | off road, overlanding, green laning, roll and pitch, GPX, topographic map, forest road, camp spot, compass, offline navigation |
+| Română | offroad, 4x4, overland | trasee offroad, fără semnal, hartă topo, înclinometru auto | drumuri forestiere, curbe de nivel, GPX, busolă, trasee marcate, loc de cort, navigație fără internet |
 
 - **Category:** Maps & Navigation. **Tags:** pick from the list in *Store settings* the ones about offline maps, GPS and outdoor navigation.
 - **Do not write** in any text or picture: a price, *free*, *sale*, *best*, *no. 1*, *award*, names of other apps or of car makers, quotes from users without a name.
